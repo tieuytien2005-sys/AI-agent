@@ -74,10 +74,17 @@ jobs:
         run: |
           python db/load_to_postgres.py --dsn "postgresql://app:postgreSQL123@localhost:5432/procurement" --clean-dir ./output --proc-dir ./procurement_data
           python db/seed_test_users.py
+          # Khớp fixture tồn kho khẩn cấp của FOODS_3_795 @ CA_1 (on_hand=1, on_order=0) dùng trong bộ test order_plan/dominance
+          PGPASSWORD=postgreSQL123 psql -h localhost -U app -d procurement -v ON_ERROR_STOP=1 -c "UPDATE inventory_levels il SET on_hand = 1, on_order = 0 FROM products p, locations l WHERE il.product_id = p.id AND il.location_id = l.id AND p.sku_code = 'FOODS_3_795' AND l.code = 'CA_1';"
+          python -c "import pandas as pd; from backend.core.importers import import_quotes; res = import_quotes(pd.read_csv('data/generated/supplier_quotes_2016_06.csv'), user_id=1); assert res.rows_skipped == 0 and len(res.errors) == 0, res"
+          python db/migrations/2026112602_sync_policy_lead_time.py --business-date 2016-05-22
+          python db/migrations/2026112603_replace_dominated_default_supplier.py --business-date 2016-05-22
+          MODEL_DIR=/tmp/ci_models python ml/save_forecasts.py --source db --train-until 2016-05-22
+          PGPASSWORD=postgreSQL123 psql -h localhost -U app -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE procurement_test_template TEMPLATE procurement;"
 
       - name: Run Backend Tests
         run: |
-          pytest backend/tests ml/tests -v --timeout=120
+          pytest backend/tests ml/tests -v --timeout=120 -m "not llm and not ollama"
 
 # ==============================================================================
 # CD Pipeline (Tạm ẩn - Bỏ comment khi sẵn sàng đóng gói và triển khai tự động)

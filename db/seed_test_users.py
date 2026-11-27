@@ -38,18 +38,30 @@ def seed_users(dsn: str):
                     (email, name, pw_hash, role, active),
                 )
 
-            # Khởi tạo bản ghi forecast_runs mẫu để phục vụ API test
+            # Khởi tạo lần chạy legacy #13 (không có mean) khi DB trống để phục vụ test tương thích ngược
             cur.execute("SELECT COUNT(*) FROM forecast_runs;")
             if cur.fetchone()[0] == 0:
                 cur.execute(
                     """
-                    INSERT INTO forecast_runs (model_name, model_version, trained_until, horizon_days, metrics, params)
-                    VALUES ('lgbm_quantile', 'full_v1.0', '2016-05-22', 28,
-                            '{"wape_overall": 0.15, "rmsse_overall": 0.25}'::jsonb,
-                            '{"horizon": 28}'::jsonb);
+                    INSERT INTO forecast_runs (id, model_name, model_version, trained_until, horizon_days, metrics, params, is_valid)
+                    VALUES (13, 'lightgbm_global', 'v1.0-full', '2016-05-22', 28,
+                            '{"metrics_source": "benchmark", "metrics_model_trained_until": "2016-03-27", "wape_overall": 0.5540, "rmsse_overall": 0.6996}'::jsonb,
+                            '{"horizon": 28}'::jsonb, TRUE);
                     """
                 )
-                print("Seed sample forecast_runs created.")
+                cur.execute(
+                    "SELECT setval(pg_get_serial_sequence('forecast_runs', 'id'), 15);"
+                )
+                cur.execute(
+                    """
+                    INSERT INTO demand_forecasts (run_id, product_id, location_id, forecast_date, p10, p50, p90)
+                    SELECT 13, il.product_id, il.location_id, d::date, 1.0, 3.0, 6.0
+                    FROM inventory_levels il
+                    CROSS JOIN generate_series(DATE '2016-05-23', DATE '2016-06-19', INTERVAL '1 day') AS d
+                    ON CONFLICT (run_id, product_id, location_id, forecast_date) DO NOTHING;
+                    """
+                )
+                print("Seed legacy forecast_run #13 created.")
 
         conn.commit()
     print("Seed users created/updated successfully.")
