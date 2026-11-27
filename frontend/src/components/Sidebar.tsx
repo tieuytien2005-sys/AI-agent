@@ -1,0 +1,217 @@
+import React, { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import Badge from './Badge'
+import { useAuthStore } from '../store/authStore'
+
+export const Sidebar: React.FC = () => {
+  const { user, logout } = useAuthStore()
+  const location = useLocation()
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null)
+  const firstNavRef = useRef<HTMLAnchorElement | null>(null)
+  const wasOpenRef = useRef(false)
+
+  useEffect(() => {
+    setDrawerOpen(false)
+  }, [location.pathname])
+
+  useEffect(() => {
+    if (drawerOpen) {
+      wasOpenRef.current = true
+      const prevOverflow = document.body.style.overflow
+      document.body.style.overflow = 'hidden'
+      const timer = window.setTimeout(() => {
+        firstNavRef.current?.focus()
+      }, 20)
+
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') {
+          setDrawerOpen(false)
+        }
+      }
+      window.addEventListener('keydown', onKeyDown)
+
+      return () => {
+        document.body.style.overflow = prevOverflow
+        window.clearTimeout(timer)
+        window.removeEventListener('keydown', onKeyDown)
+      }
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false
+      menuButtonRef.current?.focus()
+    }
+  }, [drawerOpen])
+
+  if (!user) return null
+
+  const initials = (user.full_name || user.email || 'U')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(-2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('')
+
+  const navItemClass = ({ isActive }: { isActive: boolean }) =>
+    `flex items-center h-10 pr-4 text-[14px] whitespace-nowrap transition-colors duration-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-soft focus-visible:-outline-offset-2 ${
+      isActive
+        ? 'bg-card/[0.12] text-card font-semibold border-l-[3px] border-l-brand-soft pl-[17px]'
+        : 'pl-5 text-card/80 hover:bg-card/[0.08] hover:text-card font-normal'
+    }`
+
+  const renderSidebarBody = (isMobileDrawer: boolean) => (
+    <div className="flex flex-col h-full bg-ink text-card select-none">
+      {/* 1. Brand block */}
+      <div className="px-5 py-4 border-b-4 border-double border-card/15 flex items-start justify-between gap-2">
+        <Link
+          to="/dashboard"
+          className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-soft rounded-sm"
+        >
+          <span className="font-display text-[18px] font-semibold text-card leading-tight block">
+            AI Procurement
+          </span>
+          <span className="font-mono text-[10px] text-card/60 mt-0.5 block">
+            Sổ cái M5 · Phiếu đề xuất
+          </span>
+        </Link>
+        {isMobileDrawer && (
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(false)}
+            className="px-2.5 py-1 text-xs font-mono font-semibold text-card border border-card/30 rounded-sm hover:bg-card/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-soft"
+          >
+            Đóng
+          </button>
+        )}
+      </div>
+
+      {/* 2. VẬN HÀNH & 3. QUẢN TRỊ */}
+      <nav className="py-3 space-y-4 overflow-y-auto" aria-label="Điều hướng chính">
+        <div>
+          <div className="px-5 pb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-card/50">
+            VẬN HÀNH
+          </div>
+          <div className="space-y-0.5">
+            <NavLink
+              ref={isMobileDrawer ? firstNavRef : undefined}
+              to="/dashboard"
+              className={navItemClass}
+            >
+              Sổ cái tồn kho
+            </NavLink>
+            <NavLink to="/agent" className={navItemClass}>
+              Bàn điều phối Agent
+            </NavLink>
+            <NavLink to="/requests" className={navItemClass}>
+              Phiếu đề xuất
+            </NavLink>
+          </div>
+        </div>
+
+        {user.role === 'ADMIN' && (
+          <div>
+            <div className="px-5 pb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-card/50">
+              QUẢN TRỊ
+            </div>
+            <div className="space-y-0.5">
+              <NavLink to="/import" className={navItemClass}>
+                Nạp dữ liệu
+              </NavLink>
+              <NavLink to="/admin/users" className={navItemClass}>
+                Người dùng
+              </NavLink>
+            </div>
+          </div>
+        )}
+      </nav>
+
+      {/* 4. Spacer */}
+      <div className="flex-1" />
+
+      {/* 5. User block & 6. Footer note */}
+      <div className="px-5 py-4 border-t border-card/10 space-y-3">
+        <div className="space-y-1">
+          <div className="text-[13px] font-bold text-card truncate" title={user.full_name}>
+            {user.full_name}
+          </div>
+          <div className="font-mono text-[11px] text-card/60 truncate" title={user.email}>
+            {user.email}
+          </div>
+          <div className="pt-0.5">
+            <Badge variant={user.role.toLowerCase()}>{user.role}</Badge>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={logout}
+          className="w-full py-2 px-3 text-xs font-semibold text-card border border-card/30 rounded-sm bg-transparent hover:bg-card/[0.08] transition-colors duration-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-soft"
+        >
+          Đăng xuất
+        </button>
+
+        <div className="font-mono text-[10px] text-card/50">
+          Agent chỉ tạo phiếu NHÁP
+        </div>
+      </div>
+    </div>
+  )
+
+  return (
+    <>
+      {/* Desktop fixed 248px sidebar (>= 1024px) */}
+      <aside
+        className="hidden lg:block fixed inset-y-0 left-0 z-30 w-[248px] h-screen border-r border-card/10 bg-ink"
+        aria-label="Thanh điều hướng bên trái"
+      >
+        {renderSidebarBody(false)}
+      </aside>
+
+      {/* Mobile & Tablet top bar (< 1024px) */}
+      <header className="lg:hidden sticky top-0 z-30 h-14 bg-paper/95 backdrop-blur border-b-4 border-double border-rule px-4 flex items-center justify-between gap-3">
+        <button
+          ref={menuButtonRef}
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          aria-expanded={drawerOpen}
+          aria-controls="mobile-nav-drawer"
+          className="px-3 py-1.5 text-xs font-semibold text-ink bg-card border border-rule rounded-sm hover:bg-sunk"
+        >
+          Menu
+        </button>
+
+        <Link to="/dashboard" className="font-display text-base font-semibold text-ink truncate">
+          AI Procurement
+        </Link>
+
+        <span
+          className="px-2 py-1 rounded-sm bg-sunk border border-rule font-mono text-xs font-semibold text-ink shrink-0"
+          title={user.full_name}
+        >
+          {initials}
+        </span>
+      </header>
+
+      {/* Mobile & Tablet slide-over drawer (< 1024px) */}
+      {drawerOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-ink/40"
+            aria-hidden="true"
+            onClick={() => setDrawerOpen(false)}
+          />
+          <aside
+            id="mobile-nav-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu điều hướng"
+            className="relative z-10 w-[280px] max-w-[85vw] h-full bg-ink text-card border-r border-card/10 shadow-stamp drawer-slide-in"
+          >
+            {renderSidebarBody(true)}
+          </aside>
+        </div>
+      )}
+    </>
+  )
+}
+
+export default Sidebar

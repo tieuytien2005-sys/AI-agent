@@ -18,6 +18,9 @@ env/
 # Databases & Docker local data
 *.sqlite3
 pgdata/
+backup/
+ml/eval_data/
+docs/screenshots/
 
 # IDE & Editor files
 .vscode/

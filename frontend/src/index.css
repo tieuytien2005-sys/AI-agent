@@ -1,0 +1,295 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --paper: 243 238 227;
+    --card: 251 248 241;
+    --sunk: 235 228 212;
+    --rule: 216 207 186;
+    --ink: 23 32 28;
+    --ink-2: 74 84 78;
+    --ink-3: 95 102 95;
+    --brand: 31 77 63;
+    --brand-hi: 21 58 47;
+    --brand-soft: 222 235 227;
+    --high: 179 38 30;
+    --high-soft: 249 226 220;
+    --med: 138 82 8;
+    --med-soft: 250 237 205;
+    --low: 40 115 76;
+    --low-soft: 218 238 224;
+    --cobalt: 30 58 138;
+  }
+
+  html,
+  body {
+    font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+    background-color: rgb(var(--paper));
+    color: rgb(var(--ink));
+    overflow-x: hidden;
+  }
+
+  .fonts-pending :is(h1, h2, h3) {
+    visibility: hidden;
+  }
+
+  /* Subtle archival paper grain that never blocks clicks or blurs text */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 40;
+    opacity: 0.028;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  *:focus-visible {
+    outline: 2px solid rgb(var(--brand));
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-sm border transition-all select-none whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .btn-primary {
+    @apply bg-brand text-card border-ink shadow-stamp hover:bg-brand-hi active:translate-x-[1px] active:translate-y-[1px] active:shadow-none;
+  }
+
+  .btn-ghost {
+    @apply bg-card text-ink border-rule hover:bg-sunk hover:border-ink/40;
+  }
+
+  .btn-danger {
+    @apply bg-high text-card border-ink shadow-stamp hover:opacity-95 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none;
+  }
+
+  .btn-warn {
+    @apply bg-med-soft text-med border-med/40 hover:bg-med/20;
+  }
+
+  .btn-sm {
+    @apply px-2.5 py-1.5 text-xs;
+  }
+
+  .card {
+    @apply bg-card border border-rule rounded-sm shadow-slip;
+  }
+
+  .card-head {
+    @apply px-4 sm:px-5 py-3 border-b border-rule bg-sunk/55 flex flex-wrap items-center justify-between gap-2;
+  }
+
+  .card-title {
+    @apply font-display text-base font-semibold text-ink tracking-tight;
+  }
+
+  .eyebrow {
+    @apply font-mono text-[11px] font-semibold tracking-wider text-ink-3 uppercase;
+  }
+
+  .label {
+    @apply block text-xs font-semibold text-ink mb-1.5;
+  }
+
+  .field {
+    @apply w-full px-3 py-2 text-sm bg-card text-ink border border-rule rounded-sm placeholder:text-ink-3 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand;
+  }
+
+  /* Accounting ledger table */
+  .ledger {
+    @apply w-full text-left border-collapse text-sm;
+  }
+
+  .ledger thead tr {
+    @apply border-b-2 border-rule bg-sunk/75 font-mono text-[11px] font-semibold text-ink-2;
+  }
+
+  .ledger th {
+    @apply py-2.5 px-3.5 whitespace-nowrap;
+  }
+
+  .ledger tbody {
+    @apply divide-y divide-rule;
+  }
+
+  .ledger td {
+    @apply py-3 px-3.5 align-middle;
+  }
+
+  .ledger tbody tr {
+    @apply transition-colors hover:bg-sunk/55;
+  }
+
+  /* Rubber stamp */
+  .stamp {
+    @apply inline-flex items-center px-2.5 py-1 font-mono text-xs font-bold tracking-widest uppercase border-2 border-high text-high bg-high-soft/50 rounded-sm -rotate-2;
+    box-shadow: inset 0 0 0 1px rgba(179, 38, 30, 0.25);
+  }
+
+  .stamp-approved {
+    @apply border-low text-low bg-low-soft/60;
+    box-shadow: inset 0 0 0 1px rgba(40, 115, 76, 0.25);
+  }
+
+  .stamp-warn {
+    @apply border-med text-med bg-med-soft/70;
+    box-shadow: inset 0 0 0 1px rgba(138, 82, 8, 0.25);
+  }
+
+  .stamp-danger {
+    @apply border-high text-high bg-high-soft/80 rotate-1;
+  }
+
+  .stamp-muted {
+    @apply inline-flex items-center px-2.5 py-1 font-mono text-xs font-bold tracking-widest uppercase border-2 border-dashed border-ink-3 text-ink-3 bg-sunk/40 rounded-sm -rotate-2;
+  }
+
+  .stamp-in {
+    animation: ledger-stamp-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .drawer-slide-in {
+    animation: ledger-drawer-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  /* Paper slip with serrated top and bottom edges */
+  .slip {
+    position: relative;
+    box-shadow: 0 2px 0 rgb(var(--rule)), 4px 4px 0 rgba(23, 32, 28, 0.09);
+  }
+
+  .slip::before,
+  .slip::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background-size: 12px 6px;
+    pointer-events: none;
+  }
+
+  .slip::before {
+    top: -6px;
+    background-image: linear-gradient(
+      135deg,
+      transparent 33.33%,
+      rgb(var(--card)) 33.33%,
+      rgb(var(--card)) 66.67%,
+      transparent 66.67%
+    ),
+    linear-gradient(
+      45deg,
+      rgb(var(--card)) 33.33%,
+      rgb(var(--rule)) 33.33%,
+      rgb(var(--rule)) 66.67%,
+      transparent 66.67%
+    );
+  }
+
+  .slip::after {
+    bottom: -6px;
+    background-image: linear-gradient(
+      45deg,
+      transparent 33.33%,
+      rgb(var(--card)) 33.33%,
+      rgb(var(--card)) 66.67%,
+      transparent 66.67%
+    ),
+    linear-gradient(
+      135deg,
+      rgb(var(--card)) 33.33%,
+      rgb(var(--rule)) 33.33%,
+      rgb(var(--rule)) 66.67%,
+      transparent 66.67%
+    );
+  }
+
+  /* Ruled ledger paper lines */
+  .ruled {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent,
+      transparent 27px,
+      rgba(216, 207, 186, 0.55) 28px
+    );
+    background-attachment: local;
+  }
+
+  .rise {
+    animation: ledger-rise 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: var(--d, 0ms);
+  }
+
+  .shimmer {
+    background: linear-gradient(
+      90deg,
+      rgb(var(--sunk)) 25%,
+      rgb(var(--paper)) 50%,
+      rgb(var(--sunk)) 75%
+    );
+    background-size: 200% 100%;
+    animation: ledger-shimmer 1.4s infinite;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes ledger-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ledger-stamp-in {
+  from {
+    opacity: 0;
+    transform: scale(1.35) rotate(-8deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(-2deg);
+  }
+}
+
+@keyframes ledger-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes ledger-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .shimmer,
+  .stamp-in,
+  .drawer-slide-in {
+    animation: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

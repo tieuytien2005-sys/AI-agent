@@ -2,6 +2,7 @@ import datetime as dt
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
+from backend.core.business_date import get_business_context
 from backend.core.database import execute_sql
 from backend.core.security import get_current_user
 
@@ -72,7 +73,7 @@ def get_supplier_quotes(
     as_of_date: Optional[str] = Query(None, description="Ngày hiệu lực (mặc định hôm nay YYYY-MM-DD)"),
     current_user: Dict[str, Any] = Depends(get_current_user),
 ):
-    ref_date = as_of_date or dt.date.today().isoformat()
+    ref_date = as_of_date or get_business_context()["business_date"]
 
     quotes = execute_sql(
         """SELECT sq.id, p.sku_code, l.code AS store_code,

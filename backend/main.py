@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
@@ -5,6 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 import httpx
 from backend.core.config import OLLAMA_BASE_URL, OLLAMA_MODEL
 from backend.core.database import get_db, text
+from backend.core.lead_time import check_policy_consistency
+from backend.agent.orchestrator import cleanup_stale_agent_runs
 from backend.routers.agent import router as agent_router
 from backend.routers.auth import router as auth_router
 from backend.routers.requests import router as requests_router
@@ -12,18 +15,54 @@ from backend.routers.alerts import router as alerts_router
 from backend.routers.forecasts import router as forecasts_router
 from backend.routers.suppliers import router as suppliers_router
 from backend.routers.imports import router as imports_router
+from backend.routers.system import router as system_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("procurement_backend")
 
 
+STALE_CLEANUP_INTERVAL_SECONDS = 60
+
+
+def run_stale_agent_runs_cleanup_once() -> int:
+    """Chạy một lượt dọn phiên Agent bị kẹt (RUNNING quá hạn) và ghi log nếu có dọn."""
+    cleaned = cleanup_stale_agent_runs()
+    if cleaned:
+        logger.info("Đã dọn %d phiên Agent bị kẹt (RUNNING quá hạn) sang FAILED/STALE.", cleaned)
+    return cleaned
+
+
+async def _periodic_stale_runs_cleanup(interval_seconds: int = STALE_CLEANUP_INTERVAL_SECONDS) -> None:
+    while True:
+        await asyncio.sleep(interval_seconds)
+        try:
+            await asyncio.to_thread(run_stale_agent_runs_cleanup_once)
+        except Exception as exc:
+            logger.warning("Không thể dọn phiên Agent bị kẹt định kỳ: %s", exc)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    cleanup_task: asyncio.Task | None = None
     # 1. Kiểm tra kết nối CSDL PostgreSQL
     try:
         with get_db() as session:
             session.execute(text("SELECT 1;"))
         logger.info("Đã kết nối thành công tới PostgreSQL Database.")
+        try:
+            run_stale_agent_runs_cleanup_once()
+        except Exception as se:
+            logger.warning("Không thể dọn phiên Agent bị kẹt khi khởi động: %s", se)
+        try:
+            inconsistencies = check_policy_consistency()
+            if inconsistencies:
+                logger.warning(
+                    "Cảnh báo nhất quán chính sách thời gian giao: phát hiện %d cặp SKU–cửa hàng lệch (%s).",
+                    len(inconsistencies),
+                    ", ".join(f"{i['sku_code']}@{i['store_code']}:{i['issue']}" for i in inconsistencies[:10]),
+                )
+        except Exception as ce:
+            logger.warning("Không thể kiểm tra nhất quán chính sách thời gian giao khi khởi động: %s", ce)
     except Exception as e:
         logger.warning("Cảnh báo: Chưa thể kết nối PostgreSQL. Vui lòng kiểm tra Docker container: %s", e)
 
@@ -38,7 +77,17 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.warning("Cảnh báo: Chưa thể kết nối tới Ollama API tại %s (%s). Vui lòng đảm bảo Ollama đang chạy.", OLLAMA_BASE_URL, e)
 
-    yield
+    # 3. Tác vụ nền dọn phiên Agent bị kẹt mỗi 60 giây (Phần C)
+    cleanup_task = asyncio.create_task(_periodic_stale_runs_cleanup(STALE_CLEANUP_INTERVAL_SECONDS))
+    try:
+        yield
+    finally:
+        if cleanup_task is not None:
+            cleanup_task.cancel()
+            try:
+                await cleanup_task
+            except asyncio.CancelledError:
+                pass
     logger.info("Ứng dụng FastAPI đang dừng.")
 
 
@@ -64,6 +113,7 @@ app.include_router(forecasts_router)
 app.include_router(suppliers_router)
 app.include_router(agent_router)
 app.include_router(imports_router)
+app.include_router(system_router)
 
 
 @app.get("/", summary="Healthcheck và thông tin hệ thống")

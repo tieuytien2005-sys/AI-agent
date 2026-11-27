@@ -32,9 +32,14 @@ def manager_token() -> str:
 
 
 def test_import_sales_triggers_forecast(admin_token: str):
-    # Làm sạch các bản ghi lớn hơn 2016-05-22 để đảm bảo lần import 2016-06-01 thực sự kích hoạt retrain mới
+    # Làm sạch dữ liệu sau 2016-05-22 trên DB test để kiểm tra import đủ 30/30 SKU cho ngày liên tiếp 2016-05-23 kích hoạt retrain
     execute_sql("DELETE FROM demand_history WHERE sale_date > '2016-05-22'", {})
-    execute_sql("DELETE FROM forecast_runs WHERE trained_until >= '2016-06-01'", {})
+    execute_sql(
+        "UPDATE purchase_request_lines SET forecast_run_id = NULL "
+        "WHERE forecast_run_id IN (SELECT id FROM forecast_runs WHERE trained_until > '2016-05-22' AND is_valid = TRUE)",
+        {},
+    )
+    execute_sql("DELETE FROM forecast_runs WHERE trained_until > '2016-05-22' AND is_valid = TRUE", {})
 
     sku_rows = execute_sql(
         """
@@ -42,28 +47,29 @@ def test_import_sales_triggers_forecast(admin_token: str):
         FROM inventory_levels il
         JOIN products p ON il.product_id = p.id
         JOIN locations l ON il.location_id = l.id
-        ORDER BY p.id LIMIT 10
+        WHERE p.is_active = TRUE
+        ORDER BY p.id, l.id
         """,
         {},
     )
-    assert len(sku_rows) == 10
+    assert len(sku_rows) == 30
 
     lines = ["item_id,store_id,date,qty_sold,sell_price"]
     for r in sku_rows:
-        lines.append(f"{r['sku_code']},{r['store_code']},2016-06-01,5,2.50")
+        lines.append(f"{r['sku_code']},{r['store_code']},2016-05-23,5,2.50")
     csv_bytes = "\n".join(lines).encode("utf-8")
 
     resp = client.post(
         "/api/import/sales",
         headers={"Authorization": f"Bearer {admin_token}"},
-        files={"file": ("sales_2016_06_01.csv", io.BytesIO(csv_bytes), "text/csv")},
+        files={"file": ("sales_2016_05_23.csv", io.BytesIO(csv_bytes), "text/csv")},
     )
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert body["forecast_rerun_triggered"] is True
-    assert body["rows_inserted"] == 10
+    assert body["rows_inserted"] == 30
 
-    # Kiểm tra GET /api/forecasts có run mới với trained_until >= 2016-06-01
+    # Kiểm tra GET /api/forecasts có run hợp lệ mới với trained_until == 2016-05-23
     found = False
     for _ in range(15):
         fc_resp = client.get(
@@ -72,7 +78,7 @@ def test_import_sales_triggers_forecast(admin_token: str):
         )
         assert fc_resp.status_code == 200
         runs = fc_resp.json()
-        if any(str(r["trained_until"]) >= "2016-06-01" for r in runs):
+        if any(str(r["trained_until"]) == "2016-05-23" and r.get("is_valid") is True for r in runs):
             found = True
             break
         time.sleep(1)
@@ -81,11 +87,11 @@ def test_import_sales_triggers_forecast(admin_token: str):
 
 
 def test_import_same_date_no_retrain(admin_token: str):
-    assert asyncio.run(should_retrain("2016-06-01")) is False
+    assert asyncio.run(should_retrain("2016-05-23")) is False
 
     count_before = execute_sql("SELECT COUNT(*) AS cnt FROM forecast_runs", {})[0]["cnt"]
 
-    csv_bytes = b"item_id,store_id,date,qty_sold,sell_price\nFOODS_2_074,CA_1,2016-06-01,7,2.50\n"
+    csv_bytes = b"item_id,store_id,date,qty_sold,sell_price\nFOODS_2_074,CA_1,2016-05-23,7,2.50\n"
     resp = client.post(
         "/api/import/sales",
         headers={"Authorization": f"Bearer {admin_token}"},
@@ -95,6 +101,15 @@ def test_import_same_date_no_retrain(admin_token: str):
 
     count_after = execute_sql("SELECT COUNT(*) AS cnt FROM forecast_runs", {})[0]["cnt"]
     assert count_after == count_before
+
+    # Dọn dữ liệu 2016-05-23 để không ảnh hưởng các test chạy sau trong cùng session
+    execute_sql("DELETE FROM demand_history WHERE sale_date > '2016-05-22'", {})
+    execute_sql(
+        "UPDATE purchase_request_lines SET forecast_run_id = NULL "
+        "WHERE forecast_run_id IN (SELECT id FROM forecast_runs WHERE trained_until = '2016-05-23' AND is_valid = TRUE)",
+        {},
+    )
+    execute_sql("DELETE FROM forecast_runs WHERE trained_until = '2016-05-23' AND is_valid = TRUE", {})
 
 
 def _ollama_available() -> bool:
@@ -107,6 +122,8 @@ def _ollama_available() -> bool:
         return False
 
 
+@pytest.mark.llm
+@pytest.mark.timeout(240)
 @pytest.mark.skipif(
     not _ollama_available(),
     reason="Yêu cầu Ollama đang hoạt động để chạy test luồng Agent AI đầy đủ."

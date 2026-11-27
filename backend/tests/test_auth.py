@@ -151,3 +151,25 @@ def test_change_password():
     assert ok_login.status_code == 200
     assert "access_token" in ok_login.json()
 
+
+def test_list_users_admin_only():
+    admin_login = client.post(
+        "/api/auth/login",
+        data={"username": "admin@poc.local", "password": "admin123"},
+    )
+    admin_token = admin_login.json()["access_token"]
+    resp = client.get("/api/auth/users", headers={"Authorization": f"Bearer {admin_token}"})
+    assert resp.status_code == 200, resp.text
+    users = resp.json()
+    assert isinstance(users, list) and len(users) >= 4
+    assert all("email" in u and "role" in u and "is_active" in u for u in users)
+
+    viewer_login = client.post(
+        "/api/auth/login",
+        data={"username": "viewer@poc.local", "password": "viewer123"},
+    )
+    viewer_token = viewer_login.json()["access_token"]
+    forbidden = client.get("/api/auth/users", headers={"Authorization": f"Bearer {viewer_token}"})
+    assert forbidden.status_code == 403
+
+

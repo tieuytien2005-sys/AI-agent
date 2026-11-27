@@ -93,6 +93,16 @@ Thư mục `./db` được mount chỉ đọc (`:ro`) vào `/db` trong container
 docker compose exec db psql -U app -d procurement -f /db/permissions.sql
 ```
 
+### Bước 5: Chạy Migration (cho Database đã tồn tại)
+
+Các tệp migration được đặt theo thứ tự timestamp trong `db/migrations/`. Khi cập nhật trên CSDL đã có dữ liệu, chạy lần lượt theo thứ tự tên file:
+
+```bash
+docker compose exec db psql -U app -d procurement -f /db/migrations/2026112201_pr_lines_unique_option.sql
+docker compose exec db psql -U app -d procurement -f /db/migrations/2026112202_add_score_to_pr_lines.sql
+docker compose exec db psql -U app -d procurement -f /db/migrations/2026112203_add_agent_note_and_stockout_to_pr.sql
+```
+
 > **Nguyên tắc Phân quyền (Security Guardrails)**:
 > - `agent_svc` có quyền: Đọc tất cả bảng để phân tích; Ghi nhật ký chạy (`agent_runs`), vết công cụ (`agent_tool_calls`), phát hiện cảnh báo (`stock_alerts`), tạo phiếu đề xuất mua hàng nháp (`purchase_requests`, `purchase_request_lines`).
 > - `agent_svc` **bị chặn tuyệt đối** (`REVOKE`): Không được tạo đơn mua thực tế (`purchase_orders`), không được sửa hay xóa nhật ký quyết định (`request_decisions`) và nhật ký kiểm toán (`audit_logs`).
@@ -170,7 +180,23 @@ docker compose logs -f backend
 
 ---
 
-## 7. CI/CD Pipeline (GitHub Actions)
+## 7. Chạy test (trên DB test riêng)
+
+Bộ test sử dụng cơ sở dữ liệu tách biệt `procurement_test_<8 ký tự ngẫu nhiên>` nhân bản từ DB mẫu `procurement_test_template`, tự xóa khi kết thúc phiên `pytest` và từ chối chạy nếu kết nối không trỏ tới `procurement_test_*`. Dữ liệu trong DB chính `procurement` không bị ảnh hưởng.
+
+1. Tạo (hoặc cập nhật lại) DB mẫu từ DB chính `procurement`:
+   ```bash
+   bash scripts/make_test_template.sh
+   ```
+   > **Lưu ý:** Cần chạy lại `bash scripts/make_test_template.sh` sau mỗi lần dữ liệu chính thay đổi lớn (nạp kỳ báo giá mới, chạy migration, dọn phiếu cũ…). Script dùng `pg_dump` / `pg_restore` nên chạy được ngay cả khi backend dev đang mở kết nối.
+2. Chạy toàn bộ test:
+   ```bash
+   pytest -v
+   ```
+
+---
+
+## 8. CI/CD Pipeline (GitHub Actions)
 
 Tệp workflow nằm tại `.github/workflows/ci.yml`. Pipeline tự động kích hoạt khi có `push` hoặc `pull_request` vào nhánh `main` hoặc `dev`:
 

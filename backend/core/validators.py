@@ -545,3 +545,156 @@ def validate_quotes_csv(df: pd.DataFrame) -> Tuple[bool, List[dict]]:
             seen_keys.add(dup_key)
 
     return len(errors) == 0, errors
+
+
+def resolve_sku_and_location(
+    product_id: Any,
+    location_id: Any = None,
+    allow_auto_single: bool = False,
+) -> Tuple[dict | None, dict | None]:
+    """
+    Phân giải và kiểm tra hợp lệ cặp (product_id, location_id) cho các công cụ của Agent (C1, C2).
+    Trả về (error_dict, resolved_dict). Nếu hợp lệ thì error_dict là None.
+    """
+    raw_p = "" if product_id is None else str(product_id).strip()
+    if not raw_p:
+        return (
+            {
+                "error": "SKU_NOT_FOUND",
+                "product_id": raw_p,
+                "message": "Chưa cung cấp mã sản phẩm (SKU).",
+            },
+            None,
+        )
+
+    norm_p = re.sub(r"[\s-]+", "_", raw_p).upper()
+    p_rows = execute_sql(
+        """SELECT id, sku_code, name
+           FROM products
+           WHERE id::text = %(p)s OR UPPER(sku_code) = UPPER(%(p)s) OR UPPER(sku_code) = %(np)s
+           LIMIT 1""",
+        {"p": raw_p, "np": norm_p},
+    )
+    if not p_rows:
+        return (
+            {
+                "error": "SKU_NOT_FOUND",
+                "product_id": raw_p,
+                "message": f"Không tìm thấy sản phẩm '{raw_p}' trong hệ thống.",
+            },
+            None,
+        )
+    p_id = int(p_rows[0]["id"])
+    sku_code = str(p_rows[0]["sku_code"])
+    p_name = str(p_rows[0]["name"])
+
+    valid_loc_rows = execute_sql("SELECT id, code FROM locations ORDER BY id ASC", {})
+    valid_locations = [str(r["code"]) for r in valid_loc_rows]
+
+    avail_rows = execute_sql(
+        """SELECT l.id, l.code
+           FROM locations l
+           WHERE EXISTS (
+               SELECT 1 FROM inventory_levels il
+               WHERE il.product_id = %(p)s AND il.location_id = l.id
+           )
+           OR EXISTS (
+               SELECT 1 FROM demand_forecasts df
+               JOIN forecast_runs fr ON fr.id = df.run_id
+               WHERE df.product_id = %(p)s AND df.location_id = l.id AND fr.is_valid = TRUE
+           )
+           ORDER BY l.code ASC""",
+        {"p": p_id},
+    )
+    avail_codes = [str(r["code"]) for r in avail_rows]
+
+    raw_l = "" if location_id is None else str(location_id).strip()
+    if not raw_l:
+        if allow_auto_single and len(avail_rows) == 1:
+            return (
+                None,
+                {
+                    "product_id": p_id,
+                    "sku_code": sku_code,
+                    "product_name": p_name,
+                    "location_id": int(avail_rows[0]["id"]),
+                    "store_code": str(avail_rows[0]["code"]),
+                    "location_resolved": "auto_single",
+                    "available_locations": avail_codes,
+                },
+            )
+        if len(avail_rows) > 1:
+            return (
+                {
+                    "error": "LOCATION_REQUIRED",
+                    "sku_code": sku_code,
+                    "available_locations": avail_codes,
+                    "message": f"{sku_code} đang có ở nhiều cửa hàng ({', '.join(avail_codes)}). Vui lòng cho biết cần kiểm tra cửa hàng nào.",
+                },
+                None,
+            )
+        return (
+            {
+                "error": "SKU_NOT_AT_LOCATION",
+                "sku_code": sku_code,
+                "location_id": None,
+                "available_locations": [],
+                "message": f"{sku_code} hiện chưa có dữ liệu tồn kho hoặc dự báo tại cửa hàng nào.",
+            },
+            None,
+        )
+
+    norm_l = re.sub(r"^(CA|TX|WI)[\s_-]?(\d+)$", r"\1_\2", raw_l, flags=re.IGNORECASE).upper()
+    l_rows = execute_sql(
+        """SELECT id, code
+           FROM locations
+           WHERE id::text = %(l)s OR UPPER(code) = UPPER(%(l)s) OR UPPER(code) = %(nl)s
+           LIMIT 1""",
+        {"l": raw_l, "nl": norm_l},
+    )
+    if not l_rows:
+        return (
+            {
+                "error": "LOCATION_NOT_FOUND",
+                "sku_code": sku_code,
+                "location_id": raw_l,
+                "valid_locations": valid_locations,
+                "available_locations": avail_codes,
+                "message": f"Không tìm thấy địa điểm '{raw_l}'. Cửa hàng hợp lệ: {', '.join(valid_locations)}.",
+            },
+            None,
+        )
+
+    l_id = int(l_rows[0]["id"])
+    store_code = str(l_rows[0]["code"])
+
+    if store_code not in avail_codes:
+        if len(avail_codes) == 1:
+            hint = f" Mã này chỉ có ở {avail_codes[0]}."
+        elif avail_codes:
+            hint = f" Mã này có ở: {', '.join(avail_codes)}."
+        else:
+            hint = ""
+        return (
+            {
+                "error": "SKU_NOT_AT_LOCATION",
+                "sku_code": sku_code,
+                "location_id": store_code,
+                "available_locations": avail_codes,
+                "message": f"{sku_code} không có ở {store_code}.{hint}",
+            },
+            None,
+        )
+
+    return (
+        None,
+        {
+            "product_id": p_id,
+            "sku_code": sku_code,
+            "product_name": p_name,
+            "location_id": l_id,
+            "store_code": store_code,
+            "location_resolved": None,
+            "available_locations": avail_codes,
+        },
+    )

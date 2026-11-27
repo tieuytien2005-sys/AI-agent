@@ -61,24 +61,32 @@ def test_get_forecasts_summary():
     Test tool get_forecasts_summary cho các SKU.
     Kỳ vọng: Lấy được chuỗi dự báo theo ngày, p50 >= 0, tổng nhu cầu hợp lý.
     """
-    # Lấy danh sách 30 SKU từ DB
-    p_rows = execute_sql("SELECT sku_code FROM products LIMIT 30;")
-    sku_list = [r["sku_code"] for r in p_rows]
-    assert len(sku_list) > 0
+    # Lấy danh sách SKU theo từng kho hợp lệ (CA_1 và TX_1) từ inventory_levels
+    pair_rows = execute_sql(
+        """SELECT l.code AS store_code, ARRAY_AGG(p.sku_code ORDER BY p.id) AS skus
+           FROM inventory_levels il
+           JOIN products p ON p.id = il.product_id
+           JOIN locations l ON l.id = il.location_id
+           GROUP BY l.code
+           ORDER BY l.code;"""
+    )
+    assert len(pair_rows) > 0
 
-    res = get_forecasts_summary(product_ids=sku_list, location_id="CA_1", horizon_days=28)
-    assert res is not None
-    assert res["count"] == len(sku_list)
-
+    total_skus = 0
     total_records = 0
-    for prod in res["products"]:
-        assert prod["horizon_days"] <= 28
-        assert prod["avg_daily_p50"] >= 0.0
-        assert prod["total_demand_p50"] >= 0.0
-        total_records += len(prod["daily_forecasts"])
+    for grp in pair_rows:
+        sku_list = list(grp["skus"])
+        res = get_forecasts_summary(product_ids=sku_list, location_id=grp["store_code"], horizon_days=28)
+        assert res is not None and "error" not in res
+        assert res["count"] == len(sku_list)
+        total_skus += res["count"]
+        for prod in res["products"]:
+            assert prod["horizon_days"] <= 28
+            assert prod["avg_daily_p50"] >= 0.0
+            assert prod["total_demand_p50"] >= 0.0
+            total_records += len(prod["daily_forecasts"])
 
-    # Nếu có đủ 30 SKU và 28 ngày thì tổng bản ghi là 840
-    if len(sku_list) == 30 and all(p["horizon_days"] == 28 for p in res["products"]):
+    if total_skus == 30:
         assert total_records == 840
 
 
@@ -94,9 +102,11 @@ def test_get_supplier_quotes():
     fast_quote = next((q for q in quotes if "FAST" in q["supplier_code"]), None)
     assert fast_quote is not None
     assert fast_quote["lead_time_days"] == 3
-    # Báo giá gốc 1.95, chiết khấu 3% -> 1.89 USD
-    assert fast_quote["applicable_unit_price"] == 1.89
-    assert fast_quote["total_value"] == 189.00
+    # Kiểm tra chiết khấu bậc 1 (3% khi qty >= 100) so với base_unit_price của báo giá hiệu lực
+    expected_unit = round(fast_quote["base_unit_price"] * 0.97, 2)
+    assert fast_quote["applicable_unit_price"] == expected_unit
+    assert fast_quote["total_value"] == round(100 * expected_unit, 2)
+    assert fast_quote["applied_tier_min_qty"] == 100
 
 
 @requires_db

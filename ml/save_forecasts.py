@@ -47,7 +47,35 @@ from ml.features import (
 from ml.train_lgbm import recursive_forecast as csv_recursive_forecast
 
 
+DEFAULT_MODEL_DIR = os.path.join(BASE_DIR, "ml", "saved_models")
+DEFAULT_TWEEDIE_POWER = 1.5
+DEFAULT_INTERVAL_CALIBRATION = {
+    "calibrated_on": "2016-04-25..2016-05-22",
+    "tweedie_variance_power": 1.5,
+    "h7": {
+        "q10": 0.6669,
+        "q90": 1.5238,
+        "n": 120,
+        "excluded_zero_mean": 0,
+        "split_by_week": False,
+        "split_by_week_reason": "Chỉ có 30 mẫu/tuần không đủ ổn định cho phân vị đuôi q10/q90 và không có xu hướng phình theo tuần (w4/w1=0.98); gộp 120 cặp SKU x tuần.",
+    },
+    "h28": {
+        "q10": 0.8019,
+        "q90": 1.3357,
+        "n": 30,
+        "excluded_zero_mean": 0,
+    },
+}
+
+
+def get_model_dir() -> str:
+    return os.environ.get("MODEL_DIR") or DEFAULT_MODEL_DIR
+
+
 DEFAULT_TEST_METRICS = {
+    "metrics_source": "benchmark",
+    "metrics_model_trained_until": "2016-03-27",
     "eval_split": "test_out_of_sample",
     "eval_period": "2016-04-25 đến 2016-05-22",
     "description": "Kết quả kiểm định độc lập out-of-sample trên tập Test (không đánh giá lại in-sample)",
@@ -77,9 +105,13 @@ def load_best_params() -> dict:
     }
 
 
-def train_quantile_models(df_feat: pd.DataFrame, best_params: dict = None) -> dict:
+def train_quantile_models(
+    df_feat: pd.DataFrame,
+    best_params: dict = None,
+    tweedie_variance_power: float = None,
+) -> dict:
     """
-    Huấn luyện 3 mô hình LightGBM (p10, p50, p90) trên dữ liệu từ DB.
+    Huấn luyện 4 mô hình LightGBM (p10, p50, p90, mean/Tweedie) trên dữ liệu từ DB.
     """
     params = best_params or load_best_params()
     train_clean = df_feat.dropna(subset=["lag_28"]).copy()
@@ -101,20 +133,32 @@ def train_quantile_models(df_feat: pd.DataFrame, best_params: dict = None) -> di
     m90 = lgb.LGBMRegressor(**q_params, alpha=0.90, random_state=42, verbosity=-1, n_jobs=-1)
     m90.fit(X_train, y_train)
 
-    return {"p10": m10, "p50": m50, "p90": m90}
+    power = DEFAULT_TWEEDIE_POWER if tweedie_variance_power is None else float(tweedie_variance_power)
+    t_params = copy.deepcopy(params)
+    t_params["objective"] = "tweedie"
+    t_params["tweedie_variance_power"] = power
+    m_mean = lgb.LGBMRegressor(**t_params, random_state=42, verbosity=-1, n_jobs=-1)
+    m_mean.fit(X_train, y_train)
+
+    return {"p10": m10, "p50": m50, "p90": m90, "mean": m_mean}
 
 
 def save_models(models: dict, label_encoders: dict, suffix: str = "full"):
     """
-    Lưu bộ mô hình LightGBM (p10, p50, p90) kèm label_encoders vào ml/saved_models/.
+    Lưu bộ mô hình LightGBM (p10, p50, p90, mean) kèm label_encoders vào MODEL_DIR (mặc định ml/saved_models).
     """
-    os.makedirs("ml/saved_models", exist_ok=True)
+    model_dir = get_model_dir()
+    os.makedirs(model_dir, exist_ok=True)
     if models:
         for q_name, model in models.items():
-            path = f"ml/saved_models/lgbm_{suffix}_{q_name}.txt"
+            if q_name == "mean":
+                date_tag = suffix[5:] if suffix.startswith("full_") else suffix
+                path = os.path.join(model_dir, f"lgbm_mean_{date_tag}.txt")
+            else:
+                path = os.path.join(model_dir, f"lgbm_{suffix}_{q_name}.txt")
             model.booster_.save_model(path)
 
-    enc_path = f"ml/saved_models/label_encoders_{suffix}.json"
+    enc_path = os.path.join(model_dir, f"label_encoders_{suffix}.json")
     with open(enc_path, "w", encoding="utf-8") as f:
         json.dump(label_encoders or {}, f, ensure_ascii=False, indent=2)
 
@@ -201,6 +245,24 @@ def build_future_frame(
 
     fut_only_df = pd.DataFrame(future_rows)
     combined = pd.concat([hist_df, fut_only_df], ignore_index=True)
+
+    # Reindex từng chuỗi về lịch ngày liên tục (ngày lịch sử thiếu để NaN, không điền 0)
+    # để shift/rolling trong build_features và recursive_forecast luôn tính theo ngày lịch.
+    reindexed_parts = []
+    for (pid, lid), grp in combined.groupby(["product_id", "location_id"], sort=False):
+        grp = grp.sort_values("sale_date").drop_duplicates(subset=["sale_date"], keep="last")
+        full_dates = pd.date_range(grp["sale_date"].min(), grp["sale_date"].max(), freq="D")
+        g = grp.set_index("sale_date").reindex(full_dates).reset_index().rename(columns={"index": "sale_date"})
+        g["product_id"] = int(pid)
+        g["location_id"] = int(lid)
+        g["sku_code"] = grp["sku_code"].iloc[0]
+        g["store_code"] = grp["store_code"].iloc[0]
+        g["is_future"] = g["is_future"].fillna(False).astype(bool)
+        g["is_event"] = g["is_event"].fillna(0)
+        g["snap"] = g["snap"].fillna(0)
+        reindexed_parts.append(g)
+
+    combined = pd.concat(reindexed_parts, ignore_index=True)
     combined, _ = build_features(combined, mode="predict", label_encoders=label_encoders)
     return combined
 
@@ -212,28 +274,32 @@ def recursive_forecast(
     horizon: int = 28,
 ) -> pd.DataFrame:
     """
-    Dự báo đệ quy từng ngày trong horizon cho các SKU đủ điều kiện từ DB.
+    Dự báo đệ quy từng ngày trong horizon trên MỘT chuỗi đệ quy chung.
+    Ghi dự báo trung bình (mean) vào lịch sử cho ngày kế tiếp (nếu chưa có mean thì dùng p50).
     """
+    out_cols = [
+        "product_id",
+        "location_id",
+        "sku_code",
+        "store_code",
+        "forecast_date",
+        "p10",
+        "p50",
+        "p90",
+        "mean",
+    ]
     if future_df.empty or not models:
-        return pd.DataFrame(
-            columns=[
-                "product_id",
-                "location_id",
-                "sku_code",
-                "store_code",
-                "forecast_date",
-                "p10",
-                "p50",
-                "p90",
-            ]
-        )
+        return pd.DataFrame(columns=out_cols)
 
     combined = future_df.sort_values(["store_code", "sku_code", "sale_date"]).reset_index(drop=True)
     combined["p10"] = np.nan
     combined["p50"] = np.nan
     combined["p90"] = np.nan
+    combined["mean"] = np.nan
 
+    has_mean = "mean" in models and models["mean"] is not None
     future_dates = sorted(combined[combined["is_future"] == True]["sale_date"].unique())
+    reorder_count = 0
 
     for step_date in future_dates:
         grouped = combined.groupby(["store_code", "sku_code"])
@@ -259,28 +325,29 @@ def recursive_forecast(
         pred_10 = np.clip(models["p10"].predict(X_step), 0.0, None).round(2)
         pred_90 = np.clip(models["p90"].predict(X_step), 0.0, None).round(2)
 
-        pred_10 = np.minimum(pred_10, pred_50)
-        pred_90 = np.maximum(pred_90, pred_50)
+        crossed = (pred_10 > pred_50) | (pred_50 > pred_90)
+        reorder_count += int(np.sum(crossed))
+        if np.any(crossed):
+            ordered = np.sort(np.vstack([pred_10, pred_50, pred_90]), axis=0)
+            pred_10, pred_50, pred_90 = ordered[0], ordered[1], ordered[2]
 
-        combined.loc[mask, "qty_sold"] = pred_50
+        if has_mean:
+            pred_mean = np.clip(models["mean"].predict(X_step), 0.0, None).round(2)
+            combined.loc[mask, "qty_sold"] = pred_mean
+            combined.loc[mask, "mean"] = pred_mean
+        else:
+            combined.loc[mask, "qty_sold"] = pred_50
+
         combined.loc[mask, "p50"] = pred_50
         combined.loc[mask, "p10"] = pred_10
         combined.loc[mask, "p90"] = pred_90
 
     out = combined[combined["is_future"] == True].copy()
     out["forecast_date"] = out["sale_date"].dt.date.astype(str)
-    return out[
-        [
-            "product_id",
-            "location_id",
-            "sku_code",
-            "store_code",
-            "forecast_date",
-            "p10",
-            "p50",
-            "p90",
-        ]
-    ].reset_index(drop=True)
+    result = out[out_cols].reset_index(drop=True)
+    result.attrs["quantile_reorders"] = reorder_count
+    result.attrs["recursive_feed"] = "mean" if has_mean else "p50"
+    return result
 
 
 def fallback_forecast(
@@ -348,9 +415,71 @@ def fallback_forecast(
                 "p10": p10,
                 "p50": p50,
                 "p90": p90,
+                "mean": p50,
             }
         )
     return pd.DataFrame(records)
+
+
+def compute_interval_calibration(
+    df_eval: pd.DataFrame,
+    calibrated_on: str = "2016-04-25..2016-05-22",
+) -> dict:
+    """
+    Tính hệ số hiệu chỉnh khoảng [q10(r), q90(r)] của tỉ số r = actual_sum / mean_sum
+    trên kỳ kiểm định cho kỳ 7 ngày (và theo tuần 1..4) và kỳ 28 ngày.
+    """
+    d = df_eval.copy()
+    d["date"] = pd.to_datetime(d["date"])
+    d = d.sort_values(["store_id", "item_id", "date"])
+    min_date = d["date"].min()
+    d["week"] = ((d["date"] - min_date).dt.days // 7) + 1
+
+    # 7-day periods (SKU x week)
+    wk_agg = (
+        d.groupby(["store_id", "item_id", "week"], as_index=False)
+        .agg(actual_sum=("qty_sold", "sum"), mean_sum=("mean", "sum"))
+    )
+    valid_h7 = wk_agg[wk_agg["mean_sum"] > 0].copy()
+    excl_h7 = int(len(wk_agg) - len(valid_h7))
+    r7 = (valid_h7["actual_sum"] / valid_h7["mean_sum"]).to_numpy(dtype=float)
+
+    by_week = {}
+    for w, grp in wk_agg.groupby("week"):
+        vg = grp[grp["mean_sum"] > 0]
+        rw = (vg["actual_sum"] / vg["mean_sum"]).to_numpy(dtype=float)
+        by_week[str(int(w))] = {
+            "q10": round(float(np.quantile(rw, 0.10)), 4) if len(rw) else 0.0,
+            "q90": round(float(np.quantile(rw, 0.90)), 4) if len(rw) else 1.0,
+            "n": int(len(rw)),
+            "excluded_zero_mean": int(len(grp) - len(vg)),
+        }
+
+    # 28-day periods (SKU)
+    m_agg = (
+        d.groupby(["store_id", "item_id"], as_index=False)
+        .agg(actual_sum=("qty_sold", "sum"), mean_sum=("mean", "sum"))
+    )
+    valid_h28 = m_agg[m_agg["mean_sum"] > 0].copy()
+    excl_h28 = int(len(m_agg) - len(valid_h28))
+    r28 = (valid_h28["actual_sum"] / valid_h28["mean_sum"]).to_numpy(dtype=float)
+
+    return {
+        "calibrated_on": calibrated_on,
+        "h7": {
+            "q10": round(float(np.quantile(r7, 0.10)), 4) if len(r7) else 0.0,
+            "q90": round(float(np.quantile(r7, 0.90)), 4) if len(r7) else 1.0,
+            "n": int(len(r7)),
+            "excluded_zero_mean": excl_h7,
+            "by_week": by_week,
+        },
+        "h28": {
+            "q10": round(float(np.quantile(r28, 0.10)), 4) if len(r28) else 0.0,
+            "q90": round(float(np.quantile(r28, 0.90)), 4) if len(r28) else 1.0,
+            "n": int(len(r28)),
+            "excluded_zero_mean": excl_h28,
+        },
+    }
 
 
 def compute_metrics_from_last_test(dsn: str) -> dict:
@@ -360,16 +489,21 @@ def compute_metrics_from_last_test(dsn: str) -> dict:
                 cur.execute(
                     """
                     SELECT metrics FROM forecast_runs
-                    WHERE model_name = 'lightgbm_global' AND metrics IS NOT NULL
+                    WHERE model_name = 'lightgbm_global'
+                      AND is_valid = TRUE
+                      AND metrics IS NOT NULL
                     ORDER BY id DESC LIMIT 1
                     """
                 )
                 row = cur.fetchone()
                 if row and row.get("metrics"):
-                    return row["metrics"]
+                    m = dict(row["metrics"])
+                    m.setdefault("metrics_source", DEFAULT_TEST_METRICS["metrics_source"])
+                    m.setdefault("metrics_model_trained_until", DEFAULT_TEST_METRICS["metrics_model_trained_until"])
+                    return m
     except Exception:
         pass
-    return DEFAULT_TEST_METRICS
+    return dict(DEFAULT_TEST_METRICS)
 
 
 def save_to_db(
@@ -381,14 +515,15 @@ def save_to_db(
     horizon: int,
     metrics: dict,
     params: dict,
+    interval_calibration: dict = None,
 ) -> int:
     with get_db_connection(dsn) as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
                 INSERT INTO forecast_runs
-                  (model_name, model_version, trained_until, horizon_days, metrics, params)
-                VALUES (%(mname)s, %(mver)s, %(t_until)s::date, %(horizon)s, %(metrics)s, %(params)s)
+                  (model_name, model_version, trained_until, horizon_days, metrics, params, interval_calibration)
+                VALUES (%(mname)s, %(mver)s, %(t_until)s::date, %(horizon)s, %(metrics)s, %(params)s, %(cal)s)
                 RETURNING id
                 """,
                 {
@@ -398,11 +533,13 @@ def save_to_db(
                     "horizon": int(horizon),
                     "metrics": Jsonb(metrics),
                     "params": Jsonb(params),
+                    "cal": Jsonb(interval_calibration) if interval_calibration is not None else None,
                 },
             )
             run_id = cur.fetchone()[0]
 
             if not forecasts.empty:
+                has_mean_col = "mean" in forecasts.columns
                 forecast_rows = [
                     (
                         run_id,
@@ -412,16 +549,17 @@ def save_to_db(
                         float(r["p10"]),
                         float(r["p50"]),
                         float(r["p90"]),
+                        None if (not has_mean_col or pd.isna(r["mean"])) else float(r["mean"]),
                     )
                     for _, r in forecasts.iterrows()
                 ]
                 cur.executemany(
                     """
                     INSERT INTO demand_forecasts
-                      (run_id, product_id, location_id, forecast_date, p10, p50, p90)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                      (run_id, product_id, location_id, forecast_date, p10, p50, p90, mean)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                     ON CONFLICT (run_id, product_id, location_id, forecast_date) DO UPDATE
-                    SET p10 = EXCLUDED.p10, p50 = EXCLUDED.p50, p90 = EXCLUDED.p90
+                    SET p10 = EXCLUDED.p10, p50 = EXCLUDED.p50, p90 = EXCLUDED.p90, mean = EXCLUDED.mean
                     """,
                     forecast_rows,
                 )
@@ -461,7 +599,7 @@ def main_production(args):
     # 2. Đọc dữ liệu lịch sử từ DB
     df, skipped = load_from_db(dsn, train_until, min_history)
 
-    # 3 & 4. Xây đặc trưng và train 3 mô hình (p10, p50, p90)
+    # 3 & 4. Xây đặc trưng và train 4 mô hình (p10, p50, p90, mean)
     forecasts = pd.DataFrame(
         columns=[
             "product_id",
@@ -472,11 +610,17 @@ def main_production(args):
             "p10",
             "p50",
             "p90",
+            "mean",
         ]
     )
+    quantile_reorders = 0
     if not df.empty and eligible:
         df_feat, label_encoders = build_features(df, mode="train")
-        models = train_quantile_models(df_feat, best_params=load_best_params())
+        models = train_quantile_models(
+            df_feat,
+            best_params=load_best_params(),
+            tweedie_variance_power=DEFAULT_TWEEDIE_POWER,
+        )
         save_models(models, label_encoders, suffix=f"full_{train_until}")
 
         # 5. Tạo khung ngày tương lai
@@ -488,8 +632,9 @@ def main_production(args):
             label_encoders=label_encoders,
         )
 
-        # 6. Dự báo đệ quy
+        # 6. Dự báo đệ quy (một chuỗi chung dùng mean)
         forecasts = recursive_forecast(future_df, models, label_encoders, horizon)
+        quantile_reorders = int(forecasts.attrs.get("quantile_reorders", 0))
 
     # 7. Fallback cho SKU không đủ lịch sử
     fallback_forecasts = []
@@ -510,13 +655,16 @@ def main_production(args):
         dsn=dsn,
         forecasts=all_forecasts,
         model_name="lightgbm_global",
-        model_version=f"v1.0-full-{train_until}",
+        model_version=f"v1.1-full-{train_until}",
         trained_until=train_until,
         horizon=horizon,
         metrics=metrics,
         params={
             "source": "db",
             "min_history": min_history,
+            "tweedie_variance_power": DEFAULT_TWEEDIE_POWER,
+            "recursive_feed": "mean",
+            "quantile_reorders": quantile_reorders,
             "eligible_skus": len(eligible),
             "fallback_skus": [
                 {
@@ -528,6 +676,7 @@ def main_production(args):
                 for s in ineligible
             ],
         },
+        interval_calibration=DEFAULT_INTERVAL_CALIBRATION,
     )
     print(f"Đã lưu {len(all_forecasts)} dòng dự báo (run_id={run_id})")
     print(f"Khoảng dự báo: {forecast_start} → {train_until} + {horizon} ngày")
@@ -578,10 +727,11 @@ def create_future_dataframe(
 
 
 def train_or_load_full_models(full_history: pd.DataFrame, params: dict):
-    os.makedirs("ml/saved_models", exist_ok=True)
-    p50_path = "ml/saved_models/lgbm_full_p50.txt"
-    p10_path = "ml/saved_models/lgbm_full_p10.txt"
-    p90_path = "ml/saved_models/lgbm_full_p90.txt"
+    model_dir = get_model_dir()
+    os.makedirs(model_dir, exist_ok=True)
+    p50_path = os.path.join(model_dir, "lgbm_full_p50.txt")
+    p10_path = os.path.join(model_dir, "lgbm_full_p10.txt")
+    p90_path = os.path.join(model_dir, "lgbm_full_p90.txt")
 
     train_clean = full_history.dropna(subset=["lag_28"]).copy()
     X_train = train_clean[ALL_FEATURES]
@@ -623,6 +773,49 @@ def train_or_load_full_models(full_history: pd.DataFrame, params: dict):
     return m50, m10, m90
 
 
+def _csv_recursive_forecast_shared(models_dict: dict, train_df: pd.DataFrame, val_df: pd.DataFrame) -> pd.DataFrame:
+    """Dự báo đệ quy trên MỘT chuỗi chung cho chế độ CSV để tránh phình khoảng P10–P90."""
+    tail_train = train_df.groupby(["store_id", "item_id"]).tail(60).copy()
+    combined = pd.concat([tail_train, val_df], ignore_index=True)
+    combined["sales"] = combined["sales"].astype(float)
+    combined = combined.sort_values(["store_id", "item_id", "date"]).reset_index(drop=True)
+    for col in ("p10", "p50", "p90"):
+        combined[col] = np.nan
+
+    val_dates = sorted(val_df["date"].unique())
+    for step_date in val_dates:
+        grouped = combined.groupby(["store_id", "item_id"])
+        combined["lag_7"] = grouped["sales"].shift(7)
+        combined["lag_14"] = grouped["sales"].shift(14)
+        combined["lag_28"] = grouped["sales"].shift(28)
+        sales_shifted = grouped["sales"].shift(1)
+        combined["rolling_mean_7"] = sales_shifted.groupby([combined["store_id"], combined["item_id"]]).transform(
+            lambda x: x.rolling(7, min_periods=1).mean()
+        )
+        combined["rolling_mean_28"] = sales_shifted.groupby([combined["store_id"], combined["item_id"]]).transform(
+            lambda x: x.rolling(28, min_periods=1).mean()
+        )
+        combined["rolling_std_7"] = sales_shifted.groupby([combined["store_id"], combined["item_id"]]).transform(
+            lambda x: x.rolling(7, min_periods=1).std().fillna(0.0)
+        )
+        combined["rolling_std_28"] = sales_shifted.groupby([combined["store_id"], combined["item_id"]]).transform(
+            lambda x: x.rolling(28, min_periods=1).std().fillna(0.0)
+        )
+        mask = combined["date"] == step_date
+        X_step = combined.loc[mask, ALL_FEATURES]
+        p50 = np.clip(models_dict["p50"].predict(X_step), 0.0, None).round(2)
+        p10 = np.clip(models_dict["p10"].predict(X_step), 0.0, None).round(2)
+        p90 = np.clip(models_dict["p90"].predict(X_step), 0.0, None).round(2)
+        ordered = np.sort(np.vstack([p10, p50, p90]), axis=0)
+        p10, p50, p90 = ordered[0], ordered[1], ordered[2]
+        combined.loc[mask, "sales"] = p50
+        combined.loc[mask, "p10"] = p10
+        combined.loc[mask, "p50"] = p50
+        combined.loc[mask, "p90"] = p90
+
+    return combined[combined["date"].isin(val_dates)][["store_id", "item_id", "cat_id", "date", "p10", "p50", "p90"]].copy()
+
+
 def save_future_forecasts(
     dsn: str = None,
     save_baseline: bool = True,
@@ -648,17 +841,7 @@ def save_future_forecasts(
     m50, m10, m90 = train_or_load_full_models(full_history, params_json)
 
     future_df = create_future_dataframe(full_history, start_date=start_date, periods=horizon)
-    pred_p50 = csv_recursive_forecast(m50, full_history, future_df, horizon=horizon)
-    pred_p10 = csv_recursive_forecast(m10, full_history, future_df, horizon=horizon)
-    pred_p90 = csv_recursive_forecast(m90, full_history, future_df, horizon=horizon)
-
-    pred_df = pred_p50.rename(columns={"pred_sales": "p50"}).copy()
-    pred_df["p10"] = pred_p10["pred_sales"].values
-    pred_df["p90"] = pred_p90["pred_sales"].values
-
-    pred_df["p50"] = pred_df["p50"].round(2)
-    pred_df["p10"] = np.maximum(0.0, np.minimum(pred_df["p10"].round(2), pred_df["p50"]))
-    pred_df["p90"] = np.maximum(pred_df["p90"].round(2), pred_df["p50"])
+    pred_df = _csv_recursive_forecast_shared({"p10": m10, "p50": m50, "p90": m90}, full_history, future_df)
 
     with get_db_connection(dsn) as conn:
         with conn.cursor() as cur:
@@ -726,9 +909,10 @@ def save_run_and_forecasts(dsn: str = None, save_baseline: bool = True):
     feat = create_features(raw)
     train_df, val_df, _ = get_splits(feat)
 
-    p50_path = "ml/saved_models/lgbm_p50.txt"
-    p10_path = "ml/saved_models/lgbm_p10.txt"
-    p90_path = "ml/saved_models/lgbm_p90.txt"
+    model_dir = get_model_dir()
+    p50_path = os.path.join(model_dir, "lgbm_p50.txt")
+    p10_path = os.path.join(model_dir, "lgbm_p10.txt")
+    p90_path = os.path.join(model_dir, "lgbm_p90.txt")
 
     b50 = lgb.Booster(model_file=p50_path)
     b10 = lgb.Booster(model_file=p10_path)
@@ -746,17 +930,7 @@ def save_run_and_forecasts(dsn: str = None, save_baseline: bool = True):
     m90._Booster = b90
     m90.fitted_ = True
 
-    pred_p50 = csv_recursive_forecast(m50, train_df, val_df, horizon=28)
-    pred_p10 = csv_recursive_forecast(m10, train_df, val_df, horizon=28)
-    pred_p90 = csv_recursive_forecast(m90, train_df, val_df, horizon=28)
-
-    pred_df = pred_p50.rename(columns={"pred_sales": "p50"}).copy()
-    pred_df["p10"] = pred_p10["pred_sales"].values
-    pred_df["p90"] = pred_p90["pred_sales"].values
-
-    pred_df["p50"] = pred_df["p50"].round(2)
-    pred_df["p10"] = np.maximum(0.0, np.minimum(pred_df["p10"].round(2), pred_df["p50"]))
-    pred_df["p90"] = np.maximum(pred_df["p90"].round(2), pred_df["p50"])
+    pred_df = _csv_recursive_forecast_shared({"p10": m10, "p50": m50, "p90": m90}, train_df, val_df)
 
     lgbm_row, _ = evaluate_lgbm(m50, train_df, val_df, "Validation")
     metrics_json = {

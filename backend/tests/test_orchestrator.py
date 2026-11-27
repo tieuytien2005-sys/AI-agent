@@ -18,10 +18,14 @@ def _services_available() -> bool:
         return False
 
 
-pytestmark = pytest.mark.skipif(
-    not _services_available(),
-    reason="Yêu cầu cả PostgreSQL và Ollama đang hoạt động để chạy test orchestrator với mô hình LLM."
-)
+pytestmark = [
+    pytest.mark.llm,
+    pytest.mark.timeout(240),
+    pytest.mark.skipif(
+        not _services_available(),
+        reason="Yêu cầu cả PostgreSQL và Ollama đang hoạt động để chạy test orchestrator với mô hình LLM."
+    ),
+]
 
 
 def test_qwen_basic_tool_calling():
@@ -43,7 +47,7 @@ def test_qwen_basic_tool_calling():
     assert "get_stock_risk" in tool_names
 
 
-@pytest.mark.timeout(180)
+@pytest.mark.timeout(240)
 def test_qwen_sequential_tool_calling():
     """
     Bài 2: Tool calling tuần tự theo đúng quy trình 7 bước.

@@ -102,6 +102,57 @@ def build_quotes(sel, long, suppliers, rng):
     return pd.DataFrame(rows)
 
 
+def build_extra_month_quotes(sel, long, suppliers, rng, target_month="2016-06"):
+    """
+    Sinh báo giá cho đúng một kỳ mới (ví dụ '2016-06') bằng chính quy tắc và chuỗi drift
+    của build_quotes, tiếp nối ngay sau tháng cuối hiện có trong long (2016-05).
+    """
+    long = long.copy()
+    long["month"] = pd.to_datetime(long["date"]).dt.to_period("M").astype(str)
+    avg_price = (long.dropna(subset=["sell_price"])
+                 .groupby(["item_id", "store_id", "month"])["sell_price"].mean()
+                 .rename("avg_sell_price").reset_index())
+    months = sorted(avg_price["month"].unique())
+    last_month = months[-1]
+
+    # Tái tạo chính xác chuỗi drift tới tháng cuối (2016-05) để giữ đúng thứ tự RNG gốc
+    last_drifts = {}
+    for _, s in sel.iterrows():
+        sup_cat = suppliers[suppliers["category"] == s["cat_id"]]
+        for _, sup in sup_cat.iterrows():
+            drift = 1.0
+            for _ in months:
+                drift *= math.exp(rng.normal(0, PRICE_DRIFT_SD))
+            last_drifts[(sup["supplier_id"], s["store_id"], s["item_id"])] = drift
+
+    # Sinh thêm đúng 1 bước drift cho kỳ mới với cùng công thức, chiết khấu, MOQ và lead time
+    rows = []
+    for _, s in sel.iterrows():
+        sup_cat = suppliers[suppliers["category"] == s["cat_id"]]
+        item_prices = avg_price[(avg_price["item_id"] == s["item_id"]) &
+                                (avg_price["store_id"] == s["store_id"])].set_index("month")["avg_sell_price"]
+        base_sell = item_prices.get(target_month, item_prices.get(last_month, item_prices.mean()))
+        if pd.isna(base_sell):
+            continue
+        for _, sup in sup_cat.iterrows():
+            key = (sup["supplier_id"], s["store_id"], s["item_id"])
+            drift = last_drifts[key] * math.exp(rng.normal(0, PRICE_DRIFT_SD))
+            unit_cost = base_sell * COST_RATIO * sup["price_factor"] * drift
+            rows.append({
+                "supplier_code": sup["supplier_id"],
+                "item_id": s["item_id"],
+                "store_id": s["store_id"],
+                "unit_cost": round(unit_cost, 2),
+                "month": target_month,
+                "currency": "USD",
+                "lead_time_days": int(sup["lead_time_days"]),
+                "moq": int(sup["moq"]),
+                "tier1_min_qty": DISCOUNT_TIERS[0][0], "tier1_discount": DISCOUNT_TIERS[0][1],
+                "tier2_min_qty": DISCOUNT_TIERS[1][0], "tier2_discount": DISCOUNT_TIERS[1][1],
+            })
+    return pd.DataFrame(rows)
+
+
 def unit_cost_for(quotes_idx, sup_id, store, item, month, qty):
     q = quotes_idx.get((sup_id, store, item, month))
     if q is None:
@@ -243,14 +294,25 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--input-dir", default="./output")
     ap.add_argument("--out-dir", default="./procurement_data")
+    ap.add_argument("--extra-quote-month", default=None, help="Chỉ sinh báo giá CSV cho 1 tháng kế tiếp (vd: 2016-06)")
+    ap.add_argument("--extra-quote-out", default=None, help="Đường dẫn file CSV đầu ra khi dùng --extra-quote-month")
     args = ap.parse_args()
-    os.makedirs(args.out_dir, exist_ok=True)
     rng = np.random.default_rng(SEED)
 
     long = pd.read_csv(os.path.join(args.input_dir, "sales_clean_long.csv"))
     sel = pd.read_csv(os.path.join(args.input_dir, "selected_skus.csv"))
 
     suppliers = build_suppliers(CATEGORIES, rng)
+
+    if args.extra_quote_month:
+        extra_df = build_extra_month_quotes(sel, long, suppliers, rng, target_month=args.extra_quote_month)
+        out_path = args.extra_quote_out or os.path.join("data", "generated", f"supplier_quotes_{args.extra_quote_month.replace('-', '_')}.csv")
+        os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
+        extra_df.to_csv(out_path, index=False)
+        print(f"Đã sinh {len(extra_df)} dòng báo giá kỳ {args.extra_quote_month} (seed={SEED}) -> {out_path}")
+        return
+
+    os.makedirs(args.out_dir, exist_ok=True)
     quotes = build_quotes(sel, long, suppliers, rng)
     quotes_idx = {(r.supplier_id, r.store_id, r.item_id, r.month): r._asdict()
                   for r in quotes.itertuples(index=False)}

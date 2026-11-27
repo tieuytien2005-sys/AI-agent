@@ -417,6 +417,21 @@ def test_import_quotes_overlapping_months(admin_token: str):
     assert float(may_after["base_unit_price"]) == 2.10
 
 
+def test_get_latest_forecast_run(admin_token: str):
+    resp = client.get(
+        "/api/forecasts/runs/latest",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert "run" in body
+    assert "latest_event" in body
+    if body["run"] is not None:
+        assert "trained_until" in body["run"]
+        assert "skus_covered" in body["run"]
+        assert "created_at" in body["run"]
+
+
 def teardown_module(module):
     execute_sql(
         "DELETE FROM supplier_quotes WHERE supplier_id IN (SELECT id FROM suppliers WHERE code = 'SUP_QUOTE_TEST')",

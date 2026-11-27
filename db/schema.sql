@@ -52,7 +52,19 @@ CREATE TABLE inventory_policies (
     target_cover_days   NUMERIC(5,2) NOT NULL DEFAULT 21 CHECK (target_cover_days > 0),
     max_stock_days      NUMERIC(5,2) NOT NULL DEFAULT 60 CHECK (max_stock_days > 0),
     default_supplier_id BIGINT REFERENCES suppliers(id),
+    lead_time_days      INTEGER CHECK (lead_time_days >= 0),
     PRIMARY KEY (product_id, location_id)
+);
+
+CREATE TABLE inventory_policy_changes (
+    id          BIGSERIAL PRIMARY KEY,
+    product_id  BIGINT NOT NULL REFERENCES products(id),
+    location_id BIGINT NOT NULL REFERENCES locations(id),
+    field       VARCHAR(50) NOT NULL,
+    old_value   TEXT,
+    new_value   TEXT,
+    reason      TEXT NOT NULL,
+    changed_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- 2. TỒN KHO VÀ LỊCH SỬ NHU CẦU
@@ -116,14 +128,17 @@ CREATE TABLE supplier_evaluations (
 
 -- 4. DỰ BÁO
 CREATE TABLE forecast_runs (
-    id              BIGSERIAL PRIMARY KEY,
-    model_name      VARCHAR(50) NOT NULL,
-    model_version   VARCHAR(50) NOT NULL,
-    trained_until   DATE        NOT NULL,
-    horizon_days    INTEGER     NOT NULL CHECK (horizon_days > 0),
-    metrics         JSONB       NOT NULL,
-    params          JSONB,
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+    id                   BIGSERIAL PRIMARY KEY,
+    model_name           VARCHAR(50) NOT NULL,
+    model_version        VARCHAR(50) NOT NULL,
+    trained_until        DATE        NOT NULL,
+    horizon_days         INTEGER     NOT NULL CHECK (horizon_days > 0),
+    metrics              JSONB       NOT NULL,
+    params               JSONB,
+    interval_calibration JSONB,
+    is_valid             BOOLEAN     NOT NULL DEFAULT TRUE,
+    invalid_reason       TEXT,
+    created_at           TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE TABLE demand_forecasts (
@@ -134,6 +149,7 @@ CREATE TABLE demand_forecasts (
     p10           NUMERIC(12,2),
     p50           NUMERIC(12,2) NOT NULL,
     p90           NUMERIC(12,2),
+    mean          NUMERIC(12,2),
     PRIMARY KEY (run_id, product_id, location_id, forecast_date),
     CHECK (p10 IS NULL OR p10 <= p50),
     CHECK (p90 IS NULL OR p90 >= p50)
@@ -146,13 +162,26 @@ CREATE TABLE agent_runs (
     triggered_by    BIGINT REFERENCES users(id),
     model_name      VARCHAR(100) NOT NULL,
     status          VARCHAR(20) NOT NULL CHECK (status IN ('RUNNING','SUCCEEDED','FAILED')),
+    business_date   DATE,
     input_snapshot  JSONB,
     output_summary  TEXT,
+    final_answer    TEXT,
+    final_answer_raw TEXT,
+    final_answer_slots_used JSONB,
+    final_answer_rewrites INTEGER NOT NULL DEFAULT 0,
+    final_answer_validation_errors JSONB,
+    final_answer_source VARCHAR(20) CHECK (final_answer_source IS NULL OR final_answer_source IN ('MODEL','MODEL_SLOTS','SERVER_TEMPLATE')),
+    final_answer_unverified_numbers JSONB,
+    timed_out       BOOLEAN NOT NULL DEFAULT FALSE,
+    timeout_stage   TEXT,
+    duration_ms     INTEGER,
     tokens_in       INTEGER NOT NULL DEFAULT 0 CHECK (tokens_in >= 0),
     tokens_out      INTEGER NOT NULL DEFAULT 0 CHECK (tokens_out >= 0),
     cost_usd        NUMERIC(10,4) NOT NULL DEFAULT 0 CHECK (cost_usd >= 0),
     started_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     finished_at     TIMESTAMPTZ,
+    deleted_at      TIMESTAMPTZ,
+    deleted_by      INTEGER REFERENCES users(id),
     CHECK (finished_at IS NULL OR finished_at >= started_at)
 );
 
@@ -192,6 +221,12 @@ CREATE TABLE purchase_requests (
     total_value        NUMERIC(16,2) NOT NULL DEFAULT 0 CHECK (total_value >= 0),
     currency           CHAR(3) NOT NULL DEFAULT 'VND',
     summary            TEXT,
+    agent_note         TEXT,
+    business_date      DATE,
+    stockout_date_estimate DATE,
+    recommendation_basis VARCHAR(20) CHECK (recommendation_basis IS NULL OR recommendation_basis IN ('SCORE','URGENCY')),
+    recommendation_reason TEXT,
+    order_plan         JSONB,
     created_by_run_id  BIGINT REFERENCES agent_runs(id),
     created_by_user    BIGINT REFERENCES users(id),
     submitted_at       TIMESTAMPTZ,
@@ -216,11 +251,12 @@ CREATE TABLE purchase_request_lines (
     needed_by_date  DATE NOT NULL,
     is_recommended  BOOLEAN NOT NULL DEFAULT FALSE,
     is_selected     BOOLEAN NOT NULL DEFAULT FALSE,
+    score           NUMERIC(5,2),
     confidence      NUMERIC(4,3) CHECK (confidence BETWEEN 0 AND 1),
     reason          TEXT NOT NULL,
     forecast_run_id BIGINT REFERENCES forecast_runs(id),
     alert_id        BIGINT REFERENCES stock_alerts(id),
-    UNIQUE (request_id, product_id, location_id, supplier_id)
+    CONSTRAINT uq_pr_lines_option UNIQUE (request_id, product_id, location_id, option_type, supplier_id)
 );
 
 -- Nhật ký quyết định: chỉ thêm, không sửa, không xóa (quyền được cấp trong permissions.sql)
@@ -273,6 +309,7 @@ CREATE INDEX idx_lines_request      ON purchase_request_lines (request_id);
 CREATE INDEX idx_decisions_request  ON request_decisions (request_id, created_at);
 CREATE INDEX idx_audit_entity       ON audit_logs (entity, entity_id);
 CREATE INDEX idx_tool_calls_run     ON agent_tool_calls (run_id);
+CREATE INDEX idx_agent_runs_owner_active ON agent_runs (triggered_by, deleted_at, started_at DESC);
 
 
 -- ============================================================

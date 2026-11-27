@@ -30,6 +30,14 @@ class ChangePasswordRequest(BaseModel):
     new_password: str = Field(..., min_length=6, description="Mật khẩu mới")
 
 
+class UserOut(BaseModel):
+    id: int
+    email: str
+    full_name: str
+    role: str
+    is_active: bool = True
+
+
 @router.post("/login", summary="Đăng nhập nhận access token")
 def login(form_data: OAuth2PasswordRequestForm = Depends()):
     """
@@ -153,4 +161,14 @@ def change_password(
         {"pwd_hash": new_hash, "id": current_user["id"]},
     )
     return {"message": "Đổi mật khẩu thành công"}
+
+
+@router.get("/users", response_model=list[UserOut], summary="Danh sách tài khoản người dùng (ADMIN only)")
+def list_users(current_user: Dict[str, Any] = Depends(require_role("ADMIN"))):
+    rows = execute_sql(
+        "SELECT id, email, full_name, role, is_active FROM users ORDER BY id",
+        {},
+    )
+    return rows
+
 

@@ -101,10 +101,52 @@ def load_raw_data(source: str = "csv", csv_path: str = "output/sales_clean_long.
     return df
 
 
+def _add_calendar_lag_rolling(
+    df: pd.DataFrame,
+    group_cols: list[str],
+    date_col: str,
+    target_col: str,
+    include_std_28: bool = False,
+) -> pd.DataFrame:
+    """
+    Tính lag (7, 14, 28) và rolling (7, 28) theo ngày lịch liên tục cho từng chuỗi.
+    Ngày thiếu giữ NaN (không điền 0) để lag_7 của ngày t luôn là ngày t-7 theo lịch.
+    """
+    cols = ["lag_7", "lag_14", "lag_28", "rolling_mean_7", "rolling_mean_28", "rolling_std_7"]
+    if include_std_28:
+        cols.append("rolling_std_28")
+    for c in cols:
+        df[c] = np.nan
+
+    for _, grp in df.groupby(group_cols, sort=False):
+        dates = grp[date_col]
+        if dates.empty:
+            continue
+        full_idx = pd.date_range(dates.min(), dates.max(), freq="D")
+        s_full = pd.Series(grp[target_col].to_numpy(dtype=float), index=dates).reindex(full_idx)
+        s_prev = s_full.shift(1)
+
+        feats = {
+            "lag_7": s_full.shift(7),
+            "lag_14": s_full.shift(14),
+            "lag_28": s_full.shift(28),
+            "rolling_mean_7": s_prev.rolling(7, min_periods=1).mean(),
+            "rolling_mean_28": s_prev.rolling(28, min_periods=1).mean(),
+            "rolling_std_7": s_prev.rolling(7, min_periods=1).std().fillna(0.0),
+        }
+        if include_std_28:
+            feats["rolling_std_28"] = s_prev.rolling(28, min_periods=1).std().fillna(0.0)
+
+        for c, ser in feats.items():
+            df.loc[grp.index, c] = ser.reindex(dates).to_numpy()
+
+    return df
+
+
 def create_features(df: pd.DataFrame) -> pd.DataFrame:
     """
     Tạo các đặc trưng chuỗi thời gian:
-    1. Lag nhu cầu: 7, 14, 28 ngày
+    1. Lag nhu cầu: 7, 14, 28 ngày (theo ngày lịch liên tục)
     2. Rolling means & std: 7 và 28 ngày (đã shift 1 ngày để không dùng chính ngày t)
     3. Calendar: dayofweek, is_weekend, month, day, is_event, snap
     4. Price: sell_price, price_change_7d
@@ -130,36 +172,22 @@ def create_features(df: pd.DataFrame) -> pd.DataFrame:
     else:
         df["snap"] = df["snap"].fillna(0).astype(int)
 
-    # 2. Lag Features theo từng chuỗi (store_id, item_id)
-    grouped = df.groupby(["store_id", "item_id"])
-
-    df["lag_7"] = grouped["sales"].shift(7)
-    df["lag_14"] = grouped["sales"].shift(14)
-    df["lag_28"] = grouped["sales"].shift(28)
-
-    # 3. Rolling Features (Shift 1 ngày để chống rò rỉ thông tin ngày hiện tại)
-    # rolling(7) của shift(1) = mean(sales[t-7 : t-1])
-    sales_shifted = grouped["sales"].shift(1)
-    df["rolling_mean_7"] = sales_shifted.groupby([df["store_id"], df["item_id"]]).transform(
-        lambda x: x.rolling(7, min_periods=1).mean()
-    )
-    df["rolling_mean_28"] = sales_shifted.groupby([df["store_id"], df["item_id"]]).transform(
-        lambda x: x.rolling(28, min_periods=1).mean()
-    )
-    df["rolling_std_7"] = sales_shifted.groupby([df["store_id"], df["item_id"]]).transform(
-        lambda x: x.rolling(7, min_periods=1).std().fillna(0.0)
-    )
-    df["rolling_std_28"] = sales_shifted.groupby([df["store_id"], df["item_id"]]).transform(
-        lambda x: x.rolling(28, min_periods=1).std().fillna(0.0)
-    )
+    # 2 & 3. Lag và Rolling Features theo ngày lịch liên tục cho từng chuỗi (store_id, item_id)
+    df = _add_calendar_lag_rolling(df, ["store_id", "item_id"], "date", "sales", include_std_28=True)
 
     # 4. Price Features
     if "sell_price" in df.columns:
         df["sell_price"] = df["sell_price"].ffill().bfill()
-        price_lag_7 = grouped["sell_price"].shift(7)
-        # Tỷ lệ thay đổi giá 7 ngày: (price_t - price_{t-7}) / price_{t-7}
-        df["price_change_7d"] = (df["sell_price"] - price_lag_7) / price_lag_7
-        df["price_change_7d"] = df["price_change_7d"].fillna(0.0).replace([np.inf, -np.inf], 0.0)
+        df["price_change_7d"] = 0.0
+        for _, grp in df.groupby(["store_id", "item_id"], sort=False):
+            dates = grp["date"]
+            full_idx = pd.date_range(dates.min(), dates.max(), freq="D")
+            p_full = pd.Series(grp["sell_price"].to_numpy(dtype=float), index=dates).reindex(full_idx)
+            p_lag7 = p_full.shift(7).reindex(dates).to_numpy()
+            cur_p = grp["sell_price"].to_numpy(dtype=float)
+            with np.errstate(divide="ignore", invalid="ignore"):
+                pct = (cur_p - p_lag7) / p_lag7
+            df.loc[grp.index, "price_change_7d"] = np.where(np.isfinite(pct), pct, 0.0)
     else:
         df["sell_price"] = 1.0
         df["price_change_7d"] = 0.0
@@ -208,21 +236,7 @@ def build_features(
     out["sale_date"] = pd.to_datetime(out["sale_date"])
     out = out.sort_values(["store_code", "sku_code", "sale_date"]).reset_index(drop=True)
 
-    grouped = out.groupby(["store_code", "sku_code"])
-    out["lag_7"] = grouped["qty_sold"].shift(7)
-    out["lag_14"] = grouped["qty_sold"].shift(14)
-    out["lag_28"] = grouped["qty_sold"].shift(28)
-
-    qty_shifted = grouped["qty_sold"].shift(1)
-    out["rolling_mean_7"] = qty_shifted.groupby([out["store_code"], out["sku_code"]]).transform(
-        lambda x: x.rolling(7, min_periods=1).mean()
-    )
-    out["rolling_mean_28"] = qty_shifted.groupby([out["store_code"], out["sku_code"]]).transform(
-        lambda x: x.rolling(28, min_periods=1).mean()
-    )
-    out["rolling_std_7"] = qty_shifted.groupby([out["store_code"], out["sku_code"]]).transform(
-        lambda x: x.rolling(7, min_periods=1).std().fillna(0.0)
-    )
+    out = _add_calendar_lag_rolling(out, ["store_code", "sku_code"], "sale_date", "qty_sold", include_std_28=False)
 
     cal = get_calendar_features(out["sale_date"])
     for col in ("dayofweek", "month", "is_weekend", "is_month_start", "is_month_end", "quarter"):

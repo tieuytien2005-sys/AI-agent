@@ -22,14 +22,14 @@ TOOLS = [
                     },
                     "location_id": {
                         "type": ["integer", "string"],
-                        "description": "ID hoặc mã cửa hàng/kho (ví dụ: 'CA_1' hoặc 1)"
+                        "description": "Mã cửa hàng/kho CHỈ khi câu hỏi của người dùng có nêu rõ tên cửa hàng. BẮT BUỘC ĐỂ TRỐNG (không truyền tham số này) nếu người dùng không nêu tên cửa hàng."
                     },
                     "as_of_date": {
                         "type": "string",
                         "description": "Ngày kiểm tra (định dạng YYYY-MM-DD), mặc định là ngày hiện tại hoặc ngày snapshot mới nhất."
                     }
                 },
-                "required": ["product_id", "location_id"]
+                "required": ["product_id"]
             }
         }
     },
@@ -37,7 +37,7 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "get_forecasts_summary",
-            "description": "Lấy chuỗi dự báo nhu cầu chi tiết (p10, p50, p90) trong horizon_days ngày tới cho một hoặc nhiều sản phẩm tại kho.",
+            "description": "Lấy tóm tắt dự báo nhu cầu (dự báo trung bình total_mean, khoảng thấp-cao 80% total_low..total_high, basis, và p10/p50/p90) trong horizon_days ngày tới cho một hoặc nhiều sản phẩm tại kho.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -48,14 +48,14 @@ TOOLS = [
                     },
                     "location_id": {
                         "type": ["integer", "string"],
-                        "description": "ID hoặc mã kho/cửa hàng."
+                        "description": "Mã cửa hàng/kho nếu người dùng có nêu rõ; để trống nếu câu hỏi không nêu cửa hàng."
                     },
                     "horizon_days": {
                         "type": "integer",
                         "description": "Số ngày dự báo tương lai (mặc định 28 ngày)."
                     }
                 },
-                "required": ["product_ids", "location_id"]
+                "required": ["product_ids"]
             }
         }
     },
@@ -84,7 +84,7 @@ TOOLS = [
                         "description": "Ngày áp dụng báo giá (YYYY-MM-DD)."
                     }
                 },
-                "required": ["product_id", "location_id", "qty"]
+                "required": ["product_id"]
             }
         }
     },
@@ -92,7 +92,7 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "evaluate_supplier_options",
-            "description": "Đánh giá, chấm điểm và xếp hạng 3 phương án nhà cung cấp thực tế: CHEAPEST (giá rẻ nhất), FASTEST (giao nhanh nhất), BALANCED (cân bằng tối ưu).",
+            "description": "Đánh giá, chấm điểm và xếp hạng 3 phương án nhà cung cấp thực tế: CHEAPEST (giá rẻ nhất), FASTEST (giao nhanh nhất), BALANCED (cân bằng tối ưu). Tự động tính số lượng đề xuất riêng theo thời gian giao của từng phương án.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -106,7 +106,7 @@ TOOLS = [
                     },
                     "qty": {
                         "type": "integer",
-                        "description": "Số lượng cần đặt."
+                        "description": "Số lượng tham chiếu (tùy chọn; hệ thống tự tính recommended_qty riêng cho từng nhà cung cấp)."
                     },
                     "needed_by_date": {
                         "type": "string",
@@ -117,7 +117,7 @@ TOOLS = [
                         "description": "Trọng số tùy chỉnh cho giá, tốc độ và độ tin cậy. Mặc định {'price': 0.4, 'lead_time': 0.3, 'reliability': 0.3}"
                     }
                 },
-                "required": ["product_id", "location_id", "qty"]
+                "required": ["product_id"]
             }
         }
     },
@@ -125,38 +125,29 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "create_purchase_request",
-            "description": "Tạo phiếu đề xuất mua hàng ở trạng thái DRAFT. Tuyệt đối không tạo đơn đặt hàng thực tế.",
+            "description": "Tạo phiếu đề xuất mua hàng ở trạng thái DRAFT từ kết quả evaluate_supplier_options trong phiên. Tuyệt đối không tạo đơn đặt hàng thực tế.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "lines": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "product_id": {"type": "integer"},
-                                "location_id": {"type": "integer"},
-                                "supplier_id": {"type": "integer"},
-                                "quote_id": {"type": "integer"},
-                                "option_type": {"type": "string", "enum": ["CHEAPEST", "FASTEST", "BALANCED", "MANUAL"]},
-                                "qty": {"type": "integer"},
-                                "unit_price": {"type": "number"},
-                                "needed_by_date": {"type": "string"},
-                                "is_recommended": {"type": "boolean"},
-                                "reason": {"type": "string"},
-                                "confidence": {"type": "number"},
-                                "forecast_run_id": {"type": "integer"}
-                            },
-                            "required": ["product_id", "location_id", "supplier_id", "qty", "unit_price", "reason"]
-                        },
-                        "description": "Danh sách các dòng đề xuất (mỗi phương án NCC là 1 dòng)."
+                    "product_id": {
+                        "type": ["integer", "string"],
+                        "description": "ID sản phẩm hoặc mã SKU (ví dụ: 7 hoặc 'FOODS_3_795') đã đánh giá."
+                    },
+                    "location_id": {
+                        "type": ["integer", "string"],
+                        "description": "ID kho hoặc mã kho (ví dụ: 1 hoặc 'CA_1') đã đánh giá."
+                    },
+                    "recommended_option": {
+                        "type": "string",
+                        "enum": ["FASTEST", "BALANCED", "CHEAPEST"],
+                        "description": "Phương án mô hình đề xuất (chỉ dùng để đối chiếu; server sẽ tự động chọn phương án có điểm tổng hợp cao nhất làm khuyến nghị)."
                     },
                     "summary": {
                         "type": "string",
-                        "description": "Tóm tắt tổng quan lý do và mục tiêu của phiếu đề xuất mua hàng."
+                        "description": "Ghi chú nhận xét bổ sung của Agent (lưu riêng vào agent_note tối đa 300 ký tự; summary chính của phiếu do server tự sinh)."
                     }
                 },
-                "required": ["lines", "summary"]
+                "required": ["product_id", "location_id", "recommended_option", "summary"]
             }
         }
     }
@@ -182,12 +173,15 @@ def execute_tool(name: str, arguments: Dict[str, Any], context: Optional[Dict[st
     func = TOOL_FUNCTIONS[name]
     kwargs = dict(arguments)
 
-    # Inject ngữ cảnh hệ thống nếu là hàm create_purchase_request
-    if name == "create_purchase_request" and context:
-        if "run_id" in context and "run_id" not in kwargs:
-            kwargs["run_id"] = context["run_id"]
-        if "actor_id" in context and "actor_id" not in kwargs:
-            kwargs["actor_id"] = context["actor_id"]
+    if name in ("get_stock_risk", "get_forecasts_summary", "get_supplier_quotes", "evaluate_supplier_options") and context is not None:
+        kwargs["context"] = context
+    elif name == "create_purchase_request":
+        ctx = context if context is not None else {}
+        if "run_id" in ctx and "run_id" not in kwargs:
+            kwargs["run_id"] = ctx["run_id"]
+        if "actor_id" in ctx and "actor_id" not in kwargs:
+            kwargs["actor_id"] = ctx["actor_id"]
+        kwargs["context"] = ctx
 
     try:
         result = func(**kwargs)

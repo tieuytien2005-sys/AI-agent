@@ -35,6 +35,9 @@ services:
       DB_PORT: 5432
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b-instruct}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-60}
+      AGENT_RUN_TIMEOUT_SECONDS: ${AGENT_RUN_TIMEOUT_SECONDS:-150}
+      BUSINESS_DATE_MODE: ${BUSINESS_DATE_MODE:-simulation}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev_secret_change_in_prod}
     ports:
       - "8000:8000"
@@ -44,21 +47,17 @@ services:
       db:
         condition: service_healthy
 
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: procurement_frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    depends_on:
+      - backend
+
 volumes:
   pgdata:
     name: procurement_pgdata
-
-# ==============================================================================
-# Future Services (Frontend)
-# Uncomment and configure when implementing frontend application
-# ==============================================================================
-#   frontend:
-#     build:
-#       context: ./frontend
-#       dockerfile: Dockerfile
-#     container_name: procurement_frontend
-#     restart: unless-stopped
-#     ports:
-#       - "3000:3000"
-#     depends_on:
-#       - backend

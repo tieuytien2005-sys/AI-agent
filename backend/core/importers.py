@@ -416,6 +416,10 @@ def import_quotes(df: pd.DataFrame, user_id: int) -> ImportResult:
         if "moq" in df.columns and not pd.isna(row["moq"]) and str(row["moq"]).strip() != "":
             moq = int(float(row["moq"]))
 
+        currency = "USD"
+        if "currency" in df.columns and not pd.isna(row["currency"]) and str(row["currency"]).strip() != "":
+            currency = str(row["currency"]).strip().upper()[:3]
+
         # Vô hiệu hóa báo giá cũ cùng kỳ (đảm bảo valid_to >= valid_from theo CHECK constraint)
         execute_sql(
             """
@@ -438,10 +442,10 @@ def import_quotes(df: pd.DataFrame, user_id: int) -> ImportResult:
         quote_rows = execute_sql(
             """
             INSERT INTO supplier_quotes
-              (supplier_id, product_id, location_id, base_unit_price,
+              (supplier_id, product_id, location_id, base_unit_price, currency,
                lead_time_days, moq, valid_from, valid_to)
             VALUES
-              (%(sid)s, %(pid)s, %(lid)s, %(unit_cost)s,
+              (%(sid)s, %(pid)s, %(lid)s, %(unit_cost)s, %(currency)s,
                %(lt)s, %(moq)s, %(valid_from)s::date, %(valid_to)s::date)
             RETURNING id
             """,
@@ -450,6 +454,7 @@ def import_quotes(df: pd.DataFrame, user_id: int) -> ImportResult:
                 "pid": pid,
                 "lid": lid,
                 "unit_cost": unit_cost,
+                "currency": currency,
                 "lt": lead_time_days,
                 "moq": moq,
                 "valid_from": valid_from,

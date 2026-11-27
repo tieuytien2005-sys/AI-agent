@@ -27,22 +27,34 @@ def tokens():
     }
 
 
-def _create_draft_request() -> int:
-    code = f"PR-T-{uuid.uuid4().hex[:8]}"
-    rows = execute_sql(
-        """INSERT INTO purchase_requests (code, status, total_value, currency, summary, created_by_user)
-           VALUES (%(code)s, 'DRAFT', 500.0, 'VND', 'Phiếu test tự động', 3)
-           RETURNING id""",
-        {"code": code},
-    )
-    req_id = rows[0]["id"]
-    execute_sql(
-        """INSERT INTO purchase_request_lines
-           (request_id, product_id, location_id, supplier_id, option_type, qty, unit_price, needed_by_date, reason)
-           VALUES (%(rid)s, 1, 1, 1, 'FASTEST', 50, 10.0, CURRENT_DATE + 7, 'Test auto')""",
-        {"rid": req_id},
-    )
-    return req_id
+@pytest.fixture
+def draft_request():
+    """Tạo phiếu DRAFT tạm bằng USD và tự xóa sạch ở teardown (không tăng số dòng PR-T-%)."""
+    created_ids = []
+
+    def _make() -> int:
+        code = f"PR-T-{uuid.uuid4().hex[:8]}"
+        rows = execute_sql(
+            """INSERT INTO purchase_requests (code, status, total_value, currency, summary, created_by_user)
+               VALUES (%(code)s, 'DRAFT', 500.0, 'USD', 'Phiếu test tự động', 3)
+               RETURNING id""",
+            {"code": code},
+        )
+        req_id = rows[0]["id"]
+        execute_sql(
+            """INSERT INTO purchase_request_lines
+               (request_id, product_id, location_id, supplier_id, option_type, qty, unit_price, needed_by_date, reason)
+               VALUES (%(rid)s, 1, 1, 1, 'FASTEST', 50, 10.0, DATE '2016-06-08', 'Test auto')""",
+            {"rid": req_id},
+        )
+        created_ids.append(req_id)
+        return req_id
+
+    yield _make
+
+    for rid in created_ids:
+        execute_sql("DELETE FROM request_decisions WHERE request_id = %(rid)s", {"rid": rid})
+        execute_sql("DELETE FROM purchase_requests WHERE id = %(rid)s", {"rid": rid})
 
 
 def test_get_requests_list(tokens):
@@ -57,19 +69,20 @@ def test_get_requests_list(tokens):
     assert "confidence_avg" in item
 
 
-def test_get_request_detail(tokens):
-    req_id = _create_draft_request()
+def test_get_request_detail(tokens, draft_request):
+    req_id = draft_request()
     resp = client.get(f"/api/requests/{req_id}", headers={"Authorization": f"Bearer {tokens['viewer']}"})
     assert resp.status_code == 200, resp.text
     data = resp.json()
     assert data["id"] == req_id
+    assert data["currency"].strip() == "USD"
     assert "lines" in data
     assert len(data["lines"]) >= 1
     assert "decisions" in data
 
 
-def test_submit_draft(tokens):
-    req_id = _create_draft_request()
+def test_submit_draft(tokens, draft_request):
+    req_id = draft_request()
     resp = client.post(
         f"/api/requests/{req_id}/submit",
         headers={"Authorization": f"Bearer {tokens['purchaser']}"},
@@ -80,8 +93,8 @@ def test_submit_draft(tokens):
     assert data["submitted_at"] is not None
 
 
-def test_approve_as_manager(tokens):
-    req_id = _create_draft_request()
+def test_approve_as_manager(tokens, draft_request):
+    req_id = draft_request()
     # Submit first
     client.post(
         f"/api/requests/{req_id}/submit",
@@ -109,8 +122,8 @@ def test_approve_as_manager(tokens):
     assert decs[-1]["snapshot"] is not None
 
 
-def test_reject_requires_reason(tokens):
-    req_id = _create_draft_request()
+def test_reject_requires_reason(tokens, draft_request):
+    req_id = draft_request()
     client.post(
         f"/api/requests/{req_id}/submit",
         headers={"Authorization": f"Bearer {tokens['purchaser']}"},
@@ -125,8 +138,8 @@ def test_reject_requires_reason(tokens):
     assert resp.status_code == 422
 
 
-def test_reject_as_viewer(tokens):
-    req_id = _create_draft_request()
+def test_reject_as_viewer(tokens, draft_request):
+    req_id = draft_request()
     client.post(
         f"/api/requests/{req_id}/submit",
         headers={"Authorization": f"Bearer {tokens['purchaser']}"},
@@ -140,8 +153,8 @@ def test_reject_as_viewer(tokens):
     assert resp.status_code == 403
 
 
-def test_revise_returns_draft(tokens):
-    req_id = _create_draft_request()
+def test_revise_returns_draft(tokens, draft_request):
+    req_id = draft_request()
     client.post(
         f"/api/requests/{req_id}/submit",
         headers={"Authorization": f"Bearer {tokens['purchaser']}"},

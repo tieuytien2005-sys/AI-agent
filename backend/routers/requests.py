@@ -75,18 +75,23 @@ def list_requests(
 
     items = execute_sql(
         """SELECT pr.id, pr.code, pr.status, pr.total_value, pr.currency,
-                  pr.summary, pr.created_by_run_id, pr.created_at,
+                  pr.summary, pr.business_date, pr.recommendation_basis,
+                  pr.created_by_run_id, pr.created_at,
                   pr.submitted_at, pr.decided_at,
                   COUNT(prl.id)::int AS lines_count,
-                  COALESCE(AVG(prl.confidence), 0)::float AS confidence_avg
+                  COALESCE(AVG(prl.confidence), 0)::float AS confidence_avg,
+                  COALESCE(BOOL_OR(fr.is_valid = FALSE), FALSE) AS based_on_invalid_forecast
            FROM purchase_requests pr
            LEFT JOIN purchase_request_lines prl ON pr.id = prl.request_id
+           LEFT JOIN forecast_runs fr ON fr.id = prl.forecast_run_id
            WHERE (%(st)s::text IS NULL OR pr.status = %(st)s)
            GROUP BY pr.id
            ORDER BY pr.id DESC
            LIMIT %(limit)s OFFSET %(offset)s""",
         {"st": status_filter, "limit": limit, "offset": offset},
     )
+    for item in items:
+        item["business_date"] = str(item["business_date"]) if item.get("business_date") is not None else None
     return {"total": total, "items": items}
 
 
@@ -98,18 +103,22 @@ def get_request_detail(
     req = _get_request_or_404(id)
 
     lines = execute_sql(
-        """SELECT prl.id, prl.product_id, p.sku_code, l.code AS store_code,
-                  prl.supplier_id, s.name AS supplier_name, prl.option_type,
+        """SELECT prl.id, prl.product_id, prl.location_id, p.sku_code, l.code AS store_code,
+                  prl.supplier_id, s.code AS supplier_code, s.name AS supplier_name, prl.option_type,
+                  prl.quote_id, sq.valid_from AS quote_valid_from, sq.valid_to AS quote_valid_to,
                   prl.qty, prl.unit_price, prl.line_value,
                   prl.needed_by_date, prl.is_recommended, prl.is_selected,
-                  prl.confidence, prl.reason,
+                  prl.score, prl.confidence, prl.reason, prl.forecast_run_id,
                   se.on_time_rate AS supplier_on_time_rate,
                   se.defect_rate AS supplier_defect_rate,
-                  s.lead_time_days AS supplier_lead_time
+                  s.lead_time_days AS supplier_lead_time,
+                  fr.is_valid AS _forecast_run_is_valid
            FROM purchase_request_lines prl
            JOIN products p ON prl.product_id = p.id
            JOIN locations l ON prl.location_id = l.id
            JOIN suppliers s ON prl.supplier_id = s.id
+           LEFT JOIN supplier_quotes sq ON sq.id = prl.quote_id
+           LEFT JOIN forecast_runs fr ON fr.id = prl.forecast_run_id
            LEFT JOIN LATERAL (
                SELECT on_time_rate, defect_rate
                FROM supplier_evaluations
@@ -120,6 +129,27 @@ def get_request_detail(
            ORDER BY prl.id ASC""",
         {"req_id": id},
     )
+    req_biz_date = req.get("business_date")
+    if isinstance(req_biz_date, str):
+        req_biz_date = dt.date.fromisoformat(req_biz_date[:10])
+    for line in lines:
+        line["score"] = float(line["score"]) if line.get("score") is not None else None
+        line["expected_delivery_date"] = str(line["needed_by_date"]) if line.get("needed_by_date") is not None else None
+        line["needed_by_date_basis"] = "LEAD_TIME"
+        if line.get("quote_id") is None:
+            line["quote_id"] = None
+            line["quote_valid_from"] = None
+            line["quote_valid_to"] = None
+            line["quote_is_stale"] = None
+        else:
+            vf = line.get("quote_valid_from")
+            vt = line.get("quote_valid_to")
+            vt_date = dt.date.fromisoformat(str(vt)[:10]) if vt is not None else None
+            line["quote_valid_from"] = str(vf) if vf is not None else None
+            line["quote_valid_to"] = str(vt) if vt is not None else None
+            line["quote_is_stale"] = bool(
+                vt_date is not None and req_biz_date is not None and vt_date < req_biz_date
+            )
 
     decisions = execute_sql(
         """SELECT rd.id, rd.actor_id, u.email AS actor_email, rd.action,
@@ -132,8 +162,65 @@ def get_request_detail(
     )
 
     res = dict(req)
+    res["agent_note"] = req.get("agent_note")
+    biz_d = req.get("business_date")
+    res["business_date"] = str(biz_d) if biz_d is not None else None
+    stockout_est = req.get("stockout_date_estimate")
+    res["stockout_date_estimate"] = str(stockout_est) if stockout_est is not None else None
+    res["recommendation_basis"] = req.get("recommendation_basis")
+    res["recommendation_reason"] = req.get("recommendation_reason")
+    raw_order_plan = req.get("order_plan")
+    if isinstance(raw_order_plan, str):
+        try:
+            raw_order_plan = json.loads(raw_order_plan)
+        except Exception:
+            raw_order_plan = None
+    res["order_plan"] = raw_order_plan
+    res["based_on_invalid_forecast"] = any(line.pop("_forecast_run_is_valid", None) is False for line in lines)
     res["lines"] = lines
     res["decisions"] = decisions
+
+    # A5: Đính kèm agent_trace theo quyền xem phiếu, không phụ thuộc quyền xem phiên hay trạng thái xóa mềm
+    created_run_id = req.get("created_by_run_id")
+    if created_run_id is not None:
+        run_rows = execute_sql(
+            "SELECT id, final_answer FROM agent_runs WHERE id = %(rid)s",
+            {"rid": int(created_run_id)},
+        )
+        if run_rows:
+            tcalls = execute_sql(
+                """SELECT seq, tool_name, arguments, result
+                   FROM agent_tool_calls
+                   WHERE run_id = %(rid)s
+                     AND tool_name IN ('get_forecasts_summary', 'evaluate_supplier_options')
+                   ORDER BY seq ASC""",
+                {"rid": int(created_run_id)},
+            )
+            for tc in tcalls:
+                for field_name in ("arguments", "result"):
+                    if isinstance(tc.get(field_name), str):
+                        try:
+                            tc[field_name] = json.loads(tc[field_name])
+                        except Exception:
+                            pass
+            fc_tc = next((tc for tc in tcalls if tc["tool_name"] == "get_forecasts_summary"), None)
+            ev_tc = next((tc for tc in tcalls if tc["tool_name"] == "evaluate_supplier_options"), None)
+            res["agent_trace"] = {
+                "agent_run_id": int(created_run_id),
+                "final_answer": run_rows[0].get("final_answer"),
+                "tool_calls": tcalls,
+                "get_forecasts_summary": (
+                    {"arguments": fc_tc["arguments"], "result": fc_tc["result"]} if fc_tc else None
+                ),
+                "evaluate_supplier_options": (
+                    {"arguments": ev_tc["arguments"], "result": ev_tc["result"]} if ev_tc else None
+                ),
+            }
+        else:
+            res["agent_trace"] = None
+    else:
+        res["agent_trace"] = None
+
     return res
 
 

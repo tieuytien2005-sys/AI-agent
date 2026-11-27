@@ -85,11 +85,12 @@ def run_full_evaluation():
 
     # 2. Đánh giá LightGBM trên Validation
     print("Đang đánh giá mô hình LightGBM...")
-    model_path = "ml/saved_models/lgbm_p50.txt"
+    model_dir = os.environ.get("MODEL_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "saved_models")
+    model_path = os.path.join(model_dir, "lgbm_p50.txt")
     if not os.path.exists(model_path):
         from ml.train_lgbm import train_and_tune_lgbm, train_quantile_models
         model, params, _ = train_and_tune_lgbm(train_df, val_df)
-        os.makedirs("ml/saved_models", exist_ok=True)
+        os.makedirs(model_dir, exist_ok=True)
         model.booster_.save_model(model_path)
     else:
         booster = lgb.Booster(model_file=model_path)

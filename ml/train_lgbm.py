@@ -171,12 +171,13 @@ def main():
     # Huấn luyện phân vị
     model_p10, model_p90 = train_quantile_models(train_df, best_params)
 
-    # Lưu model vào thư mục ml/saved_models
-    os.makedirs("ml/saved_models", exist_ok=True)
-    best_model.booster_.save_model("ml/saved_models/lgbm_p50.txt")
-    model_p10.booster_.save_model("ml/saved_models/lgbm_p10.txt")
-    model_p90.booster_.save_model("ml/saved_models/lgbm_p90.txt")
-    print("Đã lưu các mô hình LightGBM (p50, p10, p90) vào thư mục ml/saved_models/")
+    # Lưu model vào thư mục MODEL_DIR (mặc định ml/saved_models)
+    model_dir = os.environ.get("MODEL_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "saved_models")
+    os.makedirs(model_dir, exist_ok=True)
+    best_model.booster_.save_model(os.path.join(model_dir, "lgbm_p50.txt"))
+    model_p10.booster_.save_model(os.path.join(model_dir, "lgbm_p10.txt"))
+    model_p90.booster_.save_model(os.path.join(model_dir, "lgbm_p90.txt"))
+    print(f"Đã lưu các mô hình LightGBM (p50, p10, p90) vào thư mục {model_dir}/")
 
 
 if __name__ == "__main__":

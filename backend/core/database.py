@@ -5,7 +5,7 @@ from typing import Any, Dict, List, Optional, Union
 import psycopg
 from psycopg.rows import dict_row
 
-from backend.core.config import DATABASE_URL
+import backend.core.config as config
 
 
 class TextClause:
@@ -95,7 +95,7 @@ def get_db():
     Context manager cung cấp DatabaseSession tương thích SQLAlchemy Session.
     Tự động quản lý commit/rollback và đóng kết nối.
     """
-    dsn = _clean_dsn(DATABASE_URL)
+    dsn = _clean_dsn(config.get_database_url())
     conn = psycopg.connect(dsn, row_factory=dict_row)
     session = DatabaseSession(conn)
     try:
@@ -120,7 +120,7 @@ def execute_sql(sql: Union[str, TextClause], params: Optional[Dict[str, Any]] = 
       3. Không dùng :param (SQLAlchemy style)
     """
     query, p = _format_sql_and_params(sql, params)
-    dsn = _clean_dsn(DATABASE_URL)
+    dsn = _clean_dsn(config.get_database_url())
     with psycopg.connect(dsn, row_factory=dict_row) as conn:
         with conn.cursor() as cur:
             cur.execute(query, p)
