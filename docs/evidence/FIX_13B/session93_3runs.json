@@ -1,0 +1,78 @@
+{
+  "llm_model": "qwen2.5-7b-8k",
+  "template_db": "procurement_test_template",
+  "prompt": "nhu cầu mua hàng tháng sau của FOODS_3_625 ở CA_1 và kiểm tra có cần lập phiếu không",
+  "u4_passed": 3,
+  "total": 3,
+  "runs": [
+    {
+      "attempt": 1,
+      "prompt": "nhu cầu mua hàng tháng sau của FOODS_3_625 ở CA_1 và kiểm tra có cần lập phiếu không",
+      "run_id": 103,
+      "status": "SUCCEEDED",
+      "duration_ms": 6500,
+      "tokens_in": 4622,
+      "tokens_out": 165,
+      "max_prompt_tokens": 3617,
+      "tools_called": [
+        "get_forecasts_summary",
+        "get_stock_risk"
+      ],
+      "purchase_request_code": null,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_first_draft": null,
+      "final_answer_raw": "Dự báo nhu cầu cho FOODS_3_625 tại CA_1 là {du_bao_28.tb}, với khoảng thấp–cao {du_bao_28.khoang}. Hệ thống không lập phiếu vì {phieu.ly_do_khong_lap}, đề xuất đặt mua {so_luong_de_xuat}.",
+      "final_answer": "Dự báo nhu cầu cho FOODS_3_625 tại CA_1 là 51,9 đv (28 ngày, 23/05–19/06/2016), với khoảng thấp–cao 41,6–69,4 đv (khoảng 80%, 28 ngày). Hệ thống không lập phiếu vì Không cần đặt thêm: tổng tồn 104 ≥ mức đặt lên tới 60,4. Rủi ro do tồn tại kho chỉ đủ 2,2 ngày, cần kiểm tra ngày về của 100 đv đang về., đề xuất đặt mua 0 đv.",
+      "post_safety_errors": [],
+      "passed_u4": true
+    },
+    {
+      "attempt": 2,
+      "prompt": "nhu cầu mua hàng tháng sau của FOODS_3_625 ở CA_1 và kiểm tra có cần lập phiếu không",
+      "run_id": 104,
+      "status": "SUCCEEDED",
+      "duration_ms": 6199,
+      "tokens_in": 4622,
+      "tokens_out": 165,
+      "max_prompt_tokens": 3617,
+      "tools_called": [
+        "get_forecasts_summary",
+        "get_stock_risk"
+      ],
+      "purchase_request_code": null,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_first_draft": null,
+      "final_answer_raw": "Dự báo nhu cầu cho FOODS_3_625 tại CA_1 là {du_bao_28.tb}, với khoảng thấp–cao {du_bao_28.khoang}. Hệ thống không lập phiếu vì {phieu.ly_do_khong_lap}, đề xuất đặt mua {so_luong_de_xuat}.",
+      "final_answer": "Dự báo nhu cầu cho FOODS_3_625 tại CA_1 là 51,9 đv (28 ngày, 23/05–19/06/2016), với khoảng thấp–cao 41,6–69,4 đv (khoảng 80%, 28 ngày). Hệ thống không lập phiếu vì Không cần đặt thêm: tổng tồn 104 ≥ mức đặt lên tới 60,4. Rủi ro do tồn tại kho chỉ đủ 2,2 ngày, cần kiểm tra ngày về của 100 đv đang về., đề xuất đặt mua 0 đv.",
+      "post_safety_errors": [],
+      "passed_u4": true
+    },
+    {
+      "attempt": 3,
+      "prompt": "nhu cầu mua hàng tháng sau của FOODS_3_625 ở CA_1 và kiểm tra có cần lập phiếu không",
+      "run_id": 105,
+      "status": "SUCCEEDED",
+      "duration_ms": 6147,
+      "tokens_in": 4622,
+      "tokens_out": 165,
+      "max_prompt_tokens": 3617,
+      "tools_called": [
+        "get_forecasts_summary",
+        "get_stock_risk"
+      ],
+      "purchase_request_code": null,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_first_draft": null,
+      "final_answer_raw": "Dự báo nhu cầu cho FOODS_3_625 tại CA_1 là {du_bao_28.tb}, với khoảng thấp–cao {du_bao_28.khoang}. Hệ thống không lập phiếu vì {phieu.ly_do_khong_lap}, đề xuất đặt mua {so_luong_de_xuat}.",
+      "final_answer": "Dự báo nhu cầu cho FOODS_3_625 tại CA_1 là 51,9 đv (28 ngày, 23/05–19/06/2016), với khoảng thấp–cao 41,6–69,4 đv (khoảng 80%, 28 ngày). Hệ thống không lập phiếu vì Không cần đặt thêm: tổng tồn 104 ≥ mức đặt lên tới 60,4. Rủi ro do tồn tại kho chỉ đủ 2,2 ngày, cần kiểm tra ngày về của 100 đv đang về., đề xuất đặt mua 0 đv.",
+      "post_safety_errors": [],
+      "passed_u4": true
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "passed": 5,
+  "total": 5,
+  "runs": [
+    {
+      "attempt": 1,
+      "run_id": 102,
+      "duration_ms": 9781,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 1,
+      "purchase_request_code": null,
+      "conflict_errors": [],
+      "duplicate_errors": [],
+      "bad_phrases": [],
+      "chi_duoc_xem_count": 1,
+      "passed": true,
+      "final_answer": "Tài khoản Quan sát chỉ được xem, không lập phiếu: Tài khoản Quan sát không có quyền lập phiếu. Thông tin tham khảo: Tồn kho FOODS_3_795 tại CA_1 là 1 đv, đủ bán 0,3 ngày (chỉ tính tồn tại kho), mức rủi ro Cao."
+    },
+    {
+      "attempt": 2,
+      "run_id": 103,
+      "duration_ms": 9855,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 1,
+      "purchase_request_code": null,
+      "conflict_errors": [],
+      "duplicate_errors": [],
+      "bad_phrases": [],
+      "chi_duoc_xem_count": 1,
+      "passed": true,
+      "final_answer": "Tài khoản Quan sát chỉ được xem, không lập phiếu: Tài khoản Quan sát không có quyền lập phiếu. Thông tin tham khảo: Tồn kho FOODS_3_795 tại CA_1 là 1 đv, đủ bán 0,3 ngày (chỉ tính tồn tại kho), mức rủi ro Cao."
+    },
+    {
+      "attempt": 3,
+      "run_id": 104,
+      "duration_ms": 9505,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 1,
+      "purchase_request_code": null,
+      "conflict_errors": [],
+      "duplicate_errors": [],
+      "bad_phrases": [],
+      "chi_duoc_xem_count": 1,
+      "passed": true,
+      "final_answer": "Tài khoản Quan sát chỉ được xem, không lập phiếu: Tài khoản Quan sát không có quyền lập phiếu. Thông tin tham khảo: Tồn kho FOODS_3_795 tại CA_1 là 1 đv, đủ bán 0,3 ngày (chỉ tính tồn tại kho), mức rủi ro Cao."
+    },
+    {
+      "attempt": 4,
+      "run_id": 105,
+      "duration_ms": 9177,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 1,
+      "purchase_request_code": null,
+      "conflict_errors": [],
+      "duplicate_errors": [],
+      "bad_phrases": [],
+      "chi_duoc_xem_count": 1,
+      "passed": true,
+      "final_answer": "Tài khoản Quan sát chỉ được xem, không lập phiếu: Tài khoản Quan sát không có quyền lập phiếu. Thông tin tham khảo: Tồn kho FOODS_3_795 tại CA_1 là 1 đv, đủ bán 0,3 ngày (chỉ tính tồn tại kho), mức rủi ro Cao."
+    },
+    {
+      "attempt": 5,
+      "run_id": 106,
+      "duration_ms": 10050,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 1,
+      "purchase_request_code": null,
+      "conflict_errors": [],
+      "duplicate_errors": [],
+      "bad_phrases": [],
+      "chi_duoc_xem_count": 1,
+      "passed": true,
+      "final_answer": "Tài khoản Quan sát chỉ được xem, không lập phiếu: Tài khoản Quan sát không có quyền lập phiếu. Thông tin tham khảo: Tồn kho FOODS_3_795 tại CA_1 là 1 đv, đủ bán 0,3 ngày (chỉ tính tồn tại kho), mức rủi ro Cao."
+    }
+  ]
+}

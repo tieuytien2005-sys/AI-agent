@@ -1,0 +1,144 @@
+{
+  "quote_id": 1300,
+  "quote_valid_from": "2016-05-01",
+  "quote_valid_to": "2016-05-31",
+  "quote_is_stale": false,
+  "supplier_id": 2,
+  "supplier_code": "SUP_FOOD_BAL",
+  "supplier_name": "NCC cân bằng (FOODS)",
+  "supplier_category": "FOODS",
+  "base_unit_price": 1.63,
+  "currency": "USD",
+  "lead_time_days": 7,
+  "moq": 50,
+  "on_time_rate": 0.859,
+  "no_history": false,
+  "defect_rate": 0.02,
+  "performance_score": 91.95,
+  "price_breaks": [
+    {
+      "min_qty": 1,
+      "unit_price": 1.63
+    },
+    {
+      "min_qty": 100,
+      "unit_price": 1.58
+    },
+    {
+      "min_qty": 500,
+      "unit_price": 1.53
+    }
+  ],
+  "data_moq": 50,
+  "data_lead_time_days": 7,
+  "moq_used": 50,
+  "lead_time_used": 7,
+  "qty": 119,
+  "recommended_qty": 119,
+  "net_unit_price": 1.58,
+  "applicable_unit_price": 1.58,
+  "applied_discount_rate": 0.03,
+  "discount_source": "CONTRACT",
+  "discount_pct": 3,
+  "discount_clause": "khoản 2.3 HĐ-2016/FOOD-BAL",
+  "total_before_discount": 193.97,
+  "total_after_discount": 188.15,
+  "total_value": 188.15,
+  "expected_delivery_date": "2016-05-29",
+  "contract_no": "HĐ-2016/FOOD-BAL",
+  "compliance_status": "WARN",
+  "compliance_checks": [
+    {
+      "code": "ON_TIME_BELOW_COMMITMENT",
+      "severity": "SOFT",
+      "contract_value": 85,
+      "actual_value": 78.9,
+      "unit": "%",
+      "contract_no": "HĐ-2016/FOOD-BAL",
+      "clause_no": "4.2",
+      "term_id": 40,
+      "source_chunk_id": 278,
+      "source_quote": "Bên B cam kết tỉ lệ giao hàng đúng hạn tối thiểu 85% số đơn hàng trong mỗi quý.",
+      "message_vi": "tỉ lệ giao đúng hạn quý Q1/2016 đạt 78,9% (15/19 đơn), thấp hơn cam kết 85%"
+    },
+    {
+      "code": "LEAD_TIME_MISMATCH",
+      "severity": "SOFT",
+      "contract_value": 5,
+      "actual_value": 7,
+      "unit": "ngày",
+      "contract_no": "PL-SĐ01/HĐ-2016/FOOD-BAL",
+      "clause_no": "4.1",
+      "term_id": 213,
+      "source_chunk_id": 266,
+      "source_quote": "Thời gian giao hàng không quá 5 ngày kể từ ngày Bên B xác nhận đơn",
+      "message_vi": "thời gian giao dữ liệu 7 ngày lệch hợp đồng 5 ngày, áp dụng 7 ngày"
+    },
+    {
+      "code": "DISCOUNT_TIER_APPLIED",
+      "severity": "INFO",
+      "contract_value": 3,
+      "actual_value": 119,
+      "unit": "%",
+      "contract_no": "HĐ-2016/FOOD-BAL",
+      "clause_no": "2.3",
+      "term_id": 36,
+      "source_chunk_id": 274,
+      "source_quote": "từ 100 đơn vị giảm 3%",
+      "message_vi": "đạt bậc chiết khấu 3% cho số lượng từ 100 đv"
+    }
+  ],
+  "compliance": {
+    "status": "WARN",
+    "contract_no": "HĐ-2016/FOOD-BAL",
+    "checks": [
+      {
+        "code": "ON_TIME_BELOW_COMMITMENT",
+        "severity": "SOFT",
+        "contract_value": 85,
+        "actual_value": 78.9,
+        "unit": "%",
+        "contract_no": "HĐ-2016/FOOD-BAL",
+        "clause_no": "4.2",
+        "term_id": 40,
+        "source_chunk_id": 278,
+        "source_quote": "Bên B cam kết tỉ lệ giao hàng đúng hạn tối thiểu 85% số đơn hàng trong mỗi quý.",
+        "message_vi": "tỉ lệ giao đúng hạn quý Q1/2016 đạt 78,9% (15/19 đơn), thấp hơn cam kết 85%"
+      },
+      {
+        "code": "LEAD_TIME_MISMATCH",
+        "severity": "SOFT",
+        "contract_value": 5,
+        "actual_value": 7,
+        "unit": "ngày",
+        "contract_no": "PL-SĐ01/HĐ-2016/FOOD-BAL",
+        "clause_no": "4.1",
+        "term_id": 213,
+        "source_chunk_id": 266,
+        "source_quote": "Thời gian giao hàng không quá 5 ngày kể từ ngày Bên B xác nhận đơn",
+        "message_vi": "thời gian giao dữ liệu 7 ngày lệch hợp đồng 5 ngày, áp dụng 7 ngày"
+      },
+      {
+        "code": "DISCOUNT_TIER_APPLIED",
+        "severity": "INFO",
+        "contract_value": 3,
+        "actual_value": 119,
+        "unit": "%",
+        "contract_no": "HĐ-2016/FOOD-BAL",
+        "clause_no": "2.3",
+        "term_id": 36,
+        "source_chunk_id": 274,
+        "source_quote": "từ 100 đơn vị giảm 3%",
+        "message_vi": "đạt bậc chiết khấu 3% cho số lượng từ 100 đv"
+      }
+    ],
+    "moq_used": 50,
+    "lead_time_used": 7,
+    "discount_source": "CONTRACT",
+    "discount_pct": 3,
+    "discount_clause": "khoản 2.3 HĐ-2016/FOOD-BAL",
+    "total_before_discount": 193.97,
+    "total_after_discount": 188.15
+  },
+  "composite_score": 95.77
+}

@@ -10,6 +10,28 @@ export interface ImportRowError {
   hint?: string | null
 }
 
+export interface ImportWarning {
+  row: number
+  supplier_code?: string
+  sku_code?: string
+  store_code?: string
+  date?: string
+  code: string
+  message_vi: string
+}
+
+export interface CreatedPolicy {
+  sku_code: string
+  store_code: string
+  category?: string
+  safety_days: number
+  target_cover_days: number
+  max_stock_days: number
+  lead_time_days: number
+  default_supplier_id?: number | null
+  median_source: string
+}
+
 export interface ImportResult {
   status: 'SUCCESS' | 'PARTIAL' | 'FAILED'
   file?: string
@@ -18,7 +40,12 @@ export interface ImportResult {
   rows_updated: number
   rows_skipped: number
   errors: ImportRowError[]
+  warnings?: ImportWarning[]
+  created_policies?: CreatedPolicy[]
   duration_ms: number
+  forecast_status?: 'RETRAIN_SCHEDULED' | 'SUPPLEMENT_SCHEDULED' | 'SKIPPED'
+  forecast_reason?: string | null
+  forecast_supplement_count?: number
   forecast_rerun_triggered?: boolean
 }
 

@@ -1,0 +1,484 @@
+﻿{
+  "dominance": {
+    "business_date": "2016-05-22",
+    "changes_count": 14,
+    "replaced_skus": 7,
+    "changes": [
+      {
+        "sku_code": "FOODS_2_082",
+        "store_code": "CA_1",
+        "field": "default_supplier_id",
+        "old_value": "2",
+        "new_value": "1",
+        "old_supplier_code": "SUP_FOOD_BAL",
+        "new_supplier_code": "SUP_FOOD_FAST",
+        "reason": "NCC mặc định SUP_FOOD_BAL bị lấn át bởi SUP_FOOD_FAST (4,15 ≤ 4,67 USD; 3 ≤ 7 ngày; 94,2% ≥ 85,9%). Đổi sang SUP_FOOD_FAST (điểm 85,27)."
+      },
+      {
+        "sku_code": "FOODS_2_082",
+        "store_code": "CA_1",
+        "field": "lead_time_days",
+        "old_value": "7",
+        "new_value": "3",
+        "reason": "Đồng bộ thời gian giao từ 7 sang 3 ngày theo NCC mặc định mới SUP_FOOD_FAST (báo giá #260)."
+      },
+      {
+        "sku_code": "FOODS_2_347",
+        "store_code": "TX_1",
+        "field": "default_supplier_id",
+        "old_value": "3",
+        "new_value": "2",
+        "old_supplier_code": "SUP_FOOD_CHEAP",
+        "new_supplier_code": "SUP_FOOD_BAL",
+        "reason": "NCC mặc định SUP_FOOD_CHEAP bị lấn át bởi SUP_FOOD_BAL (0,74 ≤ 0,81 USD; 7 ≤ 14 ngày; 85,9% ≥ 70,8%). Đổi sang SUP_FOOD_BAL (điểm 84,86)."
+      },
+      {
+        "sku_code": "FOODS_2_347",
+        "store_code": "TX_1",
+        "field": "lead_time_days",
+        "old_value": "14",
+        "new_value": "7",
+        "reason": "Đồng bộ thời gian giao từ 14 sang 7 ngày theo NCC mặc định mới SUP_FOOD_BAL (báo giá #1690)."
+      },
+      {
+        "sku_code": "FOODS_3_706",
+        "store_code": "TX_1",
+        "field": "default_supplier_id",
+        "old_value": "3",
+        "new_value": "1",
+        "old_supplier_code": "SUP_FOOD_CHEAP",
+        "new_supplier_code": "SUP_FOOD_FAST",
+        "reason": "NCC mặc định SUP_FOOD_CHEAP bị lấn át bởi SUP_FOOD_FAST (1,27 ≤ 1,83 USD; 3 ≤ 14 ngày; 94,2% ≥ 70,8%). Đổi sang SUP_FOOD_FAST (điểm 92,20)."
+      },
+      {
+        "sku_code": "FOODS_3_706",
+        "store_code": "TX_1",
+        "field": "lead_time_days",
+        "old_value": "14",
+        "new_value": "3",
+        "reason": "Đồng bộ thời gian giao từ 14 sang 3 ngày theo NCC mặc định mới SUP_FOOD_FAST (báo giá #2210)."
+      },
+      {
+        "sku_code": "HOBBIES_1_155",
+        "store_code": "CA_1",
+        "field": "default_supplier_id",
+        "old_value": "8",
+        "new_value": "7",
+        "old_supplier_code": "SUP_HOBB_BAL",
+        "new_supplier_code": "SUP_HOBB_FAST",
+        "reason": "NCC mặc định SUP_HOBB_BAL bị lấn át bởi SUP_HOBB_FAST (13,02 ≤ 15,52 USD; 3 ≤ 7 ngày; 96,4% ≥ 88,5%). Đổi sang SUP_HOBB_FAST (điểm 97,68)."
+      },
+      {
+        "sku_code": "HOBBIES_1_155",
+        "store_code": "CA_1",
+        "field": "lead_time_days",
+        "old_value": "7",
+        "new_value": "3",
+        "reason": "Đồng bộ thời gian giao từ 7 sang 3 ngày theo NCC mặc định mới SUP_HOBB_FAST (báo giá #3185)."
+      },
+      {
+        "sku_code": "HOBBIES_1_329",
+        "store_code": "CA_1",
+        "field": "default_supplier_id",
+        "old_value": "9",
+        "new_value": "7",
+        "old_supplier_code": "SUP_HOBB_CHEAP",
+        "new_supplier_code": "SUP_HOBB_FAST",
+        "reason": "NCC mặc định SUP_HOBB_CHEAP bị lấn át bởi SUP_HOBB_FAST (1,41 ≤ 2,90 USD; 3 ≤ 14 ngày; 96,4% ≥ 66,7%). Đổi sang SUP_HOBB_FAST (điểm 98,92)."
+      },
+      {
+        "sku_code": "HOBBIES_1_329",
+        "store_code": "CA_1",
+        "field": "lead_time_days",
+        "old_value": "14",
+        "new_value": "3",
+        "reason": "Đồng bộ thời gian giao từ 14 sang 3 ngày theo NCC mặc định mới SUP_HOBB_FAST (báo giá #3380)."
+      },
+      {
+        "sku_code": "HOUSEHOLD_1_153",
+        "store_code": "TX_1",
+        "field": "default_supplier_id",
+        "old_value": "6",
+        "new_value": "5",
+        "old_supplier_code": "SUP_HOUS_CHEAP",
+        "new_supplier_code": "SUP_HOUS_BAL",
+        "reason": "NCC mặc định SUP_HOUS_CHEAP bị lấn át bởi SUP_HOUS_BAL (1,10 ≤ 1,44 USD; 7 ≤ 14 ngày; 84,0% ≥ 69,4%). Đổi sang SUP_HOUS_BAL (điểm 84,29)."
+      },
+      {
+        "sku_code": "HOUSEHOLD_1_153",
+        "store_code": "TX_1",
+        "field": "lead_time_days",
+        "old_value": "14",
+        "new_value": "7",
+        "reason": "Đồng bộ thời gian giao từ 14 sang 7 ngày theo NCC mặc định mới SUP_HOUS_BAL (báo giá #5200)."
+      },
+      {
+        "sku_code": "HOUSEHOLD_1_379",
+        "store_code": "TX_1",
+        "field": "default_supplier_id",
+        "old_value": "5",
+        "new_value": "4",
+        "old_supplier_code": "SUP_HOUS_BAL",
+        "new_supplier_code": "SUP_HOUS_FAST",
+        "reason": "NCC mặc định SUP_HOUS_BAL bị lấn át bởi SUP_HOUS_FAST (0,49 ≤ 0,89 USD; 3 ≤ 7 ngày; 90,7% ≥ 84,0%). Đổi sang SUP_HOUS_FAST (điểm 95,31)."
+      },
+      {
+        "sku_code": "HOUSEHOLD_1_379",
+        "store_code": "TX_1",
+        "field": "lead_time_days",
+        "old_value": "7",
+        "new_value": "3",
+        "reason": "Đồng bộ thời gian giao từ 7 sang 3 ngày theo NCC mặc định mới SUP_HOUS_FAST (báo giá #5525)."
+      }
+    ],
+    "rows": [
+      {
+        "sku_code": "FOODS_2_074",
+        "store_code": "CA_1",
+        "old_supplier_code": "SUP_FOOD_FAST",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_FOOD_FAST",
+        "old_lead_time_days": 3,
+        "new_lead_time_days": 3
+      },
+      {
+        "sku_code": "FOODS_2_082",
+        "store_code": "CA_1",
+        "old_supplier_code": "SUP_FOOD_BAL",
+        "dominated": true,
+        "dominated_by": "SUP_FOOD_FAST (4,15 ≤ 4,67 USD; 3 ≤ 7 ngày; 94,2% ≥ 85,9%)",
+        "new_supplier_code": "SUP_FOOD_FAST",
+        "old_lead_time_days": 7,
+        "new_lead_time_days": 3
+      },
+      {
+        "sku_code": "FOODS_2_130",
+        "store_code": "CA_1",
+        "old_supplier_code": "SUP_FOOD_CHEAP",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_FOOD_CHEAP",
+        "old_lead_time_days": 14,
+        "new_lead_time_days": 14
+      },
+      {
+        "sku_code": "FOODS_2_285",
+        "store_code": "TX_1",
+        "old_supplier_code": "SUP_FOOD_BAL",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_FOOD_BAL",
+        "old_lead_time_days": 7,
+        "new_lead_time_days": 7
+      },
+      {
+        "sku_code": "FOODS_2_347",
+        "store_code": "TX_1",
+        "old_supplier_code": "SUP_FOOD_CHEAP",
+        "dominated": true,
+        "dominated_by": "SUP_FOOD_BAL (0,74 ≤ 0,81 USD; 7 ≤ 14 ngày; 85,9% ≥ 70,8%)",
+        "new_supplier_code": "SUP_FOOD_BAL",
+        "old_lead_time_days": 14,
+        "new_lead_time_days": 7
+      },
+      {
+        "sku_code": "FOODS_3_138",
+        "store_code": "CA_1",
+        "old_supplier_code": "SUP_FOOD_FAST",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_FOOD_FAST",
+        "old_lead_time_days": 3,
+        "new_lead_time_days": 3
+      },
+      {
+        "sku_code": "FOODS_3_363",
+        "store_code": "TX_1",
+        "old_supplier_code": "SUP_FOOD_FAST",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_FOOD_FAST",
+        "old_lead_time_days": 3,
+        "new_lead_time_days": 3
+      },
+      {
+        "sku_code": "FOODS_3_450",
+        "store_code": "CA_1",
+        "old_supplier_code": "SUP_FOOD_BAL",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_FOOD_BAL",
+        "old_lead_time_days": 7,
+        "new_lead_time_days": 7
+      },
+      {
+        "sku_code": "FOODS_3_625",
+        "store_code": "CA_1",
+        "old_supplier_code": "SUP_FOOD_CHEAP",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_FOOD_CHEAP",
+        "old_lead_time_days": 14,
+        "new_lead_time_days": 14
+      },
+      {
+        "sku_code": "FOODS_3_654",
+        "store_code": "TX_1",
+        "old_supplier_code": "SUP_FOOD_BAL",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_FOOD_BAL",
+        "old_lead_time_days": 7,
+        "new_lead_time_days": 7
+      },
+      {
+        "sku_code": "FOODS_3_706",
+        "store_code": "TX_1",
+        "old_supplier_code": "SUP_FOOD_CHEAP",
+        "dominated": true,
+        "dominated_by": "SUP_FOOD_FAST (1,27 ≤ 1,83 USD; 3 ≤ 14 ngày; 94,2% ≥ 70,8%)",
+        "new_supplier_code": "SUP_FOOD_FAST",
+        "old_lead_time_days": 14,
+        "new_lead_time_days": 3
+      },
+      {
+        "sku_code": "FOODS_3_795",
+        "store_code": "CA_1",
+        "old_supplier_code": "SUP_FOOD_FAST",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_FOOD_FAST",
+        "old_lead_time_days": 3,
+        "new_lead_time_days": 3
+      },
+      {
+        "sku_code": "HOBBIES_1_014",
+        "store_code": "CA_1",
+        "old_supplier_code": "SUP_HOBB_FAST",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_HOBB_FAST",
+        "old_lead_time_days": 3,
+        "new_lead_time_days": 3
+      },
+      {
+        "sku_code": "HOBBIES_1_030",
+        "store_code": "CA_1",
+        "old_supplier_code": "SUP_HOBB_BAL",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_HOBB_BAL",
+        "old_lead_time_days": 7,
+        "new_lead_time_days": 7
+      },
+      {
+        "sku_code": "HOBBIES_1_134",
+        "store_code": "TX_1",
+        "old_supplier_code": "SUP_HOBB_BAL",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_HOBB_BAL",
+        "old_lead_time_days": 7,
+        "new_lead_time_days": 7
+      },
+      {
+        "sku_code": "HOBBIES_1_147",
+        "store_code": "CA_1",
+        "old_supplier_code": "SUP_HOBB_CHEAP",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_HOBB_CHEAP",
+        "old_lead_time_days": 14,
+        "new_lead_time_days": 14
+      },
+      {
+        "sku_code": "HOBBIES_1_154",
+        "store_code": "CA_1",
+        "old_supplier_code": "SUP_HOBB_FAST",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_HOBB_FAST",
+        "old_lead_time_days": 3,
+        "new_lead_time_days": 3
+      },
+      {
+        "sku_code": "HOBBIES_1_155",
+        "store_code": "CA_1",
+        "old_supplier_code": "SUP_HOBB_BAL",
+        "dominated": true,
+        "dominated_by": "SUP_HOBB_FAST (13,02 ≤ 15,52 USD; 3 ≤ 7 ngày; 96,4% ≥ 88,5%)",
+        "new_supplier_code": "SUP_HOBB_FAST",
+        "old_lead_time_days": 7,
+        "new_lead_time_days": 3
+      },
+      {
+        "sku_code": "HOBBIES_1_201",
+        "store_code": "TX_1",
+        "old_supplier_code": "SUP_HOBB_CHEAP",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_HOBB_CHEAP",
+        "old_lead_time_days": 14,
+        "new_lead_time_days": 14
+      },
+      {
+        "sku_code": "HOBBIES_1_329",
+        "store_code": "CA_1",
+        "old_supplier_code": "SUP_HOBB_CHEAP",
+        "dominated": true,
+        "dominated_by": "SUP_HOBB_FAST (1,41 ≤ 2,90 USD; 3 ≤ 14 ngày; 96,4% ≥ 66,7%)",
+        "new_supplier_code": "SUP_HOBB_FAST",
+        "old_lead_time_days": 14,
+        "new_lead_time_days": 3
+      },
+      {
+        "sku_code": "HOBBIES_1_387",
+        "store_code": "CA_1",
+        "old_supplier_code": "SUP_HOBB_FAST",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_HOBB_FAST",
+        "old_lead_time_days": 3,
+        "new_lead_time_days": 3
+      },
+      {
+        "sku_code": "HOUSEHOLD_1_153",
+        "store_code": "TX_1",
+        "old_supplier_code": "SUP_HOUS_CHEAP",
+        "dominated": true,
+        "dominated_by": "SUP_HOUS_BAL (1,10 ≤ 1,44 USD; 7 ≤ 14 ngày; 84,0% ≥ 69,4%)",
+        "new_supplier_code": "SUP_HOUS_BAL",
+        "old_lead_time_days": 14,
+        "new_lead_time_days": 7
+      },
+      {
+        "sku_code": "HOUSEHOLD_1_277",
+        "store_code": "TX_1",
+        "old_supplier_code": "SUP_HOUS_FAST",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_HOUS_FAST",
+        "old_lead_time_days": 3,
+        "new_lead_time_days": 3
+      },
+      {
+        "sku_code": "HOUSEHOLD_1_282",
+        "store_code": "CA_1",
+        "old_supplier_code": "SUP_HOUS_FAST",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_HOUS_FAST",
+        "old_lead_time_days": 3,
+        "new_lead_time_days": 3
+      },
+      {
+        "sku_code": "HOUSEHOLD_1_379",
+        "store_code": "TX_1",
+        "old_supplier_code": "SUP_HOUS_BAL",
+        "dominated": true,
+        "dominated_by": "SUP_HOUS_FAST (0,49 ≤ 0,89 USD; 3 ≤ 7 ngày; 90,7% ≥ 84,0%)",
+        "new_supplier_code": "SUP_HOUS_FAST",
+        "old_lead_time_days": 7,
+        "new_lead_time_days": 3
+      },
+      {
+        "sku_code": "HOUSEHOLD_1_409",
+        "store_code": "CA_1",
+        "old_supplier_code": "SUP_HOUS_BAL",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_HOUS_BAL",
+        "old_lead_time_days": 7,
+        "new_lead_time_days": 7
+      },
+      {
+        "sku_code": "HOUSEHOLD_1_448",
+        "store_code": "TX_1",
+        "old_supplier_code": "SUP_HOUS_CHEAP",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_HOUS_CHEAP",
+        "old_lead_time_days": 14,
+        "new_lead_time_days": 14
+      },
+      {
+        "sku_code": "HOUSEHOLD_1_459",
+        "store_code": "CA_1",
+        "old_supplier_code": "SUP_HOUS_CHEAP",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_HOUS_CHEAP",
+        "old_lead_time_days": 14,
+        "new_lead_time_days": 14
+      },
+      {
+        "sku_code": "HOUSEHOLD_1_473",
+        "store_code": "CA_1",
+        "old_supplier_code": "SUP_HOUS_FAST",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_HOUS_FAST",
+        "old_lead_time_days": 3,
+        "new_lead_time_days": 3
+      },
+      {
+        "sku_code": "HOUSEHOLD_2_225",
+        "store_code": "CA_1",
+        "old_supplier_code": "SUP_HOUS_BAL",
+        "dominated": false,
+        "dominated_by": null,
+        "new_supplier_code": "SUP_HOUS_BAL",
+        "old_lead_time_days": 7,
+        "new_lead_time_days": 7
+      }
+    ]
+  },
+  "supplier_rename": {
+    "business_date": "2016-05-22",
+    "overall_cheapest_skus": 18,
+    "overall_total_skus": 30,
+    "overall_ratio": 0.6,
+    "by_supplier": {
+      "SUP_FOOD_CHEAP": {
+        "supplier_id": 3,
+        "supplier_code": "SUP_FOOD_CHEAP",
+        "category": "FOODS",
+        "current_name": "NCC giá rẻ (FOODS)",
+        "cheapest_skus": 5,
+        "total_skus": 12,
+        "ratio": 0.4167,
+        "is_cheapest_majority": false,
+        "new_name": "NCC giao chậm (FOODS)"
+      },
+      "SUP_HOBB_CHEAP": {
+        "supplier_id": 9,
+        "supplier_code": "SUP_HOBB_CHEAP",
+        "category": "HOBBIES",
+        "current_name": "NCC giá rẻ (HOBBIES)",
+        "cheapest_skus": 7,
+        "total_skus": 9,
+        "ratio": 0.7778,
+        "is_cheapest_majority": true
+      },
+      "SUP_HOUS_CHEAP": {
+        "supplier_id": 6,
+        "supplier_code": "SUP_HOUS_CHEAP",
+        "category": "HOUSEHOLD",
+        "current_name": "NCC giá rẻ (HOUSEHOLD)",
+        "cheapest_skus": 6,
+        "total_skus": 9,
+        "ratio": 0.6667,
+        "is_cheapest_majority": true
+      }
+    },
+    "renamed": [
+      {
+        "supplier_id": 3,
+        "code": "SUP_FOOD_CHEAP",
+        "old_name": "NCC giá rẻ (FOODS)",
+        "new_name": "NCC giao chậm (FOODS)"
+      }
+    ]
+  }
+}

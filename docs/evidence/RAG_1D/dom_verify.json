@@ -1,0 +1,98 @@
+{
+  "list_1440": {
+    "url": "http://localhost:5173/contracts",
+    "docScrollWidth": 1425,
+    "docClientWidth": 1425,
+    "overflowX": false,
+    "sidebarWidth": 248,
+    "sidebarSvgs": 0,
+    "visibleHeaders": [
+      "Nhà cung cấp",
+      "Số hợp đồng",
+      "Loại",
+      "Hiệu lực",
+      "Trạng thái",
+      "Số đoạn",
+      "Xử lý"
+    ],
+    "totalRows": 12,
+    "indentedAmendmentRows": 2,
+    "hasUploadBtn": true
+  },
+  "list_1024": {
+    "docScrollWidth": 1009,
+    "docClientWidth": 1009,
+    "overflowX": false,
+    "visibleHeaders": [
+      "Nhà cung cấp",
+      "Số hợp đồng",
+      "Hiệu lực",
+      "Trạng thái",
+      "Xử lý"
+    ]
+  },
+  "search_found": {
+    "count": 5,
+    "firstLinkHref": "/contracts/4#chunk-327",
+    "firstHeader": "Điều 7 · Khoản 7.1·HĐ-2016/HOUS-FAST·NCC giao nhanh (HOUSEHOLD)Mở đoạn →"
+  },
+  "search_not_found": "Không tìm thấy điều khoản phù hợp trong hợp đồng còn hiệu lực tại ngày 22/05/2016 (NO_RELEVANT_CLAUSE).",
+  "upload_preview": {
+    "textSnippet": "Tải lên hợp đồng — Bước 2/2: Xem trướcSố hợp đồngHĐ-TEST/PREVIEW-01Số đoạn2 đoạnMức chiaTheo đoạn (PARAGRAPH)Định dạngPDF · 2 trangCảnh báo khi chia đoạn:Không nhận ra cấu trúc Điều/Khoản; trích dẫn sẽ chỉ ghi số đoạn và trangPhát hiện hợp đồng đang có hiệu lực bị chồng thời gianHĐ-2016/FOOD-FAST đang có hiệu lực đến 31/12/2016 (từ 01/01/2016).Thay thế hợp đồng này (kết thúc nó vào ngày 31/05/2016)Xem trước 2 / 2 đoạn đầuSố khoảnTrangNội dung (120 ký tự đầu)Đoạn 11THỎA THUẬN HỢP TÁC THƯƠNG MẠI (KHÔNG CHIA CHƯƠNG MỤC) Văn bản thỏa thuận hợp tác thương mại này được lập giữa Công ty PO…Đoạn 22Về ",
+    "hasParagraphWarn": true,
+    "hasOverlapReplaceText": true,
+    "saveDisabledBeforeCheck": true,
+    "saveDisabledAfterCheck": false,
+    "previewChunkRows": 2
+  },
+  "detail_food_bal": {
+    "url": "http://localhost:5173/contracts/2",
+    "adminHeaderButtons": [
+      "Menu",
+      "Tải file gốc",
+      "Sửa hiệu lực",
+      "Nạp lại",
+      "Ngừng sử dụng"
+    ],
+    "chunkCount": 22,
+    "clause41Found": true,
+    "clause41StruckThrough": true,
+    "clause41NoticeText": "Đã sửa bởi PL-SĐ01/HĐ-2016/FOOD-BAL từ 01/03/2016",
+    "amendLinkHref": "/contracts/11#chunk-266"
+  },
+  "amendment_jump": {
+    "url": "http://localhost:5173/contracts/11#chunk-266",
+    "targetExists": true,
+    "isHighlighted": true,
+    "targetText": "Điều 1 · Khoản 1.1 (sửa Khoản 4.1)(Sửa Khoản 4.1)Trang 1 · Đoạn #11.1. Khoản 4.1 Điều 4 của Hợp đồng số HĐ-2016/FOOD-BAL được sửa đổi như sa"
+  },
+  "agent_b01": {
+    "answerText": "Theo Phụ lục sửa đổi PL-SĐ01/HĐ-2016/FOOD-BAL (hiệu lực 01/03/2016), thời gian giao hàng không quá 5 ngày kể từ ngày Bên B xác nhận đơn.",
+    "citationLinks": [
+      {
+        "text": "Phụ lục sửa đổi PL-SĐ01/HĐ-2016/FOOD-BAL (hiệu lực 01/03/2016)",
+        "href": "/contracts/11#chunk-266"
+      }
+    ]
+  },
+  "agent_b01_jump": {
+    "url": "http://localhost:5173/contracts/11#chunk-266",
+    "targetExists": true,
+    "isHighlighted": true,
+    "targetText": "Điều 1 · Khoản 1.1 (sửa Khoản 4.1)(Sửa Khoản 4.1)Trang 1 · Đoạn #11.1. Khoản 4.1 Điều 4 của Hợp đồng số HĐ-2016/FOOD-BAL được sửa đổi như sau: Thời gian giao hà"
+  },
+  "viewer_list": {
+    "hasSidebarItem": true,
+    "hasUploadBtn": false,
+    "rowCount": 12,
+    "overflowX": false
+  },
+  "viewer_detail": {
+    "headerButtons": [
+      "Menu",
+      "Tải file gốc"
+    ],
+    "hasDownload": true,
+    "hasAdminButtons": false
+  }
+}

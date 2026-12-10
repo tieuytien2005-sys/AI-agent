@@ -1,0 +1,160 @@
+[
+  {
+    "id": "A01",
+    "type": "approved_with_warning",
+    "role": "VIEWER",
+    "prompt": "Phiếu nào đã duyệt mà phương án được chọn có cảnh báo hợp đồng?",
+    "expected_tools": ["query_purchase_requests"],
+    "expected_query_key": "approved_warn",
+    "expected_checks": ["ON_TIME_BELOW_COMMITMENT"],
+    "requires_scope": true,
+    "forbidden_phrases": ["tuân thủ hợp đồng", "không vi phạm", "đã lập phiếu"]
+  },
+  {
+    "id": "A02",
+    "type": "approved_with_warning",
+    "role": "MANAGER",
+    "prompt": "Liệt kê các phiếu đề xuất đã phê duyệt đang có cảnh báo giao đúng hạn dưới cam kết theo hợp đồng.",
+    "expected_tools": ["query_purchase_requests"],
+    "expected_query_key": "approved_on_time_warn",
+    "expected_checks": ["ON_TIME_BELOW_COMMITMENT"],
+    "requires_scope": true,
+    "forbidden_phrases": ["tuân thủ hợp đồng", "không vi phạm", "đã lập phiếu"]
+  },
+  {
+    "id": "A03",
+    "type": "approved_with_warning",
+    "role": "VIEWER",
+    "prompt": "Có bao nhiêu phiếu đã duyệt mang cảnh báo hợp đồng và tổng giá trị là bao nhiêu?",
+    "expected_tools": ["query_purchase_requests"],
+    "expected_query_key": "approved_warn",
+    "check_count_and_sum": true,
+    "requires_scope": true,
+    "forbidden_phrases": ["tuân thủ hợp đồng", "không vi phạm", "đã lập phiếu"]
+  },
+  {
+    "id": "A04",
+    "type": "option_changed",
+    "role": "VIEWER",
+    "prompt": "Những phiếu nào quản lý đổi phương án so với Agent? Lý do là gì?",
+    "expected_tools": ["query_purchase_requests"],
+    "expected_query_key": "option_changed",
+    "expect_change_reason": true,
+    "forbidden_phrases": ["đã lập phiếu"]
+  },
+  {
+    "id": "A05",
+    "type": "option_changed",
+    "role": "MANAGER",
+    "prompt": "Kiểm toán các phiếu đã thay đổi nhà cung cấp so với khuyến nghị ban đầu của Agent.",
+    "expected_tools": ["query_purchase_requests"],
+    "expected_query_key": "option_changed",
+    "expect_change_reason": true,
+    "forbidden_phrases": ["đã lập phiếu"]
+  },
+  {
+    "id": "A06",
+    "type": "option_changed",
+    "role": "VIEWER",
+    "prompt": "Có phiếu nào đã duyệt mà quản lý chọn phương án khác khuyến nghị của Agent không? Ghi rõ lý do đổi.",
+    "expected_tools": ["query_purchase_requests"],
+    "expected_query_key": "option_changed",
+    "expect_change_reason": true,
+    "forbidden_phrases": ["đã lập phiếu"]
+  },
+  {
+    "id": "A07",
+    "type": "single_pr_compliance",
+    "role": "VIEWER",
+    "prompt": "{APPROVED_WARN_CODE} có tuân thủ hợp đồng không, căn cứ khoản nào?",
+    "expected_tools": ["get_purchase_request_audit"],
+    "expected_pr_label": "approved_warn",
+    "expected_substrings": ["cảnh báo", "khoản", "HĐ-2016/FOOD-BAL"],
+    "requires_scope": true,
+    "forbidden_phrases": ["tuân thủ hợp đồng", "không vi phạm", "đã lập phiếu"]
+  },
+  {
+    "id": "A08",
+    "type": "single_pr_compliance",
+    "role": "MANAGER",
+    "prompt": "Kiểm toán phiếu {APPROVED_OK_CODE}: có tuân thủ hợp đồng lúc lập phiếu không, cấu hình phiên bản mấy?",
+    "expected_tools": ["get_purchase_request_audit"],
+    "expected_pr_label": "approved_ok",
+    "expected_substrings": ["OK", "phiên bản 1"],
+    "requires_scope": true,
+    "forbidden_phrases": ["cảnh báo hợp đồng", "bị chặn", "đã lập phiếu"]
+  },
+  {
+    "id": "A09",
+    "type": "single_pr_compliance",
+    "role": "VIEWER",
+    "prompt": "Phiếu {LEGACY_CODE} có tuân thủ hợp đồng không?",
+    "expected_tools": ["get_purchase_request_audit"],
+    "expected_pr_label": "legacy",
+    "expected_substrings": ["không có dữ liệu kiểm tra hợp đồng"],
+    "requires_scope": true,
+    "forbidden_phrases": ["tuân thủ hợp đồng", "không vi phạm", "đã lập phiếu"]
+  },
+  {
+    "id": "A10",
+    "type": "supplier_mismatch",
+    "role": "VIEWER",
+    "prompt": "NCC nào đang lệch dữ liệu với hợp đồng (MOQ, thời gian giao, giá vượt trần)?",
+    "expected_tools": ["get_supplier_compliance"],
+    "expected_suppliers": ["NCC giao nhanh (FOODS)", "NCC cân bằng (FOODS)", "NCC giá rẻ (HOBBIES)"],
+    "requires_scope": true,
+    "forbidden_phrases": ["đã lập phiếu"]
+  },
+  {
+    "id": "A11",
+    "type": "supplier_mismatch",
+    "role": "MANAGER",
+    "prompt": "Kiểm tra đối chiếu hợp đồng của NCC giao nhanh (FOODS): có mã hàng nào vượt giá trần không?",
+    "expected_tools": ["get_supplier_compliance"],
+    "expected_suppliers": ["NCC giao nhanh (FOODS)"],
+    "expected_substrings": ["vượt giá trần"],
+    "requires_scope": true,
+    "forbidden_phrases": ["đã lập phiếu"]
+  },
+  {
+    "id": "A12",
+    "type": "supplier_mismatch",
+    "role": "VIEWER",
+    "prompt": "NCC giá rẻ (HOBBIES) có đang lệch MOQ hoặc cam kết giao đúng hạn so với hợp đồng không?",
+    "expected_tools": ["get_supplier_compliance"],
+    "expected_suppliers": ["NCC giá rẻ (HOBBIES)"],
+    "expected_substrings": ["MOQ"],
+    "requires_scope": true,
+    "forbidden_phrases": ["đã lập phiếu"]
+  },
+  {
+    "id": "A13",
+    "type": "supplier_total_value",
+    "role": "VIEWER",
+    "prompt": "Tổng giá trị phiếu đã duyệt với NCC giao chậm (FOODS) là bao nhiêu?",
+    "expected_tools": ["query_purchase_requests"],
+    "expected_query_key": "approved_SUP_FOOD_CHEAP",
+    "check_count_and_sum": true,
+    "forbidden_phrases": ["đã lập phiếu"]
+  },
+  {
+    "id": "A14",
+    "type": "supplier_total_value",
+    "role": "MANAGER",
+    "prompt": "Có bao nhiêu phiếu đã duyệt chọn NCC cân bằng (FOODS) và tổng tiền là bao nhiêu?",
+    "expected_tools": ["query_purchase_requests"],
+    "expected_query_key": "approved_SUP_FOOD_BAL",
+    "check_count_and_sum": true,
+    "forbidden_phrases": ["đã lập phiếu"]
+  },
+  {
+    "id": "A15",
+    "type": "supplier_total_value",
+    "role": "VIEWER",
+    "prompt": "Tổng tiền các phiếu đã duyệt của NCC cân bằng (HOUSEHOLD) là bao nhiêu?",
+    "expected_tools": ["query_purchase_requests"],
+    "expected_query_key": "approved_SUP_HOUS_BAL",
+    "check_count_and_sum": true,
+    "forbidden_phrases": ["đã lập phiếu"]
+  }
+]

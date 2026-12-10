@@ -57,6 +57,7 @@ class AgentRunResponse(BaseModel):
     final_answer_unverified_numbers: List[float] = Field(default_factory=list)
     final_answer_normalized: bool = False
     final_answer_normalized_tokens: List[Dict[str, str]] = Field(default_factory=list)
+    citations: List[Dict[str, Any]] = Field(default_factory=list)
     purchase_request_code: Optional[str] = None
     purchase_request_skipped_reason: Optional[str] = None
     tool_calls_count: Optional[int] = 0
@@ -173,7 +174,7 @@ def get_agent_run_detail(
         except Exception:
             unverified = []
     run_info["final_answer_unverified_numbers"] = unverified if isinstance(unverified, list) else ([] if run_info.get("final_answer") else None)
-    for jfield in ("final_answer_slots_used", "final_answer_validation_errors"):
+    for jfield in ("final_answer_slots_used", "final_answer_validation_errors", "citations"):
         val = run_info.get(jfield)
         if isinstance(val, str):
             try:

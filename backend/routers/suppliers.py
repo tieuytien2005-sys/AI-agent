@@ -2,8 +2,10 @@ import datetime as dt
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from backend.core.business_date import get_business_context
-from backend.core.database import execute_sql
+from backend.core.business_date import get_business_context, resolve_business_date
+from backend.core.contract_compliance import get_supplier_compliance_summary
+from backend.core.contract_terms import get_supplier_effective_terms
+from backend.core.database import execute_sql, get_db
 from backend.core.security import get_current_user
 
 router = APIRouter(prefix="/api/suppliers", tags=["Suppliers"])
@@ -34,6 +36,19 @@ def list_suppliers(
            ORDER BY s.id ASC""",
         {"cat": category, "act": is_active},
     )
+    ref_date = resolve_business_date()
+    with get_db() as session:
+        for row in rows:
+            summary = get_supplier_compliance_summary(session, int(row["id"]), as_of=ref_date)
+            if summary:
+                ac = summary.get("active_contract")
+                row["active_contract_no"] = ac["contract_no"] if ac else None
+                row["compliance_flags"] = summary.get("compliance_flags") or []
+                row["no_history"] = bool(summary.get("no_history", False))
+            else:
+                row["active_contract_no"] = None
+                row["compliance_flags"] = []
+                row["no_history"] = True
     return rows
 
 
@@ -114,4 +129,53 @@ def get_supplier_quotes(
         result.append(item)
 
     return result
+
+
+@router.get("/{id}/compliance", summary="Tổng hợp tuân thủ hợp đồng của nhà cung cấp tại ngày as_of")
+def supplier_compliance(
+    id: int,
+    as_of: Optional[str] = Query(None, description="Ngày hiệu lực YYYY-MM-DD (mặc định ngày nghiệp vụ)"),
+    current_user: Dict[str, Any] = Depends(get_current_user),
+):
+    ref_date = resolve_business_date()
+    if as_of is not None and as_of.strip():
+        try:
+            ref_date = dt.date.fromisoformat(as_of.strip()[:10])
+        except ValueError:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Định dạng ngày as_of không hợp lệ (cần YYYY-MM-DD).",
+            )
+    with get_db() as session:
+        data = get_supplier_compliance_summary(session, id, as_of=ref_date)
+    if data is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Không tìm thấy nhà cung cấp với id={id}",
+        )
+    return data
+
+
+@router.get("/{id}/effective-terms", summary="Điều khoản hợp đồng đã xác nhận đang áp dụng tại ngày as_of")
+def supplier_effective_terms(
+    id: int,
+    as_of: Optional[str] = Query(None, description="Ngày hiệu lực YYYY-MM-DD (mặc định ngày nghiệp vụ)"),
+    current_user: Dict[str, Any] = Depends(get_current_user),
+):
+    ref_date = resolve_business_date()
+    if as_of is not None and as_of.strip():
+        try:
+            ref_date = dt.date.fromisoformat(as_of.strip()[:10])
+        except ValueError:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Định dạng ngày as_of không hợp lệ (cần YYYY-MM-DD).",
+            )
+    data = get_supplier_effective_terms(id, as_of=ref_date)
+    if data.get("supplier") is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Không tìm thấy nhà cung cấp với id={id}",
+        )
+    return data
 

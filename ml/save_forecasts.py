@@ -589,7 +589,17 @@ def main_production(args):
     dsn = _clean_dsn(args.dsn)
     train_until = _resolve_train_until(dsn, args.train_until)
     horizon = int(args.horizon)
-    min_history = int(args.min_history)
+    if args.min_history is None:
+        try:
+            with psycopg.connect(dsn, row_factory=dict_row) as conn:
+                with conn.cursor() as cur:
+                    cur.execute("SELECT value FROM system_settings WHERE key = 'forecast.min_history_days_lgbm' LIMIT 1")
+                    r_mh = cur.fetchone()
+                    min_history = int(r_mh["value"]) if r_mh and r_mh.get("value") is not None else 90
+        except Exception:
+            min_history = 90
+    else:
+        min_history = int(args.min_history)
 
     # 1. Lấy danh sách SKU đủ điều kiện từ DB
     eligible, ineligible = get_eligible_skus(dsn, train_until, min_history)
@@ -636,24 +646,12 @@ def main_production(args):
         forecasts = recursive_forecast(future_df, models, label_encoders, horizon)
         quantile_reorders = int(forecasts.attrs.get("quantile_reorders", 0))
 
-    # 7. Fallback cho SKU không đủ lịch sử
-    fallback_forecasts = []
-    for sku in ineligible:
-        fb = fallback_forecast(sku, dsn, train_until, horizon)
-        fallback_forecasts.append(fb)
-
-    frames = [f for f in ([forecasts] + fallback_forecasts) if not f.empty]
-    if frames:
-        all_forecasts = pd.concat(frames, ignore_index=True)
-    else:
-        all_forecasts = forecasts
-
-    # 8. Lưu vào DB
+    # 7 & 8. Lưu dự báo LightGBM vào DB, cập nhật series_state rồi tự chạy S4 cho chuỗi còn lại
     forecast_start = (pd.Timestamp(train_until) + pd.Timedelta(days=1)).date().isoformat()
     metrics = compute_metrics_from_last_test(dsn)
     run_id = save_to_db(
         dsn=dsn,
-        forecasts=all_forecasts,
+        forecasts=forecasts,
         model_name="lightgbm_global",
         model_version=f"v1.1-full-{train_until}",
         trained_until=train_until,
@@ -678,7 +676,26 @@ def main_production(args):
         },
         interval_calibration=DEFAULT_INTERVAL_CALIBRATION,
     )
-    print(f"Đã lưu {len(all_forecasts)} dòng dự báo (run_id={run_id})")
+    lgbm_overrides = {(int(e["product_id"]), int(e["location_id"])): "LGBM" for e in eligible}
+    try:
+        from backend.core.series_state import refresh_series_state
+
+        with get_db_connection(dsn) as conn:
+            refresh_series_state(conn, method_overrides=lgbm_overrides)
+            conn.commit()
+    except Exception as exc:
+        print(f"  [WARN] Không cập nhật được series_state sau huấn luyện: {exc}")
+
+    sup_rows = 0
+    try:
+        from ml.supplement_forecasts import run_supplement_forecasts
+
+        sup_summary = run_supplement_forecasts(dsn=dsn, horizon=horizon, min_history=min_history)
+        sup_rows = int(sup_summary.get("rows_inserted") or 0)
+    except Exception as exc:
+        print(f"  [WARN] Lỗi khi chạy dự báo bổ sung sau huấn luyện: {exc}")
+
+    print(f"Đã lưu {len(forecasts) + sup_rows} dòng dự báo (run_id={run_id}, lgbm={len(forecasts)}, supplement={sup_rows})")
     print(f"Khoảng dự báo: {forecast_start} → {train_until} + {horizon} ngày")
     return run_id
 
@@ -1000,9 +1017,9 @@ if __name__ == "__main__":
     parser.add_argument("--dsn", default=None, help="Chuỗi kết nối PostgreSQL")
     parser.add_argument(
         "--mode",
-        choices=["production", "eval", "future", "val"],
+        choices=["production", "supplement", "eval", "future", "val"],
         default="production",
-        help="Chế độ chạy: production | eval (tương thích ngược: future | val)",
+        help="Chế độ chạy: production | supplement | eval (tương thích ngược: future | val)",
     )
     parser.add_argument(
         "--source",
@@ -1015,15 +1032,20 @@ if __name__ == "__main__":
     parser.add_argument(
         "--min-history",
         type=int,
-        default=90,
-        help="Số ngày lịch sử tối thiểu để huấn luyện SKU (mặc định: 90)",
+        default=None,
+        help="Số ngày lịch sử tối thiểu để huấn luyện SKU (mặc định đọc từ system_settings, fallback 90)",
     )
     parser.add_argument("--clean-dir", default="./output", help="Thư mục CSV khi source=csv")
     parser.add_argument("--save-baseline", action="store_true", default=True)
     parser.add_argument("--no-baseline", dest="save_baseline", action="store_false")
     args = parser.parse_args()
 
-    if args.source == "csv":
+    if args.mode == "supplement":
+        from ml.supplement_forecasts import run_supplement_forecasts
+
+        summary = run_supplement_forecasts(dsn=args.dsn, horizon=args.horizon, min_history=args.min_history)
+        print(json.dumps(summary, ensure_ascii=False))
+    elif args.source == "csv":
         main_csv(args)
     else:
         main_production(args)

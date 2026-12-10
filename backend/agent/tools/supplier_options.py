@@ -2,6 +2,7 @@ import datetime as dt
 from typing import Optional, Union, Dict, Any, List
 from backend.core.business_date import resolve_business_date
 from backend.core.lead_time import resolve_order_option
+from backend.core.settings import get_scoring_weights
 from backend.core.validators import resolve_sku_and_location
 
 OPTION_VI_LABELS: Dict[str, str] = {
@@ -19,7 +20,7 @@ def score_supplier_quotes(
     """Chấm điểm danh sách báo giá đã tính giá theo số lượng với trọng số (giá 40%, thời gian giao 30%, độ tin cậy 30%)."""
     if not quotes:
         return []
-    weights = weights or {"price": 0.4, "lead_time": 0.3, "reliability": 0.3}
+    weights = weights or get_scoring_weights()
     w_price = weights.get("price", 0.4)
     w_lead = weights.get("lead_time", 0.3)
     w_rel = weights.get("reliability", 0.3)
@@ -82,6 +83,35 @@ def evaluate_supplier_options(
         weights=weights,
         allow_stale_fallback=True,
     )
+    if isinstance(resolved, dict) and "error" in resolved:
+        return resolved
+    if resolved.get("all_blocked"):
+        all_ranked = [
+            {rk: rv for rk, rv in item.items() if rk != "order_plan"}
+            for item in resolved["all_ranked_suppliers"]
+        ]
+        res = {
+            "product_id": p_id,
+            "location_id": l_id,
+            "sku_code": sku_code,
+            "store_code": store_code,
+            "qty": resolved["qty"],
+            "currency": resolved["currency"],
+            "business_date": str(biz_date),
+            "stockout_date_estimate": resolved["stockout_date_estimate"],
+            "needed_by_date": resolved["expected_delivery_date"],
+            "recommended": None,
+            "recommended_option": None,
+            "recommendation_basis": None,
+            "recommendation_reason": resolved["no_valid_option_reason"],
+            "no_valid_option_reason": resolved["no_valid_option_reason"],
+            "options": {},
+            "all_ranked_suppliers": all_ranked,
+        }
+        if isinstance(context, dict):
+            context.setdefault("evaluations", {})[(p_id, l_id)] = res
+        return res
+
     if resolved["option_type"] == "DEFAULT_FALLBACK" or not resolved.get("options_map"):
         return {
             "error": "NO_QUOTES_FOUND",
@@ -108,9 +138,11 @@ def evaluate_supplier_options(
         "business_date": str(biz_date),
         "stockout_date_estimate": resolved["stockout_date_estimate"],
         "needed_by_date": resolved["expected_delivery_date"],
+        "recommended": resolved["option_type"],
         "recommended_option": resolved["option_type"],
         "recommendation_basis": resolved["recommendation_basis"],
         "recommendation_reason": resolved["recommendation_reason"],
+        "no_valid_option_reason": None,
         "options": options,
         "all_ranked_suppliers": all_ranked,
     }

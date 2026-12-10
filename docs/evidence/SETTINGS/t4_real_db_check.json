@@ -1,0 +1,25 @@
+{
+  "checked_at": "2026-12-06T08:18:12.124627+00:00",
+  "db_name": "procurement",
+  "system_settings_count": 18,
+  "nondefault_settings_count": 0,
+  "settings_versions": [
+    {
+      "version": 1,
+      "reason": "Khởi tạo mặc định",
+      "created_at": "2026-12-06 07:18:39.168329+00"
+    }
+  ],
+  "contract_terms_total": 216,
+  "contract_terms_by_status": {
+    "CONFIRMED": 101,
+    "PENDING": 115
+  },
+  "purchase_requests_count": 2030,
+  "open_alerts": {
+    "cnt": 8,
+    "min_v": 1,
+    "max_v": 1
+  },
+  "t4_passed": true
+}

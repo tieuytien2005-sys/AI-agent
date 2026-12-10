@@ -77,6 +77,11 @@ function normalizeAgentRun(raw: Record<string, any>): AgentRun {
       (typeof raw.final_answer === 'string' && raw.final_answer.trim()
         ? raw.final_answer.trim().slice(0, 160)
         : null),
+    citations: Array.isArray(raw.citations)
+      ? raw.citations
+      : Array.isArray(summary?.citations)
+        ? summary.citations
+        : [],
     purchase_request_skipped_reason:
       raw.purchase_request_skipped_reason ??
       summary?.purchase_request_skipped_reason ??
@@ -117,6 +122,8 @@ export const runAgent = async (prompt: string) => {
       base.final_answer_source = detail.final_answer_source ?? base.final_answer_source
       base.final_answer_unverified_numbers =
         detail.final_answer_unverified_numbers ?? base.final_answer_unverified_numbers
+      base.citations =
+        detail.citations && detail.citations.length > 0 ? detail.citations : base.citations
       base.purchase_request_skipped_reason =
         detail.purchase_request_skipped_reason ?? base.purchase_request_skipped_reason
       base.error_message = detail.error_message ?? base.error_message

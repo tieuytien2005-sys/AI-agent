@@ -1,0 +1,4 @@
+supplier_code,name,lead_time_days,moq,category,payment_terms_days
+SUP_HOBB_FAST,NCC giao nhanh (HOBBIES),3,10,HOBBIES,30
+SUP_HOBB_BAL,NCC cân bằng (HOBBIES),7,50,HOBBIES,30
+SUP_HOBB_CHEAP,NCC giá rẻ (HOBBIES),14,100,HOBBIES,30

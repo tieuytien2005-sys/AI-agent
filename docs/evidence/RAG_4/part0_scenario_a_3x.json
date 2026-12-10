@@ -1,0 +1,64 @@
+{
+  "recorded_at": "2026-12-07T03:12:41.490525+00:00",
+  "settings_version": 1,
+  "settings_hash": "432216638b479786b52407c33343ba3a0645c19ffd86b3eeb3c53756f2cab405",
+  "code_version": {
+    "git_commit": "7085add5c2189ef54d76f348fa7be9778f9a1cf6",
+    "git_dirty": true,
+    "sha256": {
+      "backend/agent/orchestrator.py": "bd825f3e7a4e4622efcecc7b4a3a71d1ce9c657aa31fe586bc92080130e5a098",
+      "backend/agent/answer_slots.py": "9b81b3f8b48be44a4b18c8cc7782869f8cbbdaee38564f87ac0bcfde1be55df3",
+      "backend/core/contract_compliance.py": "0d6e152e3bebee9151ad01ee65d0d2c8b24979167e6676ced7f3caf559ac6e93",
+      "backend/core/lead_time.py": "dbaec1192d4290478a6cce1c375ee3c7c8030433381452ea2567a7b2ee632c2e"
+    }
+  },
+  "prompt": "Kiểm tra FOODS_3_901 ở CA_1, nếu thiếu hàng thì lập phiếu đề xuất",
+  "runs": [
+    {
+      "attempt": 1,
+      "status": "SUCCEEDED",
+      "purchase_request_code": "PR-20261207-0001",
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "validation_errors": [
+        "PR_CREATED_NOT_STATED: Phiên này ĐÃ lập thành công phiếu {phieu.ma} (trạng thái Nháp). Bắt buộc nêu rõ 'Đã lập phiếu {phieu.ma}' và KHÔNG dùng cách nói điều kiện/tương lai ('sẽ lập phiếu', 'nếu thiếu hàng … lập phiếu', 'có thể lập phiếu').",
+        "DUPLICATE_SENTENCE: Đoạn lặp từ 6 từ trở lên ('điểm đặt hàng lại 14 9'). Hãy bỏ phần lặp lại."
+      ],
+      "unverified_numbers": [],
+      "has_da_lap_pr": true,
+      "has_cao_do_cao": false,
+      "final_answer": "Tồn kho FOODS_3_901 tại CA_1 hiện còn 3 đv, rủi ro mức Cao. Đã lập phiếu PR-20261207-0001 (trạng thái Nháp, cần người quản lý phê duyệt) theo phương án khuyến nghị NCC giao nhanh (FOODS), giao 3 ngày, đơn giá 2,15 USD, 98 đv, tổng 210,70 USD, giao dự kiến 25/05/2016. Lưu ý: giá trần chưa kiểm tra được vì điều khoản của HĐ-2016/FOOD-FAST chưa được xác nhận. Cách dự báo: dự báo bằng mô hình chung, mã hàng mới chưa có trong dữ liệu huấn luyện."
+    },
+    {
+      "attempt": 2,
+      "status": "SUCCEEDED",
+      "purchase_request_code": "PR-20261207-0001",
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "validation_errors": [
+        "PR_CREATED_NOT_STATED: Phiên này ĐÃ lập thành công phiếu {phieu.ma} (trạng thái Nháp). Bắt buộc nêu rõ 'Đã lập phiếu {phieu.ma}' và KHÔNG dùng cách nói điều kiện/tương lai ('sẽ lập phiếu', 'nếu thiếu hàng … lập phiếu', 'có thể lập phiếu').",
+        "DUPLICATE_SENTENCE: Đoạn lặp từ 6 từ trở lên ('điểm đặt hàng lại 14 9'). Hãy bỏ phần lặp lại."
+      ],
+      "unverified_numbers": [],
+      "has_da_lap_pr": true,
+      "has_cao_do_cao": false,
+      "final_answer": "Tồn kho FOODS_3_901 tại CA_1 hiện còn 3 đv, rủi ro mức Cao. Đã lập phiếu PR-20261207-0001 (trạng thái Nháp, cần người quản lý phê duyệt) theo phương án khuyến nghị NCC giao nhanh (FOODS), giao 3 ngày, đơn giá 2,15 USD, 98 đv, tổng 210,70 USD, giao dự kiến 25/05/2016. Lưu ý: giá trần chưa kiểm tra được vì điều khoản của HĐ-2016/FOOD-FAST chưa được xác nhận. Cách dự báo: dự báo bằng mô hình chung, mã hàng mới chưa có trong dữ liệu huấn luyện."
+    },
+    {
+      "attempt": 3,
+      "status": "SUCCEEDED",
+      "purchase_request_code": "PR-20261207-0001",
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "validation_errors": [
+        "PR_CREATED_NOT_STATED: Phiên này ĐÃ lập thành công phiếu {phieu.ma} (trạng thái Nháp). Bắt buộc nêu rõ 'Đã lập phiếu {phieu.ma}' và KHÔNG dùng cách nói điều kiện/tương lai ('sẽ lập phiếu', 'nếu thiếu hàng … lập phiếu', 'có thể lập phiếu').",
+        "DUPLICATE_SENTENCE: Đoạn lặp từ 6 từ trở lên ('điểm đặt hàng lại 14 9'). Hãy bỏ phần lặp lại."
+      ],
+      "unverified_numbers": [],
+      "has_da_lap_pr": true,
+      "has_cao_do_cao": false,
+      "final_answer": "Tồn kho FOODS_3_901 tại CA_1 hiện còn 3 đv, rủi ro mức Cao. Đã lập phiếu PR-20261207-0001 (trạng thái Nháp, cần người quản lý phê duyệt) theo phương án khuyến nghị NCC giao nhanh (FOODS), giao 3 ngày, đơn giá 2,15 USD, 98 đv, tổng 210,70 USD, giao dự kiến 25/05/2016. Lưu ý: giá trần chưa kiểm tra được vì điều khoản của HĐ-2016/FOOD-FAST chưa được xác nhận. Cách dự báo: dự báo bằng mô hình chung, mã hàng mới chưa có trong dữ liệu huấn luyện."
+    }
+  ],
+  "all_passed": true
+}

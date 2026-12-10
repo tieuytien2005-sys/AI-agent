@@ -322,12 +322,13 @@ def test_alert_details_extended():
     scan_resp = client.post("/api/alerts/scan", headers=headers)
     assert scan_resp.status_code == 200, scan_resp.text
     body = scan_resp.json()
-    assert body["alerts_by_severity"] == {"HIGH": 1, "MEDIUM": 5, "LOW": 0}
+    # RAG 3A Q1 loại SUP_HOUS_CHEAP (HĐ hết hạn 31/03/2016) -> HOUSEHOLD_1_473 chuyển sang SUP_HOUS_BAL (7 ngày, MEDIUM)
+    assert body["alerts_by_severity"] == {"HIGH": 1, "MEDIUM": 8, "LOW": 0}
 
     alerts_resp = client.get("/api/alerts?status=OPEN", headers=headers)
     assert alerts_resp.status_code == 200, alerts_resp.text
     items = alerts_resp.json()["items"]
-    assert len(items) == 6
+    assert len(items) == 9
 
     expected_keys = {
         "on_hand",

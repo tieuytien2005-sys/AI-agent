@@ -40,6 +40,10 @@ def test_viewer_tool_list_has_no_create(monkeypatch):
         "get_forecasts_summary",
         "get_supplier_quotes",
         "evaluate_supplier_options",
+        "search_contract_clauses",
+        "query_purchase_requests",
+        "get_purchase_request_audit",
+        "get_supplier_compliance",
     }
     assert "create_purchase_request" in [t["function"]["name"] for t in get_tools_for_role("MANAGER")]
 
@@ -69,8 +73,9 @@ def test_viewer_tool_list_has_no_create(monkeypatch):
     viewer_id = execute_sql("SELECT id FROM users WHERE email = 'viewer@poc.local'")[0]["id"]
     with _FakeLLMServer(responder) as srv:
         monkeypatch.setattr(config, "OLLAMA_BASE_URL", srv.base_url)
+        # Dùng câu kiểm tra tồn kho để gọi mô hình (RAG 3B 0.5 đã bỏ gọi mô hình khi VIEWER xin lập phiếu)
         res = run_agent(
-            prompt="Lập phiếu đề xuất mua hàng cho FOODS_3_795 ở CA_1",
+            prompt="Kiểm tra tồn kho FOODS_3_795 ở CA_1",
             user_id=viewer_id,
             user_role="VIEWER",
         )
@@ -79,7 +84,16 @@ def test_viewer_tool_list_has_no_create(monkeypatch):
     for tool_list in seen_tool_names:
         assert "create_purchase_request" not in tool_list
     assert res["purchase_request_code"] is None
-    assert "Quan sát" in (res.get("purchase_request_skipped_reason") or "")
+
+    # Kiểm tra riêng nhánh VIEWER xin lập phiếu (RAG 3B 0.5): không lập phiếu, nêu lý do quyền Quan sát
+    res_pr = run_agent(
+        prompt="Lập phiếu đề xuất mua hàng cho FOODS_3_795 ở CA_1",
+        user_id=viewer_id,
+        user_role="VIEWER",
+    )
+    assert res_pr["purchase_request_code"] is None
+    assert res_pr["final_answer_source"] == "SERVER_TEMPLATE"
+    assert "Quan sát" in (res_pr.get("purchase_request_skipped_reason") or "")
 
 
 def test_viewer_create_pr_rejected_server_side():

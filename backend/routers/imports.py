@@ -4,7 +4,12 @@ from fastapi import APIRouter, BackgroundTasks, Body, Depends, File, HTTPExcepti
 from fastapi.responses import Response
 import pandas as pd
 
-from backend.core.forecaster import trigger_forecast_rerun
+from backend.core.forecaster import (
+    _write_audit as write_forecast_audit,
+    evaluate_forecast_action,
+    trigger_forecast_rerun,
+    trigger_forecast_supplement,
+)
 from backend.core.importers import (
     ImportResult,
     import_inventory,
@@ -194,13 +199,14 @@ async def api_import_quotes(
     }
 
 
-@router.post("/inventory", summary="Cập nhật tồn kho từ file CSV")
+@router.post("/inventory", summary="Cập nhật hoặc tạo mới tồn kho từ file CSV")
 async def api_import_inventory(
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     current_user: Dict[str, Any] = Depends(require_role("ADMIN")),
 ):
     df = await _read_csv_upload(file)
-    # Kiểm tra cấu trúc cột, số nguyên >= 0 và trùng lặp; SKU chưa có trong inventory_levels sẽ được import_inventory skip
+    # Kiểm tra cấu trúc cột, số nguyên >= 0 và trùng lặp; SKU/cửa hàng chưa có trong danh mục sẽ được skip
     is_valid, errors = validate_inventory_csv(df, check_db=False)
     if not is_valid:
         raise HTTPException(
@@ -208,10 +214,22 @@ async def api_import_inventory(
             detail={"message": "Dữ liệu tồn kho không hợp lệ", "errors": errors},
         )
     res = import_inventory(df, current_user["id"])
+    rows_written = res.rows_inserted + res.rows_updated
+    fc_plan = evaluate_forecast_action(rows_written, allow_retrain=False)
+    forecast_rerun_triggered = False
+    if fc_plan["forecast_status"] == "SUPPLEMENT_SCHEDULED":
+        background_tasks.add_task(trigger_forecast_supplement)
+        forecast_rerun_triggered = True
+
     return {
         "status": _compute_status(res),
         "file": file.filename,
         **res.to_dict(),
+        "created_policies": res.created_policies,
+        "forecast_status": fc_plan["forecast_status"],
+        "forecast_reason": fc_plan["forecast_reason"],
+        "forecast_supplement_count": fc_plan["forecast_supplement_count"],
+        "forecast_rerun_triggered": forecast_rerun_triggered,
     }
 
 
@@ -224,21 +242,40 @@ async def api_import_sales(
     df = await _read_csv_upload(file)
     is_valid, errors = validate_sales_csv(df)
     if not is_valid:
+        first_msg = (
+            errors[0]["message"]
+            if errors and "vượt quá ngày nghiệp vụ" in str(errors[0].get("message") or "")
+            else "Dữ liệu lịch sử bán hàng không hợp lệ"
+        )
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail={"message": "Dữ liệu lịch sử bán hàng không hợp lệ", "errors": errors},
+            detail={"message": first_msg, "errors": errors},
         )
     res = import_sales(df, current_user["id"])
 
+    rows_written = res.rows_inserted + res.rows_updated
+    fc_plan = evaluate_forecast_action(rows_written, allow_retrain=True)
+    fc_status = fc_plan["forecast_status"]
     forecast_rerun_triggered = False
-    if res.rows_inserted + res.rows_updated > 0:
+    if fc_status == "RETRAIN_SCHEDULED":
         background_tasks.add_task(trigger_forecast_rerun)
         forecast_rerun_triggered = True
+    elif fc_status == "SUPPLEMENT_SCHEDULED":
+        background_tasks.add_task(trigger_forecast_supplement)
+        forecast_rerun_triggered = True
+    elif rows_written > 0:
+        write_forecast_audit(
+            "FORECAST_SKIP",
+            {"reason": fc_plan["forecast_reason"], "trained_until": fc_plan["latest_core_date"]},
+        )
 
     return {
         "status": _compute_status(res),
         "file": file.filename,
         **res.to_dict(),
+        "forecast_status": fc_status,
+        "forecast_reason": fc_plan["forecast_reason"],
+        "forecast_supplement_count": fc_plan["forecast_supplement_count"],
         "forecast_rerun_triggered": forecast_rerun_triggered,
     }
 

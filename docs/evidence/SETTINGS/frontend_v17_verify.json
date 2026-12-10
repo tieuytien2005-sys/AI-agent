@@ -1,0 +1,289 @@
+{
+  "recorded_at": "2026-12-06T07:51:41.755Z",
+  "frontend_url": "http://127.0.0.1:5180",
+  "checks": {
+    "baseline_dashboard": {
+      "high": 1,
+      "medium": 6,
+      "low": 0,
+      "excess": 2
+    },
+    "f5_6_dashboard_stores_and_all_scope": {
+      "ca1State": {
+        "pressed": "true",
+        "countText": "(5 / 5 mặt hàng)",
+        "rowsStores": [
+          "CA_1",
+          "CA_1",
+          "CA_1",
+          "CA_1",
+          "CA_1"
+        ]
+      },
+      "allScopeState": {
+        "rowCount": 30,
+        "countText": "(30 / 30 mặt hàng)",
+        "hasDuplicateV16Title": false,
+        "hasSafeBadge": true
+      },
+      "passed": true
+    },
+    "f5_7_key_by_key_typing": {
+      "typedLength": 56,
+      "finalLength": 56,
+      "finalVal": "Giam nguong du hang trung binh xuong 45 ngay de kiem thu",
+      "jumps": 0,
+      "sampleTrace": [
+        {
+          "step": 1,
+          "len": 1,
+          "selStart": 1,
+          "selEnd": 1,
+          "active": true
+        },
+        {
+          "step": 2,
+          "len": 2,
+          "selStart": 2,
+          "selEnd": 2,
+          "active": true
+        },
+        {
+          "step": 3,
+          "len": 3,
+          "selStart": 3,
+          "selEnd": 3,
+          "active": true
+        },
+        {
+          "step": 4,
+          "len": 4,
+          "selStart": 4,
+          "selEnd": 4,
+          "active": true
+        },
+        {
+          "step": 5,
+          "len": 5,
+          "selStart": 5,
+          "selEnd": 5,
+          "active": true
+        }
+      ],
+      "passed": true
+    },
+    "f5_1_save_and_rescan_matches_preview": {
+      "previewCounts": {
+        "Thiếu hàng — Cao": {
+          "before": 1,
+          "after": 1
+        },
+        "Thiếu hàng — Trung bình": {
+          "before": 6,
+          "after": 6
+        },
+        "Thiếu hàng — Thấp": {
+          "before": 0,
+          "after": 0
+        },
+        "Dư hàng — Cao": {
+          "before": 0,
+          "after": 0
+        },
+        "Dư hàng — Trung bình": {
+          "before": 2,
+          "after": 4
+        },
+        "Tổng cảnh báo đang mở": {
+          "before": 9,
+          "after": 11
+        }
+      },
+      "afterV2Dashboard": {
+        "high": 1,
+        "medium": 6,
+        "low": 0,
+        "excess": 4
+      },
+      "passed": true
+    },
+    "f5_2_weight_validation": {
+      "sumBadge": "Tổng 3 trọng số: 110% / 100%",
+      "hasErrorText": true,
+      "allSaveButtonsDisabled": true,
+      "passed": true
+    },
+    "f5_3_stale_banner_and_rescan": {
+      "staleBannerText": "Cảnh báo đang tính theo cấu hình phiên bản 2; cấu hình hiện tại là 3.\nQuét lại ngay",
+      "dismissedAfterRescan": true,
+      "passed": true
+    },
+    "f5_4_reset_all_restores_counts": {
+      "baselineDashboard": {
+        "high": 1,
+        "medium": 6,
+        "low": 0,
+        "excess": 2
+      },
+      "afterResetDashboard": {
+        "high": 1,
+        "medium": 6,
+        "low": 0,
+        "excess": 2
+      },
+      "passed": true
+    },
+    "f4_request_detail_settings_version": {
+      "firstReqHref": "/requests/2067",
+      "prVersionText": "Cấu hình lúc lập: phiên bản 1 (cấu hình hiện tại: 4)",
+      "passed": true
+    },
+    "f5_5_roles": {
+      "managerSidebarHasSettings": true,
+      "managerReadOnly": {
+        "inputCount": 19,
+        "allDisabled": true,
+        "hasSaveBtn": false
+      },
+      "purchaserHasSettings": false,
+      "viewerHasSettings": false,
+      "passed": true
+    },
+    "f5_8_layouts": {
+      "count": 6,
+      "allPassed": true
+    }
+  },
+  "layouts": [
+    {
+      "label": "dashboard-alerts-1440",
+      "scrollWidth": 1425,
+      "clientWidth": 1425,
+      "overflowX": false,
+      "tableCount": 1,
+      "tableChecks": [
+        {
+          "tableWidth": 1095,
+          "cardWidth": 1097,
+          "fits": true
+        }
+      ],
+      "allTablesFit": true
+    },
+    {
+      "label": "dashboard-all-1440",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflowX": false,
+      "tableCount": 1,
+      "tableChecks": [
+        {
+          "tableWidth": 1110,
+          "cardWidth": 1112,
+          "fits": true
+        }
+      ],
+      "allTablesFit": true
+    },
+    {
+      "label": "settings-admin-1440",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflowX": false,
+      "tableCount": 0,
+      "tableChecks": [],
+      "allTablesFit": true
+    },
+    {
+      "label": "settings-history-1440",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflowX": false,
+      "tableCount": 1,
+      "tableChecks": [
+        {
+          "tableWidth": 1110,
+          "cardWidth": 1110,
+          "fits": true
+        }
+      ],
+      "allTablesFit": true
+    },
+    {
+      "label": "dashboard-1024",
+      "scrollWidth": 1009,
+      "clientWidth": 1009,
+      "overflowX": false,
+      "tableCount": 1,
+      "tableChecks": [
+        {
+          "tableWidth": 679,
+          "cardWidth": 681,
+          "fits": true
+        }
+      ],
+      "allTablesFit": true
+    },
+    {
+      "label": "settings-1024",
+      "scrollWidth": 1009,
+      "clientWidth": 1009,
+      "overflowX": false,
+      "tableCount": 0,
+      "tableChecks": [],
+      "allTablesFit": true
+    }
+  ],
+  "screenshots": [
+    {
+      "filename": "06-dashboard-alerts-1440.png",
+      "width": 1425,
+      "height": 1399
+    },
+    {
+      "filename": "07-dashboard-all-1440.png",
+      "width": 1425,
+      "height": 2470
+    },
+    {
+      "filename": "01-settings-admin-1440.png",
+      "width": 1425,
+      "height": 3143
+    },
+    {
+      "filename": "02-settings-preview-1440.png",
+      "width": 1425,
+      "height": 3738
+    },
+    {
+      "filename": "03-settings-history-1440.png",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "filename": "04-dashboard-stale-banner-1440.png",
+      "width": 1425,
+      "height": 1607
+    },
+    {
+      "filename": "10-request-detail-settings-version-1440.png",
+      "width": 1425,
+      "height": 2254
+    },
+    {
+      "filename": "08-dashboard-1024.png",
+      "width": 1009,
+      "height": 1719
+    },
+    {
+      "filename": "09-settings-admin-1024.png",
+      "width": 1009,
+      "height": 4109
+    },
+    {
+      "filename": "05-settings-manager-1440.png",
+      "width": 1425,
+      "height": 2918
+    }
+  ]
+}

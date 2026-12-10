@@ -4,6 +4,8 @@ from typing import Any, List, Tuple
 import pandas as pd
 
 from backend.core.database import execute_sql
+from backend.core.settings import get_setting
+from backend.core.vn_format import fmt_date
 
 ALLOWED_CATEGORIES = {"FOODS", "HOUSEHOLD", "HOBBIES"}
 CODE_PATTERN = re.compile(r"^[A-Za-z0-9_-]+$")
@@ -136,6 +138,23 @@ def validate_sales_csv(df: pd.DataFrame) -> Tuple[bool, List[dict]]:
     valid_stores = {r["code"] for r in execute_sql("SELECT code FROM locations", {})}
     today = dt.date.today()
 
+    # S3.1: Lấy trained_until của lần dự báo hợp lệ đang dùng để chốt chặn ngày > trained_until + 35 ngày
+    tr_rows = execute_sql(
+        """SELECT MAX(trained_until) AS d FROM forecast_runs
+           WHERE is_valid = TRUE AND model_version LIKE '%%full%%'""",
+        {},
+    )
+    if not tr_rows or not tr_rows[0].get("d"):
+        tr_rows = execute_sql(
+            "SELECT MAX(trained_until) AS d FROM forecast_runs WHERE is_valid = TRUE",
+            {},
+        )
+    trained_until: dt.date | None = tr_rows[0]["d"] if tr_rows and tr_rows[0].get("d") else None
+    max_days_after = int(get_setting("import.max_sales_days_after_business_date"))
+    max_allowed_date: dt.date | None = (
+        trained_until + dt.timedelta(days=max_days_after) if trained_until is not None else None
+    )
+
     errors: List[dict] = []
     seen_keys = set()
 
@@ -145,12 +164,25 @@ def validate_sales_csv(df: pd.DataFrame) -> Tuple[bool, List[dict]]:
         raw_date = row["date"]
         date_str = "" if pd.isna(raw_date) else str(raw_date).strip()
 
-        # 2 & 3. date đúng định dạng YYYY-MM-DD và không trong tương lai
+        # 2 & 3. date đúng định dạng YYYY-MM-DD, không vượt quá trained_until + 35 ngày (S3.1) và không trong tương lai
         try:
             if not re.match(r"^\d{4}-\d{2}-\d{2}$", date_str):
                 raise ValueError("invalid date format")
             parsed_date = dt.date.fromisoformat(date_str)
-            if parsed_date > today:
+            if max_allowed_date is not None and parsed_date > max_allowed_date:
+                errors.append(
+                    _build_error(
+                        idx,
+                        "date",
+                        raw_date,
+                        (
+                            f"Ngày {parsed_date.isoformat()} vượt quá ngày nghiệp vụ "
+                            f"{fmt_date(trained_until)} hơn {max_days_after} ngày. "
+                            "Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc."
+                        ),
+                    )
+                )
+            elif parsed_date > today:
                 errors.append(
                     _build_error(idx, "date", raw_date, "Ngày bán không được nằm trong tương lai")
                 )
@@ -603,6 +635,10 @@ def resolve_sku_and_location(
                JOIN forecast_runs fr ON fr.id = df.run_id
                WHERE df.product_id = %(p)s AND df.location_id = l.id AND fr.is_valid = TRUE
            )
+           OR EXISTS (
+               SELECT 1 FROM demand_history dh
+               WHERE dh.product_id = %(p)s AND dh.location_id = l.id
+           )
            ORDER BY l.code ASC""",
         {"p": p_id},
     )
@@ -644,7 +680,7 @@ def resolve_sku_and_location(
             None,
         )
 
-    norm_l = re.sub(r"^(CA|TX|WI)[\s_-]?(\d+)$", r"\1_\2", raw_l, flags=re.IGNORECASE).upper()
+    norm_l = re.sub(r"^([A-Z]{2,6})[\s_-]?(\d+)$", r"\1_\2", raw_l, flags=re.IGNORECASE).upper()
     l_rows = execute_sql(
         """SELECT id, code
            FROM locations

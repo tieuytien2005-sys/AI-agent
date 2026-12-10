@@ -1,0 +1,4 @@
+supplier_code,name,lead_time_days,moq,category,payment_terms_days
+SUP_FOOD_FAST,NCC giao nhanh (FOODS),3,10,FOODS,30
+SUP_FOOD_BAL,NCC cân bằng (FOODS),7,50,FOODS,30
+SUP_FOOD_CHEAP,NCC giao chậm (FOODS),14,100,FOODS,15

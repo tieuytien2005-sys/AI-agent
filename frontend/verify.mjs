@@ -14,6 +14,7 @@ const requiredFiles = [
   'src/api/auth.ts',
   'src/api/alerts.ts',
   'src/api/requests.ts',
+  'src/api/suppliers.ts',
   'src/api/agent.ts',
   'src/components/Badge.tsx',
   'src/components/Modal.tsx',
@@ -27,6 +28,8 @@ const requiredFiles = [
   'src/pages/Dashboard.tsx',
   'src/pages/Requests.tsx',
   'src/pages/RequestDetail.tsx',
+  'src/pages/Suppliers.tsx',
+  'src/pages/SupplierDetail.tsx',
   'src/pages/AgentChat.tsx',
   'src/pages/AdminUsers.tsx',
   'src/router/AppRouter.tsx',
@@ -47,8 +50,79 @@ const authStoreSrc = fs.readFileSync(path.join(root, 'src/store/authStore.ts'), 
 assert.ok(authStoreSrc.includes('procurement_token'), 'authStore must persist procurement_token')
 
 const routerSrc = fs.readFileSync(path.join(root, 'src/router/AppRouter.tsx'), 'utf8')
-for (const route of ['/login', 'dashboard', 'requests', 'requests/:id', 'agent', 'users']) {
+for (const route of ['/login', 'dashboard', 'requests', 'requests/:id', 'suppliers', 'suppliers/:id', 'agent', 'users']) {
   assert.ok(routerSrc.includes(route), `Route ${route} missing in AppRouter.tsx`)
 }
+
+const formatSrc = fs.readFileSync(path.join(root, 'src/components/format.ts'), 'utf8')
+for (const code of [
+  'NO_ACTIVE_CONTRACT',
+  'PRICE_ABOVE_CEILING',
+  'ON_TIME_BELOW_COMMITMENT',
+  'MOQ_MISMATCH',
+  'LEAD_TIME_MISMATCH',
+  'SKU_NOT_IN_PRICE_TABLE',
+  'TERMS_UNCONFIRMED',
+  'ON_TIME_NO_DATA',
+  'DISCOUNT_TIER_APPLIED',
+]) {
+  assert.ok(formatSrc.includes(code), `Compliance code ${code} missing in format.ts`)
+}
+
+const runSlipSrc = fs.readFileSync(path.join(root, 'src/components/RunSlip.tsx'), 'utf8')
+assert.ok(!runSlipSrc.includes('?? 5'), 'RunSlip.tsx must not default tool count to 5')
+
+// Runtime self-check for ToolTimeline classification & lookup labels
+const { build } = await import('esbuild')
+const built = await build({
+  entryPoints: [path.join(root, 'src/components/ToolTimeline.tsx')],
+  bundle: true,
+  write: false,
+  format: 'esm',
+  jsx: 'automatic',
+  plugins: [
+    {
+      name: 'stub-ui',
+      setup(b) {
+        b.onResolve({ filter: /^(react|react\/jsx-runtime|lucide-react)$/ }, (args) => ({
+          path: args.path,
+          namespace: 'stub',
+        }))
+        b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({
+          contents: 'export default {}; export const jsx = () => null, jsxs = () => null, AlertCircle = () => null, CheckCircle2 = () => null, Clock = () => null;',
+        }))
+      },
+    },
+  ],
+})
+const modUrl = `data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}`
+const { TOOL_STEPS, LOOKUP_TOOL_LABELS, getToolLabel, classifyToolCalls } = await import(modUrl)
+
+assert.equal(TOOL_STEPS.length, 5, 'TOOL_STEPS must remain 5 PR-flow steps')
+assert.equal(LOOKUP_TOOL_LABELS.search_contract_clauses, 'Tra cứu điều khoản hợp đồng')
+assert.equal(LOOKUP_TOOL_LABELS.query_purchase_requests, 'Tra cứu phiếu đề xuất')
+assert.equal(LOOKUP_TOOL_LABELS.get_purchase_request_audit, 'Lịch sử kiểm toán phiếu')
+assert.equal(LOOKUP_TOOL_LABELS.get_supplier_compliance, 'Tuân thủ hợp đồng của NCC')
+assert.equal(getToolLabel('unknown_tool_xyz'), 'unknown_tool_xyz', 'Unknown tools must keep tool_name')
+
+const noneRes = classifyToolCalls([])
+assert.equal(noneRes.kind, 'none')
+assert.equal(noneRes.totalCalls, 0)
+
+const lookupRes = classifyToolCalls([
+  { seq: 1, tool_name: 'query_purchase_requests', duration_ms: 15 },
+  { seq: 2, tool_name: 'query_purchase_requests', duration_ms: 20 },
+  { seq: 3, tool_name: 'custom_mystery_tool', duration_ms: 5 },
+])
+assert.equal(lookupRes.kind, 'lookup')
+assert.equal(lookupRes.lookupCalls.length, 3, 'Duplicate and unknown lookup calls must not be dropped')
+
+const mixedRes = classifyToolCalls([
+  { seq: 1, tool_name: 'get_stock_risk', duration_ms: 10 },
+  { seq: 2, tool_name: 'search_contract_clauses', duration_ms: 30 },
+])
+assert.equal(mixedRes.kind, 'pr_flow')
+assert.equal(mixedRes.prStepCount, 1)
+assert.equal(mixedRes.lookupCalls.length, 1)
 
 console.log('All frontend self-check assertions passed.')

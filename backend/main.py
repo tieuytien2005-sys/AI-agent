@@ -16,6 +16,9 @@ from backend.routers.forecasts import router as forecasts_router
 from backend.routers.suppliers import router as suppliers_router
 from backend.routers.imports import router as imports_router
 from backend.routers.system import router as system_router
+from backend.routers.contracts import router as contracts_router
+from backend.routers.settings import router as settings_router
+from backend.routers.dashboard import router as dashboard_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("procurement_backend")
@@ -107,13 +110,17 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
-app.include_router(requests_router)
+app.include_router(requests_router, prefix="/api/requests")
+app.include_router(requests_router, prefix="/api/purchase-requests")
 app.include_router(alerts_router)
 app.include_router(forecasts_router)
 app.include_router(suppliers_router)
 app.include_router(agent_router)
 app.include_router(imports_router)
 app.include_router(system_router)
+app.include_router(contracts_router)
+app.include_router(settings_router)
+app.include_router(dashboard_router)
 
 
 @app.get("/", summary="Healthcheck và thông tin hệ thống")

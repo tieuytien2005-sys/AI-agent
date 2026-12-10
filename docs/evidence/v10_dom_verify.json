@@ -1,0 +1,427 @@
+{
+  "1440": {
+    "url": "http://localhost:5173/dashboard",
+    "docScrollWidth": 1425,
+    "docClientWidth": 1425,
+    "docOverflow": false,
+    "tblScrollWidth": 1093,
+    "tblClientWidth": 1095,
+    "headers": [
+      "Mã SKU",
+      "Cửa hàng",
+      "Tồn kho",
+      "Đang về",
+      "Tổng tồn",
+      "Điểm đặt hàng (ROP)",
+      "Đủ hàng (tồn tại chỗ, trần 30 ngày)",
+      "Mức rủi ro",
+      "Đặt theo",
+      "Hành động"
+    ],
+    "rowCount": 6,
+    "rows": [
+      [
+        {
+          "text": "FOODS_3_795",
+          "title": null
+        },
+        {
+          "text": "CA_1",
+          "title": null
+        },
+        {
+          "text": "1",
+          "title": null
+        },
+        {
+          "text": "0",
+          "title": null
+        },
+        {
+          "text": "1",
+          "title": null
+        },
+        {
+          "text": "13,0",
+          "title": "ROP 13,0 = nhu cầu 3 ngày chờ hàng 8,5 + tồn an toàn 4,5 · theo phương án khuyến nghị NCC giao nhanh (FOODS), giao 3 ngày, báo giá #1235 (khẩn cấp)"
+        },
+        {
+          "text": "0,3 ngày / 30 ngày",
+          "title": null
+        },
+        {
+          "text": "Cao",
+          "title": "Cao vì tổng tồn 1 ≤ điểm đặt hàng lại 13,0 và tồn tại kho chỉ đủ 0,3 ngày (< 2 ngày)"
+        },
+        {
+          "text": "103 đv · NCC giao nhanh (FOODS)",
+          "title": "Lập phiếu 103 đv · NCC giao nhanh (FOODS), giao 3 ngày"
+        },
+        {
+          "text": "Lập đề xuất",
+          "title": "Lập phiếu 103 đv · NCC giao nhanh (FOODS), giao 3 ngày"
+        }
+      ],
+      [
+        {
+          "text": "FOODS_2_285",
+          "title": null
+        },
+        {
+          "text": "TX_1",
+          "title": null
+        },
+        {
+          "text": "6",
+          "title": null
+        },
+        {
+          "text": "50",
+          "title": null
+        },
+        {
+          "text": "56",
+          "title": null
+        },
+        {
+          "text": "12,0",
+          "title": "ROP 12,0 = nhu cầu 3 ngày chờ hàng 7,9 + tồn an toàn 4,1 · theo phương án khuyến nghị NCC giao nhanh (FOODS), giao 3 ngày, báo giá #1430 (khẩn cấp)\nNCC mặc định: NCC cân bằng (FOODS) (7 ngày)"
+        },
+        {
+          "text": "2,0 ngày / 30 ngày",
+          "title": null
+        },
+        {
+          "text": "Trung bình",
+          "title": "Trung bình vì tồn tại kho chỉ đủ 2,0 ngày (≤ 7 ngày an toàn); tổng tồn 56 vẫn trên ROP (12,0)"
+        },
+        {
+          "text": "42 đv · NCC giao nhanh (FOODS)",
+          "title": "Lập phiếu 42 đv · NCC giao nhanh (FOODS), giao 3 ngày"
+        },
+        {
+          "text": "Lập đề xuất",
+          "title": "Lập phiếu 42 đv · NCC giao nhanh (FOODS), giao 3 ngày"
+        }
+      ],
+      [
+        {
+          "text": "FOODS_3_625",
+          "title": null
+        },
+        {
+          "text": "CA_1",
+          "title": null
+        },
+        {
+          "text": "4",
+          "title": null
+        },
+        {
+          "text": "100",
+          "title": null
+        },
+        {
+          "text": "104",
+          "title": null
+        },
+        {
+          "text": "7,8",
+          "title": "ROP 7,8 = nhu cầu 3 ngày chờ hàng 5,1 + tồn an toàn 2,7 · theo phương án khuyến nghị NCC giao nhanh (FOODS), giao 3 ngày, báo giá #1040 (khẩn cấp)\nNCC mặc định: NCC giao chậm (FOODS) (14 ngày)"
+        },
+        {
+          "text": "2,2 ngày / 30 ngày",
+          "title": null
+        },
+        {
+          "text": "Trung bình",
+          "title": "Trung bình vì tồn tại kho chỉ đủ 2,2 ngày (≤ 7 ngày an toàn); tổng tồn 104 vẫn trên ROP (7,8)"
+        },
+        {
+          "text": "—",
+          "title": null
+        },
+        {
+          "text": "Không cần đặt · kiểm tra hàng đang về",
+          "title": "Không cần đặt thêm: tổng tồn 104 ≥ mức đặt lên tới 60,4. Rủi ro do tồn tại kho chỉ đủ 2,2 ngày, cần kiểm tra ngày về của 100 đv đang về."
+        }
+      ],
+      [
+        {
+          "text": "HOUSEHOLD_1_459",
+          "title": null
+        },
+        {
+          "text": "CA_1",
+          "title": null
+        },
+        {
+          "text": "27",
+          "title": null
+        },
+        {
+          "text": "200",
+          "title": null
+        },
+        {
+          "text": "227",
+          "title": null
+        },
+        {
+          "text": "24,6",
+          "title": "ROP 24,6 = nhu cầu 3 ngày chờ hàng 16,1 + tồn an toàn 8,4 · theo phương án khuyến nghị NCC giao nhanh (HOUSEHOLD), giao 3 ngày, báo giá #4550\nNCC mặc định: NCC giá rẻ (HOUSEHOLD) (14 ngày)"
+        },
+        {
+          "text": "4,7 ngày / 30 ngày",
+          "title": null
+        },
+        {
+          "text": "Trung bình",
+          "title": "Trung bình vì tồn tại kho chỉ đủ 4,7 ngày (≤ 7 ngày an toàn); tổng tồn 227 vẫn trên ROP (24,6)"
+        },
+        {
+          "text": "—",
+          "title": null
+        },
+        {
+          "text": "Không cần đặt · kiểm tra hàng đang về",
+          "title": "Không cần đặt thêm: tổng tồn 227 ≥ mức đặt lên tới 187,0. Rủi ro do tồn tại kho chỉ đủ 4,7 ngày, cần kiểm tra ngày về của 200 đv đang về."
+        }
+      ],
+      [
+        {
+          "text": "FOODS_3_363",
+          "title": null
+        },
+        {
+          "text": "TX_1",
+          "title": null
+        },
+        {
+          "text": "31",
+          "title": null
+        },
+        {
+          "text": "0",
+          "title": null
+        },
+        {
+          "text": "31",
+          "title": null
+        },
+        {
+          "text": "23,9",
+          "title": "ROP 23,9 = nhu cầu 7 ngày chờ hàng 15,7 + tồn an toàn 8,2 · theo phương án khuyến nghị NCC cân bằng (FOODS), giao 7 ngày, báo giá #1885\nNCC mặc định: NCC giao nhanh (FOODS) (3 ngày)"
+        },
+        {
+          "text": "14,4 ngày / 30 ngày",
+          "title": null
+        },
+        {
+          "text": "Trung bình",
+          "title": "Trung bình vì tổng tồn 31 ≤ 1,3 × ROP (31,1)"
+        },
+        {
+          "text": "50 đv · NCC cân bằng (FOODS)",
+          "title": "Lập phiếu 50 đv · NCC cân bằng (FOODS), giao 7 ngày"
+        },
+        {
+          "text": "Lập đề xuất",
+          "title": "Lập phiếu 50 đv · NCC cân bằng (FOODS), giao 7 ngày"
+        }
+      ],
+      [
+        {
+          "text": "HOBBIES_1_134",
+          "title": null
+        },
+        {
+          "text": "TX_1",
+          "title": null
+        },
+        {
+          "text": "67",
+          "title": null
+        },
+        {
+          "text": "0",
+          "title": null
+        },
+        {
+          "text": "67",
+          "title": null
+        },
+        {
+          "text": "55,3",
+          "title": "ROP 55,3 = nhu cầu 14 ngày chờ hàng 37,9 + tồn an toàn 17,5 · theo phương án khuyến nghị NCC giá rẻ (HOBBIES), giao 14 ngày, báo giá #3900\nNCC mặc định: NCC cân bằng (HOBBIES) (7 ngày)"
+        },
+        {
+          "text": "25,4 ngày / 30 ngày",
+          "title": null
+        },
+        {
+          "text": "Trung bình",
+          "title": "Trung bình vì tổng tồn 67 ≤ 1,3 × ROP (71,9)"
+        },
+        {
+          "text": "57 đv · NCC giá rẻ (HOBBIES)",
+          "title": "Lập phiếu 57 đv · NCC giá rẻ (HOBBIES), giao 14 ngày"
+        },
+        {
+          "text": "Lập đề xuất",
+          "title": "Lập phiếu 57 đv · NCC giá rẻ (HOBBIES), giao 14 ngày"
+        }
+      ]
+    ]
+  },
+  "1024": {
+    "url": "http://localhost:5173/dashboard",
+    "docScrollWidth": 1009,
+    "docClientWidth": 1009,
+    "docOverflow": false,
+    "tblScrollWidth": 677,
+    "tblClientWidth": 679,
+    "headers": [
+      "SKU",
+      "Tổng tồn / ROP (đv)",
+      "Đủ hàng (tồn tại chỗ)",
+      "Mức rủi ro",
+      "Hành động"
+    ],
+    "rowCount": 6,
+    "rows": [
+      [
+        {
+          "text": "FOODS_3_795 CA_1",
+          "title": null
+        },
+        {
+          "text": "1 / 13,0",
+          "title": "ROP 13,0 = nhu cầu 3 ngày chờ hàng 8,5 + tồn an toàn 4,5 · theo phương án khuyến nghị NCC giao nhanh (FOODS), giao 3 ngày, báo giá #1235 (khẩn cấp)"
+        },
+        {
+          "text": "0,3 ngày",
+          "title": null
+        },
+        {
+          "text": "Cao",
+          "title": "Cao vì tổng tồn 1 ≤ điểm đặt hàng lại 13,0 và tồn tại kho chỉ đủ 0,3 ngày (< 2 ngày)"
+        },
+        {
+          "text": "Lập đề xuất",
+          "title": "Lập phiếu 103 đv · NCC giao nhanh (FOODS), giao 3 ngày"
+        }
+      ],
+      [
+        {
+          "text": "FOODS_2_285 TX_1",
+          "title": null
+        },
+        {
+          "text": "56 / 12,0 6 tại kho + 50 đang về",
+          "title": "ROP 12,0 = nhu cầu 3 ngày chờ hàng 7,9 + tồn an toàn 4,1 · theo phương án khuyến nghị NCC giao nhanh (FOODS), giao 3 ngày, báo giá #1430 (khẩn cấp)\nNCC mặc định: NCC cân bằng (FOODS) (7 ngày)"
+        },
+        {
+          "text": "2,0 ngày",
+          "title": null
+        },
+        {
+          "text": "Trung bình",
+          "title": "Trung bình vì tồn tại kho chỉ đủ 2,0 ngày (≤ 7 ngày an toàn); tổng tồn 56 vẫn trên ROP (12,0)"
+        },
+        {
+          "text": "Lập đề xuất",
+          "title": "Lập phiếu 42 đv · NCC giao nhanh (FOODS), giao 3 ngày"
+        }
+      ],
+      [
+        {
+          "text": "FOODS_3_625 CA_1",
+          "title": null
+        },
+        {
+          "text": "104 / 7,8 4 tại kho + 100 đang về",
+          "title": "ROP 7,8 = nhu cầu 3 ngày chờ hàng 5,1 + tồn an toàn 2,7 · theo phương án khuyến nghị NCC giao nhanh (FOODS), giao 3 ngày, báo giá #1040 (khẩn cấp)\nNCC mặc định: NCC giao chậm (FOODS) (14 ngày)"
+        },
+        {
+          "text": "2,2 ngày",
+          "title": null
+        },
+        {
+          "text": "Trung bình",
+          "title": "Trung bình vì tồn tại kho chỉ đủ 2,2 ngày (≤ 7 ngày an toàn); tổng tồn 104 vẫn trên ROP (7,8)"
+        },
+        {
+          "text": "Không cần đặt · kiểm tra hàng đang về",
+          "title": "Không cần đặt thêm: tổng tồn 104 ≥ mức đặt lên tới 60,4. Rủi ro do tồn tại kho chỉ đủ 2,2 ngày, cần kiểm tra ngày về của 100 đv đang về."
+        }
+      ],
+      [
+        {
+          "text": "HOUSEHOLD_1_459 CA_1",
+          "title": null
+        },
+        {
+          "text": "227 / 24,6 27 tại kho + 200 đang về",
+          "title": "ROP 24,6 = nhu cầu 3 ngày chờ hàng 16,1 + tồn an toàn 8,4 · theo phương án khuyến nghị NCC giao nhanh (HOUSEHOLD), giao 3 ngày, báo giá #4550\nNCC mặc định: NCC giá rẻ (HOUSEHOLD) (14 ngày)"
+        },
+        {
+          "text": "4,7 ngày",
+          "title": null
+        },
+        {
+          "text": "Trung bình",
+          "title": "Trung bình vì tồn tại kho chỉ đủ 4,7 ngày (≤ 7 ngày an toàn); tổng tồn 227 vẫn trên ROP (24,6)"
+        },
+        {
+          "text": "Không cần đặt · kiểm tra hàng đang về",
+          "title": "Không cần đặt thêm: tổng tồn 227 ≥ mức đặt lên tới 187,0. Rủi ro do tồn tại kho chỉ đủ 4,7 ngày, cần kiểm tra ngày về của 200 đv đang về."
+        }
+      ],
+      [
+        {
+          "text": "FOODS_3_363 TX_1",
+          "title": null
+        },
+        {
+          "text": "31 / 23,9",
+          "title": "ROP 23,9 = nhu cầu 7 ngày chờ hàng 15,7 + tồn an toàn 8,2 · theo phương án khuyến nghị NCC cân bằng (FOODS), giao 7 ngày, báo giá #1885\nNCC mặc định: NCC giao nhanh (FOODS) (3 ngày)"
+        },
+        {
+          "text": "14,4 ngày",
+          "title": null
+        },
+        {
+          "text": "Trung bình",
+          "title": "Trung bình vì tổng tồn 31 ≤ 1,3 × ROP (31,1)"
+        },
+        {
+          "text": "Lập đề xuất",
+          "title": "Lập phiếu 50 đv · NCC cân bằng (FOODS), giao 7 ngày"
+        }
+      ],
+      [
+        {
+          "text": "HOBBIES_1_134 TX_1",
+          "title": null
+        },
+        {
+          "text": "67 / 55,3",
+          "title": "ROP 55,3 = nhu cầu 14 ngày chờ hàng 37,9 + tồn an toàn 17,5 · theo phương án khuyến nghị NCC giá rẻ (HOBBIES), giao 14 ngày, báo giá #3900\nNCC mặc định: NCC cân bằng (HOBBIES) (7 ngày)"
+        },
+        {
+          "text": "25,4 ngày",
+          "title": null
+        },
+        {
+          "text": "Trung bình",
+          "title": "Trung bình vì tổng tồn 67 ≤ 1,3 × ROP (71,9)"
+        },
+        {
+          "text": "Lập đề xuất",
+          "title": "Lập phiếu 57 đv · NCC giá rẻ (HOBBIES), giao 14 ngày"
+        }
+      ]
+    ]
+  }
+}

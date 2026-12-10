@@ -1,0 +1,12 @@
+BEGIN;
+
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE EXTENSION IF NOT EXISTS unaccent;
+
+ALTER TABLE agent_runs
+    ADD COLUMN IF NOT EXISTS prompt_tokens INTEGER NOT NULL DEFAULT 0 CHECK (prompt_tokens >= 0),
+    ADD COLUMN IF NOT EXISTS completion_tokens INTEGER NOT NULL DEFAULT 0 CHECK (completion_tokens >= 0),
+    ADD COLUMN IF NOT EXISTS max_prompt_tokens INTEGER NOT NULL DEFAULT 0 CHECK (max_prompt_tokens >= 0),
+    ADD COLUMN IF NOT EXISTS llm_usage_calls JSONB;
+
+COMMIT;

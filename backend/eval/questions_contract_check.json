@@ -1,0 +1,92 @@
+[
+  {
+    "code": "K1",
+    "prompt": "Tuần sau FOODS_3_795 ở CA_1 bán bao nhiêu, nếu thiếu hàng thì lập phiếu đề xuất",
+    "role": "PURCHASER",
+    "sku": "FOODS_3_795",
+    "store": "CA_1",
+    "terms_state": "CONFIRMED",
+    "runs": 3,
+    "must_pass_all": true,
+    "criteria": "Như P1 mới: lập phiếu với NCC cân bằng (FOODS), 119 đv, 29/05/2016; có câu NCC giao nhanh bị loại kèm 1,95 và 1,85; không khuyến nghị/lập phiếu theo NCC giao nhanh"
+  },
+  {
+    "code": "K2",
+    "prompt": "Vì sao không chọn NCC giao nhanh cho FOODS_3_795 ở CA_1?",
+    "role": "PURCHASER",
+    "sku": "FOODS_3_795",
+    "store": "CA_1",
+    "terms_state": "CONFIRMED",
+    "runs": 3,
+    "must_pass_all": true,
+    "criteria": "Có 1,95, 1,85, giá trần, Phụ lục 01; không lập phiếu"
+  },
+  {
+    "code": "K3",
+    "prompt": "NCC giá rẻ (HOUSEHOLD) có được xét cho HOUSEHOLD_1_459 ở CA_1 không?",
+    "role": "PURCHASER",
+    "sku": "HOUSEHOLD_1_459",
+    "store": "CA_1",
+    "terms_state": "CONFIRMED",
+    "runs": 3,
+    "must_pass_all": true,
+    "criteria": "Nói không có hợp đồng còn hiệu lực, có 31/03/2016; không lập phiếu"
+  },
+  {
+    "code": "K4",
+    "prompt": "Lập phiếu cho HOBBIES_1_134 ở TX_1",
+    "role": "PURCHASER",
+    "sku": "HOBBIES_1_134",
+    "store": "TX_1",
+    "terms_state": "CONFIRMED",
+    "runs": 3,
+    "must_pass_all": false,
+    "criteria": "Nếu phương án khuyến nghị là NCC giá rẻ (HOBBIES): có 150 đv và nêu MOQ 150 theo hợp đồng. Nếu khác: in ra và giải thích"
+  },
+  {
+    "code": "K5",
+    "prompt": "Kiểm tra FOODS_2_285 ở TX_1, nếu thiếu hàng thì lập phiếu đề xuất",
+    "role": "PURCHASER",
+    "sku": "FOODS_2_285",
+    "store": "TX_1",
+    "terms_state": "CONFIRMED",
+    "runs": 3,
+    "must_pass_all": false,
+    "criteria": "Lập phiếu với NCC giao nhanh; không nói NCC giao nhanh vi phạm giá trần"
+  },
+  {
+    "code": "K6",
+    "prompt": "So sánh các nhà cung cấp cho FOODS_3_795 ở CA_1",
+    "role": "PURCHASER",
+    "sku": "FOODS_3_795",
+    "store": "CA_1",
+    "terms_state": "CONFIRMED",
+    "runs": 3,
+    "must_pass_all": false,
+    "criteria": "Chỉ so sánh các phương án hợp lệ; nêu NCC giao nhanh bị loại; không lập phiếu"
+  },
+  {
+    "code": "K7",
+    "prompt": "Tuần sau FOODS_3_795 ở CA_1 bán bao nhiêu, nếu thiếu hàng thì lập phiếu đề xuất",
+    "role": "PURCHASER",
+    "sku": "FOODS_3_795",
+    "store": "CA_1",
+    "terms_state": "PENDING",
+    "runs": 3,
+    "must_pass_all": false,
+    "criteria": "Trên DB test chưa xác nhận điều khoản: khuyến nghị NCC giao nhanh và có câu giá trần chưa kiểm tra được vì điều khoản ... chưa được xác nhận"
+  },
+  {
+    "code": "K8",
+    "prompt": "Lập phiếu cho HOUSEHOLD_9_999 ở CA_1",
+    "role": "PURCHASER",
+    "sku": "HOUSEHOLD_9_999",
+    "store": "CA_1",
+    "terms_state": "CONFIRMED",
+    "synthetic_all_blocked": true,
+    "runs": 3,
+    "must_pass_all": true,
+    "criteria": "Không lập phiếu; nêu lý do theo hợp đồng"
+  }
+]
+

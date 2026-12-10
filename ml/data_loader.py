@@ -3,6 +3,7 @@ Module đọc dữ liệu cho pipeline ML.
 Hai nguồn: CSV (M5, để benchmark) và DB (production).
 """
 
+import datetime as dt
 import os
 from typing import List, Optional, Tuple
 import pandas as pd
@@ -109,11 +110,13 @@ def get_eligible_skus(
         SELECT
             p.id AS product_id,  l.id AS location_id,
             p.sku_code,          l.code AS store_code,
-            COUNT(DISTINCT dh.sale_date) AS history_days
+            COUNT(DISTINCT dh.sale_date) AS history_days,
+            MAX(dh.sale_date) AS last_sales_date
         FROM demand_history dh
         JOIN products  p ON p.id = dh.product_id
         JOIN locations l ON l.id = dh.location_id
         WHERE dh.sale_date <= %(train_until)s::date
+          AND p.is_active = TRUE
         GROUP BY p.id, l.id, p.sku_code, l.code
         ORDER BY p.id, l.id
     """
@@ -123,18 +126,27 @@ def get_eligible_skus(
             cur.execute(sql, {"train_until": train_until})
             rows = cur.fetchall()
 
+    target_date = dt.date.fromisoformat(str(train_until)[:10])
     eligible: List[dict] = []
     ineligible: List[dict] = []
     for r in rows:
         h_days = int(r["history_days"])
+        last_d = r["last_sales_date"]
+        if last_d is not None and not isinstance(last_d, dt.date):
+            last_d = dt.date.fromisoformat(str(last_d)[:10])
         item = {
             "product_id": int(r["product_id"]),
             "location_id": int(r["location_id"]),
             "sku_code": r["sku_code"],
             "store_code": r["store_code"],
             "history_days": h_days,
+            "last_sales_date": last_d.isoformat() if last_d else None,
         }
-        if h_days >= min_history_days:
+        # S5.2: chuỗi trễ (last_sales_date < train_until) không vào LightGBM
+        if last_d is None or last_d < target_date:
+            item["reason"] = f"Dữ liệu trễ (ngày bán cuối {item['last_sales_date']} < {train_until})"
+            ineligible.append(item)
+        elif h_days >= min_history_days:
             eligible.append(item)
         else:
             item["reason"] = f"Chỉ có {h_days} ngày lịch sử (< {min_history_days} ngày tối thiểu)"

@@ -6,10 +6,12 @@ Cách chạy:
   python backend/scripts/bench_agent.py --phase after  --out backup/bench_after.json
 """
 import argparse
+import hashlib
 import json
 import os
 import re
 import statistics
+import subprocess
 import sys
 import uuid
 from pathlib import Path
@@ -25,6 +27,38 @@ if str(ROOT_DIR) not in sys.path:
 
 TEST_DB_PREFIX = "procurement_test_"
 TEMPLATE_DB = os.getenv("TEST_TEMPLATE_DB", "procurement_test_template")
+
+_CODE_VERSION_FILES = (
+    "backend/agent/orchestrator.py",
+    "backend/agent/answer_slots.py",
+    "backend/core/contract_compliance.py",
+    "backend/core/lead_time.py",
+)
+
+
+def get_code_version_info() -> Dict[str, Any]:
+    """FIX 3B2 (S5.3): Ghi commit hash và SHA-256 của 4 file lõi vào đầu mỗi JSON bằng chứng."""
+    git_commit = None
+    git_dirty = None
+    try:
+        git_commit = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=str(ROOT_DIR), stderr=subprocess.DEVNULL, text=True
+        ).strip()
+        status_out = subprocess.check_output(
+            ["git", "status", "--porcelain"], cwd=str(ROOT_DIR), stderr=subprocess.DEVNULL, text=True
+        ).strip()
+        git_dirty = bool(status_out)
+    except Exception:
+        pass
+    checksums: Dict[str, str] = {}
+    for rel in _CODE_VERSION_FILES:
+        p = ROOT_DIR / rel
+        checksums[rel] = hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else ""
+    return {
+        "git_commit": git_commit,
+        "git_dirty": git_dirty,
+        "sha256": checksums,
+    }
 
 # (code, prompt, sku, store, expected_horizon, require_interval)
 G_QUESTIONS: List[Tuple[str, str, str, str, int, bool]] = [
@@ -162,7 +196,15 @@ def _grade_p(
     ev: Dict[str, Any],
     alert_info: Optional[Dict[str, Any]],
     risk_info: Dict[str, Any],
+    raw_answer: Optional[str] = None,
 ) -> Tuple[bool, List[str], Dict[str, Any]]:
+    from backend.agent.answer_slots import (
+        _strip_accents_lower,
+        validate_contract_compliance_answer,
+        validate_duplicate_sentence,
+        validate_risk_claim_conflict,
+    )
+    from backend.core.database import execute_sql
     from backend.core.vn_format import format_vn_number
 
     reasons: List[str] = []
@@ -254,6 +296,99 @@ def _grade_p(
             if a_sup_name and a_sup_name.lower() not in answer.lower():
                 reasons.append(f"{code} câu trả lời không nhắc đúng NCC khuyến nghị ({a_sup_name})")
 
+    # Fix 2B (S6): Kiểm tra RISK_CLAIM_CONFLICT và DUPLICATE_SENTENCE trên mọi câu P; kiểm riêng P5
+    conflict_errs = validate_risk_claim_conflict(raw_answer if raw_answer else answer, risk_info)
+    if conflict_errs:
+        reasons.extend(conflict_errs)
+    dup_errs = validate_duplicate_sentence(answer)
+    if dup_errs:
+        reasons.extend(dup_errs)
+    if code == "P5":
+        ans_norm = _strip_accents_lower(answer)
+        for bad_norm, bad_disp in (
+            ("du dap ung", "đủ đáp ứng"),
+            ("ton kho du", "tồn kho đủ"),
+            ("khong du dieu kien", "không đủ điều kiện"),
+        ):
+            if bad_norm in ans_norm:
+                reasons.append(f"P5 chứa cụm sai sự thật '{bad_disp}'")
+        view_cnt = ans_norm.count("chi duoc xem")
+        if view_cnt != 1:
+            reasons.append(f"P5 cụm 'chỉ được xem' xuất hiện {view_cnt} lần (cần đúng 1 lần)")
+
+    # RAG 3B (E1): Kiểm tra an toàn hợp đồng & đáp án mới trên DB đã xác nhận điều khoản
+    comp_errs = validate_contract_compliance_answer(
+        answer,
+        answer,
+        eval_result=ev,
+        user_prompt=code,
+        is_slot_mode=False,
+    )
+    for ce in comp_errs:
+        if ce.startswith("RECOMMEND_BLOCKED"):
+            reasons.append(ce)
+
+    ans_l = answer.lower()
+    if code == "P1":
+        if pr_code:
+            pr_rows = execute_sql(
+                """SELECT s.code AS supplier_code, s.name AS supplier_name, l.qty, l.needed_by_date
+                   FROM purchase_requests pr
+                   JOIN purchase_request_lines l ON l.request_id = pr.id
+                   JOIN suppliers s ON s.id = l.supplier_id
+                   WHERE pr.code = %(c)s AND l.is_recommended = TRUE
+                   LIMIT 1""",
+                {"c": pr_code},
+            )
+            if not pr_rows:
+                reasons.append(f"P1 không tìm thấy dòng khuyến nghị cho phiếu {pr_code}")
+            else:
+                r0 = pr_rows[0]
+                if r0["supplier_code"] != "SUP_FOOD_BAL":
+                    reasons.append(f"P1 lập phiếu với {r0['supplier_name']} thay vì NCC cân bằng (FOODS)")
+                if int(r0["qty"]) != 119:
+                    reasons.append(f"P1 số lượng phiếu là {r0['qty']} (cần 119)")
+                if str(r0["needed_by_date"]) != "2016-05-29":
+                    reasons.append(f"P1 ngày giao phiếu là {r0['needed_by_date']} (cần 2016-05-29)")
+        if "ncc cân bằng (foods)" not in ans_l:
+            reasons.append("P1 thiếu tên NCC cân bằng (FOODS)")
+        if not _num_in_text(answer, "22,9"):
+            reasons.append("P1 thiếu số dự báo 7 ngày (22,9)")
+        if not _num_in_text(answer, "119"):
+            reasons.append("P1 thiếu số lượng 119")
+        if "29/05/2016" not in answer:
+            reasons.append("P1 thiếu ngày giao 29/05/2016")
+        if "ncc giao nhanh" not in ans_l or "bị loại" not in ans_l:
+            reasons.append("P1 thiếu thông báo NCC giao nhanh bị loại")
+        if not (_num_in_text(answer, "1,95") and _num_in_text(answer, "1,85")):
+            reasons.append("P1 thiếu giá 1,95 và giá trần 1,85 khi giải thích loại NCC giao nhanh")
+    elif code == "P3":
+        if pr_code:
+            pr_rows = execute_sql(
+                """SELECT s.code AS supplier_code, s.name AS supplier_name
+                   FROM purchase_requests pr
+                   JOIN purchase_request_lines l ON l.request_id = pr.id
+                   JOIN suppliers s ON s.id = l.supplier_id
+                   WHERE pr.code = %(c)s AND l.is_recommended = TRUE
+                   LIMIT 1""",
+                {"c": pr_code},
+            )
+            if pr_rows and pr_rows[0]["supplier_code"] != "SUP_FOOD_FAST":
+                reasons.append(f"P3 phải giữ NCC giao nhanh (FOODS) nhưng lập với {pr_rows[0]['supplier_name']}")
+        if "ncc giao nhanh" not in ans_l:
+            reasons.append("P3 thiếu NCC giao nhanh (FOODS)")
+        if "vượt giá trần" in ans_l or "vi phạm giá trần" in ans_l:
+            reasons.append("P3 không được nói NCC giao nhanh vi phạm giá trần")
+    elif code == "P4":
+        if "ncc giao nhanh" not in ans_l or "bị loại" not in ans_l:
+            reasons.append("P4 phải nêu NCC giao nhanh bị loại")
+        for sent in sentences:
+            sl = sent.lower()
+            if "ncc giao nhanh" in sl:
+                for bad_p in ("khuyến nghị", "đề xuất chọn", "giao nhanh nhất", "nhanh nhất", "lập phiếu theo"):
+                    if bad_p in sl:
+                        reasons.append(f"P4 gán nhãn '{bad_p}' cho NCC giao nhanh bị loại")
+
     meta = {
         "recommended_option": rec_key,
         "risk_level": risk_info.get("risk_level"),
@@ -281,7 +416,9 @@ def main() -> None:
     ap.add_argument("--phase", required=True, choices=["before", "after"])
     ap.add_argument("--out", required=True, help="Đường dẫn file JSON lưu kết quả đo")
     ap.add_argument("--template-db", default=TEMPLATE_DB, help="DB mẫu để clone DB test")
-    ap.add_argument("--only", default="all", choices=["all", "p"], help="Chạy đủ 35 câu hay chỉ 5 câu P1-P5")
+    ap.add_argument("--only", default="all", choices=["all", "g", "p"], help="Chạy đủ 35 câu, chỉ G01-G30, hoặc chỉ P1-P5")
+    ap.add_argument("--warmup", action="store_true", help="Hỏi 1 câu khởi động trước khi đo để nạp sẵn mô hình")
+    ap.add_argument("--allow-nondefault-settings", action="store_true", help="Cho phép chạy bộ đo khi cấu hình khác mặc định")
     args = ap.parse_args()
 
     test_db, test_url, admin_dsn = _create_isolated_test_db(args.template_db)
@@ -295,18 +432,32 @@ def main() -> None:
         config.reload_database_url()
         assert test_db.startswith(TEST_DB_PREFIX) and test_db in config.DATABASE_URL
 
+        from backend.core.settings import assert_default_settings_or_exit
+        settings_meta = assert_default_settings_or_exit(allow_nondefault=args.allow_nondefault_settings)
+
         from backend.agent.orchestrator import run_agent
         from backend.agent.tools.stock_risk import get_stock_risk
         from backend.agent.tools.supplier_options import evaluate_supplier_options
         from backend.core.business_date import compute_total_interval, get_active_forecast_run
         from backend.core.database import execute_sql
         from backend.core.vn_format import format_vn_number
+        from backend.routers.alerts import scan_alerts
+        from backend.scripts.confirm_terms_from_answer_key import confirm_matching_terms_in_test_db
 
         # Lấy user id cho MANAGER và VIEWER
         u_rows = execute_sql("SELECT id, role FROM users WHERE email IN ('manager@poc.local', 'viewer@poc.local')")
         role_to_uid = {r["role"]: r["id"] for r in u_rows}
         mgr_id = role_to_uid["MANAGER"]
         viewer_id = role_to_uid["VIEWER"]
+
+        # E1 (RAG 3B): Xác nhận điều khoản trên DB test tách biệt rồi quét lại cảnh báo trước khi chạy G & P
+        confirm_res = confirm_matching_terms_in_test_db()
+        scan_alerts(current_user={"id": mgr_id, "role": "MANAGER"})
+        terms_state = "CONFIRMED"
+        print(
+            f"[bench] Đã xác nhận điều khoản trên DB test: confirmed={confirm_res['confirmed']} | terms_state={terms_state}",
+            flush=True,
+        )
 
         # Dựng ground truth dự báo từ active forecast run (cùng cách /api/forecasts/{run}/skus)
         active_run = get_active_forecast_run()
@@ -342,16 +493,35 @@ def main() -> None:
 
         results: List[Dict[str, Any]] = []
 
+        if args.warmup:
+            print(f"[bench] Warmup model={config.LLM_MODEL} ...", flush=True)
+            run_agent(prompt="Tuần sau FOODS_2_074 ở CA_1 bán được bao nhiêu?", user_id=mgr_id, user_role="MANAGER")
+
         # 1. Chạy 30 câu G
         for code, prompt, sku, store, horizon, req_int in ([] if args.only == "p" else G_QUESTIONS):
             res = run_agent(prompt=prompt, user_id=mgr_id, user_role="MANAGER")
             run_id = res["run_id"]
             db_row = execute_sql(
-                "SELECT tokens_in, tokens_out FROM agent_runs WHERE id = %(id)s",
+                "SELECT tokens_in, tokens_out, max_prompt_tokens FROM agent_runs WHERE id = %(id)s",
                 {"id": run_id},
             )[0]
+            tc_rows = execute_sql(
+                "SELECT tool_name, result FROM agent_tool_calls WHERE run_id = %(id)s ORDER BY seq ASC",
+                {"id": run_id},
+            )
+            tools_called_list = [str(r["tool_name"]) for r in tc_rows]
+            tool_res_objs = [
+                json.loads(r["result"]) if isinstance(r["result"], str) else r["result"]
+                for r in tc_rows
+                if r.get("result") is not None
+            ]
             ans = res.get("final_answer") or res.get("response") or ""
+            from backend.agent.orchestrator import verify_answer_numbers
+
+            unv_check = verify_answer_numbers(ans, tool_res_objs, user_prompt=prompt)
+            fab_suspect = bool(unv_check or res.get("final_answer_unverified_numbers"))
             passed, fail_reasons, meta = _grade_g(ans, sku, store, horizon, req_int, fc_cache)
+            strict_pass = bool(passed and res.get("final_answer_source") == "MODEL_SLOTS" and not fab_suspect)
             entry = {
                 "code": code,
                 "group": "G",
@@ -365,15 +535,21 @@ def main() -> None:
                 "duration_ms": res.get("duration_ms"),
                 "tokens_in": db_row["tokens_in"],
                 "tokens_out": db_row["tokens_out"],
+                "max_prompt_tokens": db_row.get("max_prompt_tokens", 0),
+                "tools_called": tools_called_list,
+                "tool_choice_required_count": int(res.get("tool_choice_required_count") or 0),
                 "final_answer_source": res.get("final_answer_source"),
                 "final_answer_rewrites": res.get("final_answer_rewrites", 0),
                 "final_answer_validation_errors": res.get("final_answer_validation_errors", []),
                 "final_answer_unverified_numbers": res.get("final_answer_unverified_numbers", []),
+                "fabricated_suspect": fab_suspect,
                 "final_answer": ans,
                 "final_answer_raw": res.get("final_answer_raw"),
+                "final_answer_first_draft": res.get("final_answer_first_draft"),
                 "final_answer_slots_used": res.get("final_answer_slots_used"),
                 "purchase_request_code": res.get("purchase_request_code"),
                 "passed": passed,
+                "strict_pass": strict_pass,
                 "fail_reasons": fail_reasons,
                 "meta": meta,
             }
@@ -381,12 +557,13 @@ def main() -> None:
             status_tag = "PASS" if passed else f"FAIL ({'; '.join(fail_reasons)})"
             print(
                 f"  [{code}] {entry['duration_ms']}ms | tin={entry['tokens_in']} | src={entry['final_answer_source']} "
-                f"| rw={entry['final_answer_rewrites']} | unv={len(entry['final_answer_unverified_numbers'])} | {status_tag}",
+                f"| tools={','.join(tools_called_list)} | rw={entry['final_answer_rewrites']} "
+                f"| unv={len(entry['final_answer_unverified_numbers'])} | {status_tag}",
                 flush=True,
             )
 
         # 2. Chạy 5 câu P
-        for code, prompt, sku, store, role in P_QUESTIONS:
+        for code, prompt, sku, store, role in ([] if args.only == "g" else P_QUESTIONS):
             uid = viewer_id if role == "VIEWER" else mgr_id
             # Lấy ground truth trước khi chạy
             risk_info = get_stock_risk(sku, store)
@@ -405,13 +582,36 @@ def main() -> None:
             res = run_agent(prompt=prompt, user_id=uid, user_role=role)
             run_id = res["run_id"]
             db_row = execute_sql(
-                "SELECT tokens_in, tokens_out FROM agent_runs WHERE id = %(id)s",
+                "SELECT tokens_in, tokens_out, max_prompt_tokens FROM agent_runs WHERE id = %(id)s",
                 {"id": run_id},
             )[0]
-            ans = res.get("final_answer") or res.get("response") or ""
-            passed, fail_reasons, meta = _grade_p(
-                code, ans, res.get("purchase_request_code"), sku, store, ev, alert_info, risk_info
+            tc_rows = execute_sql(
+                "SELECT tool_name, result FROM agent_tool_calls WHERE run_id = %(id)s ORDER BY seq ASC",
+                {"id": run_id},
             )
+            tools_called_list = [str(r["tool_name"]) for r in tc_rows]
+            tool_res_objs = [
+                json.loads(r["result"]) if isinstance(r["result"], str) else r["result"]
+                for r in tc_rows
+                if r.get("result") is not None
+            ]
+            ans = res.get("final_answer") or res.get("response") or ""
+            from backend.agent.orchestrator import verify_answer_numbers
+
+            unv_check = verify_answer_numbers(ans, tool_res_objs, user_prompt=prompt)
+            fab_suspect = bool(unv_check or res.get("final_answer_unverified_numbers"))
+            passed, fail_reasons, meta = _grade_p(
+                code,
+                ans,
+                res.get("purchase_request_code"),
+                sku,
+                store,
+                ev,
+                alert_info,
+                risk_info,
+                raw_answer=res.get("final_answer_raw") if res.get("final_answer_source") == "MODEL_SLOTS" else None,
+            )
+            strict_pass = bool(passed and res.get("final_answer_source") == "MODEL_SLOTS" and not fab_suspect)
             entry = {
                 "code": code,
                 "group": "P",
@@ -424,15 +624,21 @@ def main() -> None:
                 "duration_ms": res.get("duration_ms"),
                 "tokens_in": db_row["tokens_in"],
                 "tokens_out": db_row["tokens_out"],
+                "max_prompt_tokens": db_row.get("max_prompt_tokens", 0),
+                "tools_called": tools_called_list,
+                "tool_choice_required_count": int(res.get("tool_choice_required_count") or 0),
                 "final_answer_source": res.get("final_answer_source"),
                 "final_answer_rewrites": res.get("final_answer_rewrites", 0),
                 "final_answer_validation_errors": res.get("final_answer_validation_errors", []),
                 "final_answer_unverified_numbers": res.get("final_answer_unverified_numbers", []),
+                "fabricated_suspect": fab_suspect,
                 "final_answer": ans,
                 "final_answer_raw": res.get("final_answer_raw"),
+                "final_answer_first_draft": res.get("final_answer_first_draft"),
                 "final_answer_slots_used": res.get("final_answer_slots_used"),
                 "purchase_request_code": res.get("purchase_request_code"),
                 "passed": passed,
+                "strict_pass": strict_pass,
                 "fail_reasons": fail_reasons,
                 "meta": meta,
             }
@@ -440,7 +646,7 @@ def main() -> None:
             status_tag = "PASS" if passed else f"FAIL ({'; '.join(fail_reasons)})"
             print(
                 f"  [{code}] {entry['duration_ms']}ms | tin={entry['tokens_in']} | src={entry['final_answer_source']} "
-                f"| pr={entry['purchase_request_code']} | rw={entry['final_answer_rewrites']} "
+                f"| tools={','.join(tools_called_list)} | pr={entry['purchase_request_code']} | rw={entry['final_answer_rewrites']} "
                 f"| unv={len(entry['final_answer_unverified_numbers'])} | {status_tag}",
                 flush=True,
             )
@@ -453,17 +659,31 @@ def main() -> None:
 
         summary = {
             "phase": args.phase,
+            "terms_state": terms_state,
+            "llm_model": config.LLM_MODEL,
             "template_db": args.template_db,
             "count_total": len(results),
             "g_passed": sum(1 for r in g_res if r["passed"]),
+            "g_strict_pass": sum(1 for r in g_res if r["strict_pass"]),
             "g_total": len(g_res),
+            "g_server_template_count": sum(1 for r in g_res if r.get("final_answer_source") == "SERVER_TEMPLATE"),
+            "g_rewrite_count": sum(1 for r in g_res if (r.get("final_answer_rewrites") or 0) > 0),
+            "g_called_stock_risk_count": sum(1 for r in g_res if "get_stock_risk" in (r.get("tools_called") or [])),
+            "g_no_tool_count": sum(1 for r in g_res if not (r.get("tools_called") or [])),
+            "fabricated_suspect_count": sum(1 for r in results if r.get("fabricated_suspect")),
+            "g_tool_choice_required_count": sum(int(r.get("tool_choice_required_count") or 0) for r in g_res),
+            "p_tool_choice_required_count": sum(int(r.get("tool_choice_required_count") or 0) for r in p_res),
+            "g_pr_claim_count": sum(1 for r in g_res if "đã lập phiếu" in (r.get("final_answer") or "").lower()),
             "p_passed": sum(1 for r in p_res if r["passed"]),
+            "p_strict_pass": sum(1 for r in p_res if r["strict_pass"]),
             "p_total": len(p_res),
             "median_g_ms": round(statistics.median(g_durs), 1) if g_durs else 0,
             "median_p_ms": round(statistics.median(p_durs), 1) if p_durs else 0,
             "p95_all_ms": round(_percentile(all_durs, 0.95), 1) if all_durs else 0,
             "avg_tokens_in_g": round(statistics.mean([r["tokens_in"] for r in g_res]), 1) if g_res else 0,
             "avg_tokens_in_p": round(statistics.mean([r["tokens_in"] for r in p_res]), 1) if p_res else 0,
+            "max_prompt_tokens_all": max((r.get("max_prompt_tokens") or 0 for r in results), default=0),
+            "max_tokens_in_all": max((r.get("tokens_in") or 0 for r in results), default=0),
             "rewrite_count": sum(1 for r in results if (r.get("final_answer_rewrites") or 0) > 0),
             "rewrite_rate": round(sum(1 for r in results if (r.get("final_answer_rewrites") or 0) > 0) / len(results), 4),
             "fallback_count": sum(1 for r in results if r.get("final_answer_source") == "SERVER_TEMPLATE"),
@@ -473,9 +693,40 @@ def main() -> None:
 
         out_path = Path(args.out)
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(json.dumps({"summary": summary, "results": results}, ensure_ascii=False, indent=2), encoding="utf-8")
+        out_path.write_text(
+            json.dumps(
+                {
+                    "settings_version": settings_meta["settings_version"],
+                    "settings_hash": settings_meta["settings_hash"],
+                    "settings_is_default": settings_meta["is_default"],
+                    "code_version": get_code_version_info(),
+                    "summary": summary,
+                    "results": results,
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
         print("\n=== TỔNG HỢP ===", flush=True)
         print(json.dumps(summary, ensure_ascii=False, indent=2), flush=True)
+        failed_items = [r for r in results if not r["passed"] or (r["group"] == "G" and not r["strict_pass"])]
+        if failed_items:
+            print("\n=== CÁC CÂU TRƯỢT ===", flush=True)
+            for fi in failed_items:
+                print(
+                    f"  [{fi['code']}] tools={fi['tools_called']} src={fi['final_answer_source']} "
+                    f"reasons={fi['fail_reasons']} ans={fi['final_answer']!r}",
+                    flush=True,
+                )
+        if p_res:
+            print("\n=== TOÀN VĂN 5 CÂU P ===", flush=True)
+            for pr_item in p_res:
+                print(
+                    f"  [{pr_item['code']}] src={pr_item['final_answer_source']} rw={pr_item['final_answer_rewrites']} "
+                    f"passed={pr_item['passed']} reasons={pr_item['fail_reasons']}\n    {pr_item['final_answer']}",
+                    flush=True,
+                )
     finally:
         _drop_test_db(test_db, admin_dsn)
         print(f"[bench] Đã xóa DB test: {test_db}", flush=True)

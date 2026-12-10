@@ -1,0 +1,22 @@
+{
+  "db": "procurement",
+  "system_settings_count": 19,
+  "medium_rop_multiplier": 1.3,
+  "settings_versions": [
+    {
+      "version": 1,
+      "reason": "Khởi tạo mặc định"
+    }
+  ],
+  "current_settings_version": 1,
+  "settings_hash": "432216638b479786b52407c33343ba3a0645c19ffd86b3eeb3c53756f2cab405",
+  "is_default": true,
+  "nondefault_diffs": [],
+  "open_alerts": 8,
+  "total_pr": 2030,
+  "contract_terms": {
+    "total": 216,
+    "confirmed": 101,
+    "pending": 115
+  }
+}

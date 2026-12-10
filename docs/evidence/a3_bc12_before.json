@@ -1,0 +1,525 @@
+{
+  "scan_s": 10.173,
+  "scan_body": {
+    "scanned": 30,
+    "new_alerts": 0,
+    "updated_alerts": 6,
+    "alerts_by_severity": {
+      "HIGH": 1,
+      "MEDIUM": 3,
+      "LOW": 2
+    }
+  },
+  "rows": [
+    {
+      "sku": "FOODS_2_074",
+      "store": "CA_1",
+      "lt": 3,
+      "rop": 11.9,
+      "net": 104,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 3,
+        "supplier_id": 1,
+        "supplier_code": "SUP_FOOD_FAST",
+        "supplier_name": "NCC giao nhanh (FOODS)",
+        "quote_id": 65,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "FOODS_2_082",
+      "store": "CA_1",
+      "lt": 3,
+      "rop": 7.7,
+      "net": 41,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 3,
+        "supplier_id": 1,
+        "supplier_code": "SUP_FOOD_FAST",
+        "supplier_name": "NCC giao nhanh (FOODS)",
+        "quote_id": 260,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "FOODS_2_130",
+      "store": "CA_1",
+      "lt": 14,
+      "rop": 36.0,
+      "net": 50,
+      "risk": "LOW",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 14,
+        "supplier_id": 3,
+        "supplier_code": "SUP_FOOD_CHEAP",
+        "supplier_name": "NCC giao chậm (FOODS)",
+        "quote_id": 585,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "FOODS_2_285",
+      "store": "TX_1",
+      "lt": 7,
+      "rop": 32.3,
+      "net": 56,
+      "risk": "MEDIUM",
+      "qty": 57,
+      "lt_src": {
+        "lead_time_days": 7,
+        "supplier_id": 2,
+        "supplier_code": "SUP_FOOD_BAL",
+        "supplier_name": "NCC cân bằng (FOODS)",
+        "quote_id": 1495,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "FOODS_2_347",
+      "store": "TX_1",
+      "lt": 7,
+      "rop": 69.2,
+      "net": 304,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 7,
+        "supplier_id": 2,
+        "supplier_code": "SUP_FOOD_BAL",
+        "supplier_name": "NCC cân bằng (FOODS)",
+        "quote_id": 1690,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "FOODS_3_138",
+      "store": "CA_1",
+      "lt": 3,
+      "rop": 6.5,
+      "net": 35,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 3,
+        "supplier_id": 1,
+        "supplier_code": "SUP_FOOD_FAST",
+        "supplier_name": "NCC giao nhanh (FOODS)",
+        "quote_id": 650,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "FOODS_3_363",
+      "store": "TX_1",
+      "lt": 3,
+      "rop": 8.1,
+      "net": 31,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 3,
+        "supplier_id": 1,
+        "supplier_code": "SUP_FOOD_FAST",
+        "supplier_name": "NCC giao nhanh (FOODS)",
+        "quote_id": 1820,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "FOODS_3_450",
+      "store": "CA_1",
+      "lt": 7,
+      "rop": 20.5,
+      "net": 54,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 7,
+        "supplier_id": 2,
+        "supplier_code": "SUP_FOOD_BAL",
+        "supplier_name": "NCC cân bằng (FOODS)",
+        "quote_id": 910,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "FOODS_3_625",
+      "store": "CA_1",
+      "lt": 14,
+      "rop": 38.7,
+      "net": 104,
+      "risk": "MEDIUM",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 14,
+        "supplier_id": 3,
+        "supplier_code": "SUP_FOOD_CHEAP",
+        "supplier_name": "NCC giao chậm (FOODS)",
+        "quote_id": 1170,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "FOODS_3_654",
+      "store": "TX_1",
+      "lt": 7,
+      "rop": 141.9,
+      "net": 248,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 7,
+        "supplier_id": 2,
+        "supplier_code": "SUP_FOOD_BAL",
+        "supplier_name": "NCC cân bằng (FOODS)",
+        "quote_id": 2080,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "FOODS_3_706",
+      "store": "TX_1",
+      "lt": 3,
+      "rop": 11.4,
+      "net": 66,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 3,
+        "supplier_id": 1,
+        "supplier_code": "SUP_FOOD_FAST",
+        "supplier_name": "NCC giao nhanh (FOODS)",
+        "quote_id": 2210,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "FOODS_3_795",
+      "store": "CA_1",
+      "lt": 3,
+      "rop": 13.0,
+      "net": 1,
+      "risk": "HIGH",
+      "qty": 103,
+      "lt_src": {
+        "lead_time_days": 3,
+        "supplier_id": 1,
+        "supplier_code": "SUP_FOOD_FAST",
+        "supplier_name": "NCC giao nhanh (FOODS)",
+        "quote_id": 1235,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "HOBBIES_1_014",
+      "store": "CA_1",
+      "lt": 3,
+      "rop": 6.3,
+      "net": 43,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 3,
+        "supplier_id": 7,
+        "supplier_code": "SUP_HOBB_FAST",
+        "supplier_name": "NCC giao nhanh (HOBBIES)",
+        "quote_id": 2405,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "HOBBIES_1_030",
+      "store": "CA_1",
+      "lt": 7,
+      "rop": 47.3,
+      "net": 110,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 7,
+        "supplier_id": 8,
+        "supplier_code": "SUP_HOBB_BAL",
+        "supplier_name": "NCC cân bằng (HOBBIES)",
+        "quote_id": 2665,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "HOBBIES_1_134",
+      "store": "TX_1",
+      "lt": 7,
+      "rop": 28.7,
+      "net": 67,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 7,
+        "supplier_id": 8,
+        "supplier_code": "SUP_HOBB_BAL",
+        "supplier_name": "NCC cân bằng (HOBBIES)",
+        "quote_id": 3835,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "HOBBIES_1_147",
+      "store": "CA_1",
+      "lt": 14,
+      "rop": 146.2,
+      "net": 201,
+      "risk": "LOW",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 14,
+        "supplier_id": 9,
+        "supplier_code": "SUP_HOBB_CHEAP",
+        "supplier_name": "NCC giá rẻ (HOBBIES)",
+        "quote_id": 2925,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "HOBBIES_1_154",
+      "store": "CA_1",
+      "lt": 3,
+      "rop": 6.3,
+      "net": 46,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 3,
+        "supplier_id": 7,
+        "supplier_code": "SUP_HOBB_FAST",
+        "supplier_name": "NCC giao nhanh (HOBBIES)",
+        "quote_id": 2990,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "HOBBIES_1_155",
+      "store": "CA_1",
+      "lt": 3,
+      "rop": 13.3,
+      "net": 93,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 3,
+        "supplier_id": 7,
+        "supplier_code": "SUP_HOBB_FAST",
+        "supplier_name": "NCC giao nhanh (HOBBIES)",
+        "quote_id": 3185,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "HOBBIES_1_201",
+      "store": "TX_1",
+      "lt": 14,
+      "rop": 30.1,
+      "net": 87,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 14,
+        "supplier_id": 9,
+        "supplier_code": "SUP_HOBB_CHEAP",
+        "supplier_name": "NCC giá rẻ (HOBBIES)",
+        "quote_id": 4095,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "HOBBIES_1_329",
+      "store": "CA_1",
+      "lt": 3,
+      "rop": 7.3,
+      "net": 114,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 3,
+        "supplier_id": 7,
+        "supplier_code": "SUP_HOBB_FAST",
+        "supplier_name": "NCC giao nhanh (HOBBIES)",
+        "quote_id": 3380,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "HOBBIES_1_387",
+      "store": "CA_1",
+      "lt": 3,
+      "rop": 37.3,
+      "net": 186,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 3,
+        "supplier_id": 7,
+        "supplier_code": "SUP_HOBB_FAST",
+        "supplier_name": "NCC giao nhanh (HOBBIES)",
+        "quote_id": 3575,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "HOUSEHOLD_1_153",
+      "store": "TX_1",
+      "lt": 7,
+      "rop": 22.5,
+      "net": 71,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 7,
+        "supplier_id": 5,
+        "supplier_code": "SUP_HOUS_BAL",
+        "supplier_name": "NCC cân bằng (HOUSEHOLD)",
+        "quote_id": 5200,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "HOUSEHOLD_1_277",
+      "store": "TX_1",
+      "lt": 3,
+      "rop": 24.9,
+      "net": 102,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 3,
+        "supplier_id": 4,
+        "supplier_code": "SUP_HOUS_FAST",
+        "supplier_name": "NCC giao nhanh (HOUSEHOLD)",
+        "quote_id": 5330,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "HOUSEHOLD_1_282",
+      "store": "CA_1",
+      "lt": 3,
+      "rop": 8.4,
+      "net": 26,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 3,
+        "supplier_id": 4,
+        "supplier_code": "SUP_HOUS_FAST",
+        "supplier_name": "NCC giao nhanh (HOUSEHOLD)",
+        "quote_id": 4160,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "HOUSEHOLD_1_379",
+      "store": "TX_1",
+      "lt": 3,
+      "rop": 8.9,
+      "net": 46,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 3,
+        "supplier_id": 4,
+        "supplier_code": "SUP_HOUS_FAST",
+        "supplier_name": "NCC giao nhanh (HOUSEHOLD)",
+        "quote_id": 5525,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "HOUSEHOLD_1_409",
+      "store": "CA_1",
+      "lt": 7,
+      "rop": 72.7,
+      "net": 119,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 7,
+        "supplier_id": 5,
+        "supplier_code": "SUP_HOUS_BAL",
+        "supplier_name": "NCC cân bằng (HOUSEHOLD)",
+        "quote_id": 4420,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "HOUSEHOLD_1_448",
+      "store": "TX_1",
+      "lt": 14,
+      "rop": 145.8,
+      "net": 368,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 14,
+        "supplier_id": 6,
+        "supplier_code": "SUP_HOUS_CHEAP",
+        "supplier_name": "NCC giá rẻ (HOUSEHOLD)",
+        "quote_id": 5850,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "HOUSEHOLD_1_459",
+      "store": "CA_1",
+      "lt": 14,
+      "rop": 117.2,
+      "net": 227,
+      "risk": "MEDIUM",
+      "qty": 42,
+      "lt_src": {
+        "lead_time_days": 14,
+        "supplier_id": 6,
+        "supplier_code": "SUP_HOUS_CHEAP",
+        "supplier_name": "NCC giá rẻ (HOUSEHOLD)",
+        "quote_id": 4680,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "HOUSEHOLD_1_473",
+      "store": "CA_1",
+      "lt": 3,
+      "rop": 19.2,
+      "net": 65,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 3,
+        "supplier_id": 4,
+        "supplier_code": "SUP_HOUS_FAST",
+        "supplier_name": "NCC giao nhanh (HOUSEHOLD)",
+        "quote_id": 4745,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    },
+    {
+      "sku": "HOUSEHOLD_2_225",
+      "store": "CA_1",
+      "lt": 7,
+      "rop": 18.9,
+      "net": 68,
+      "risk": "NONE",
+      "qty": 0,
+      "lt_src": {
+        "lead_time_days": 7,
+        "supplier_id": 5,
+        "supplier_code": "SUP_HOUS_BAL",
+        "supplier_name": "NCC cân bằng (HOUSEHOLD)",
+        "quote_id": 5005,
+        "source": "DEFAULT_SUPPLIER_QUOTE"
+      }
+    }
+  ]
+}

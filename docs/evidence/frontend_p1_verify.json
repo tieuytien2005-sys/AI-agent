@@ -1,0 +1,104 @@
+{
+  "old_prs": [
+    {
+      "id": 2064,
+      "code": "PR-20261126-0004",
+      "status": "DRAFT",
+      "summary": "Đề xuất mua 42 đv FOODS_2_285 tại TX_1. Khuyến nghị phương án Nhanh nhất — NCC giao nhanh (FOODS), 3,01 USD/đv, giao dự kiến 25/05/2016. Tổng 126,42 USD.",
+      "order_plan_supplier_names": [
+        "NCC giao nhanh (FOODS)",
+        "NCC giá rẻ (FOODS)",
+        "NCC giá rẻ (FOODS)"
+      ]
+    },
+    {
+      "id": 2063,
+      "code": "PR-20261126-0003",
+      "status": "REJECTED",
+      "summary": "Đề xuất mua 103 đv FOODS_3_795 tại CA_1. Khuyến nghị phương án Nhanh nhất — NCC giao nhanh (FOODS), 1,89 USD/đv, giao dự kiến 25/05/2016. Tổng 194,67 USD.",
+      "order_plan_supplier_names": [
+        "NCC giao nhanh (FOODS)",
+        "NCC cân bằng (FOODS)",
+        "NCC cân bằng (FOODS)"
+      ]
+    },
+    {
+      "id": 2062,
+      "code": "PR-20261126-0002",
+      "status": "REJECTED",
+      "summary": "Đề xuất mua 16 đv FOODS_3_706 tại TX_1. Khuyến nghị phương án Cân bằng — NCC giao nhanh (FOODS), 1,27 USD/đv, giao dự kiến 25/05/2016. Tổng 20,32 USD.",
+      "order_plan_supplier_names": [
+        "NCC giao nhanh (FOODS)",
+        "NCC giao nhanh (FOODS)",
+        "NCC cân bằng (FOODS)"
+      ]
+    }
+  ],
+  "p1_run": {
+    "run_id": 98,
+    "status": "SUCCEEDED",
+    "business_date": "2016-05-22",
+    "response": "Dự báo tuần: Dự báo nhu cầu cho FOODS_3_795 tại CA_1 là 22,9 đv (7 ngày, 23/05–29/05/2016), với khoảng thấp–cao 15,3–34,9 đv (khoảng 80%, 7 ngày). Tồn hiện tại 1 đv (tại kho + đang về), rủi ro mức Cao. Đã lập phiếu PR-20261126-0005 ở trạng thái Nháp (chờ người quản lý phê duyệt) theo phương án khuyến nghị NCC giao nhanh (FOODS), giao 3 ngày, đơn giá 1,89 USD, tổng 194,67 USD (103 đv), giao dự kiến 25/05/2016.",
+    "error_message": null,
+    "final_answer": "Dự báo tuần: Dự báo nhu cầu cho FOODS_3_795 tại CA_1 là 22,9 đv (7 ngày, 23/05–29/05/2016), với khoảng thấp–cao 15,3–34,9 đv (khoảng 80%, 7 ngày). Tồn hiện tại 1 đv (tại kho + đang về), rủi ro mức Cao. Đã lập phiếu PR-20261126-0005 ở trạng thái Nháp (chờ người quản lý phê duyệt) theo phương án khuyến nghị NCC giao nhanh (FOODS), giao 3 ngày, đơn giá 1,89 USD, tổng 194,67 USD (103 đv), giao dự kiến 25/05/2016.",
+    "final_answer_raw": "Dự báo tuần: Dự báo nhu cầu cho FOODS_3_795 tại CA_1 là {du_bao_7.tb}, với khoảng thấp–cao {du_bao_7.khoang}. Tồn hiện tại {ton.tong}, rủi ro mức {rui_ro.muc}. Đã lập phiếu {phieu.ma} ở trạng thái {phieu.trang_thai} (chờ người quản lý phê duyệt) theo phương án khuyến nghị {pa_khuyen_nghi.ten}, đơn giá {pa_khuyen_nghi.don_gia}, tổng {pa_khuyen_nghi.tong_tien}, giao dự kiến {pa_khuyen_nghi.ngay_giao}.",
+    "final_answer_slots_used": [
+      "du_bao_7.tb",
+      "du_bao_7.khoang",
+      "ton.tong",
+      "rui_ro.muc",
+      "phieu.ma",
+      "phieu.trang_thai",
+      "pa_khuyen_nghi.ten",
+      "pa_khuyen_nghi.don_gia",
+      "pa_khuyen_nghi.tong_tien",
+      "pa_khuyen_nghi.ngay_giao"
+    ],
+    "final_answer_rewrites": 0,
+    "final_answer_validation_errors": [],
+    "final_answer_source": "MODEL_SLOTS",
+    "final_answer_unverified_numbers": [],
+    "final_answer_normalized": false,
+    "final_answer_normalized_tokens": [],
+    "purchase_request_code": "PR-20261126-0005",
+    "purchase_request_skipped_reason": null,
+    "tool_calls_count": 5,
+    "timed_out": false,
+    "timeout_stage": null,
+    "duration_ms": 13876
+  },
+  "new_pr_id": 2065,
+  "new_pr_code": "PR-20261126-0005",
+  "new_pr_line_suppliers": [
+    [
+      "FASTEST",
+      "SUP_FOOD_FAST",
+      "NCC giao nhanh (FOODS)"
+    ],
+    [
+      "BALANCED",
+      "SUP_FOOD_BAL",
+      "NCC cân bằng (FOODS)"
+    ],
+    [
+      "CHEAPEST",
+      "SUP_FOOD_BAL",
+      "NCC cân bằng (FOODS)"
+    ]
+  ],
+  "new_pr_order_plan_suppliers": [
+    [
+      "FASTEST",
+      "NCC giao nhanh (FOODS)"
+    ],
+    [
+      "BALANCED",
+      "NCC cân bằng (FOODS)"
+    ],
+    [
+      "CHEAPEST",
+      "NCC cân bằng (FOODS)"
+    ]
+  ],
+  "new_pr_final_status": "REJECTED"
+}

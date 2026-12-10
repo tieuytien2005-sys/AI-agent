@@ -367,12 +367,13 @@ def test_alert_details_have_on_order():
     admin_headers = _login_headers("admin@poc.local", "admin123")
     scan_resp = client.post("/api/alerts/scan", headers=admin_headers)
     assert scan_resp.status_code == 200, scan_resp.text
-    assert scan_resp.json()["alerts_by_severity"] == {"HIGH": 1, "MEDIUM": 5, "LOW": 0}
+    # RAG 3A Q1 loại SUP_HOUS_CHEAP (HĐ hết hạn 31/03/2016) -> HOUSEHOLD_1_473 chuyển sang SUP_HOUS_BAL (7 ngày, MEDIUM)
+    assert scan_resp.json()["alerts_by_severity"] == {"HIGH": 1, "MEDIUM": 8, "LOW": 0}
 
     list_resp = client.get("/api/alerts?status=OPEN", headers=admin_headers)
     assert list_resp.status_code == 200
     items = list_resp.json()["items"]
-    assert len(items) == 6
+    assert len(items) == 9
 
     required_keys = {
         "on_hand",
@@ -395,7 +396,10 @@ def test_alert_details_have_on_order():
         "risk_reason",
         "qty_note",
     }
-    valid_reason_codes = {"NET_LE_ROP", "DAYS_LT_2", "NET_LE_1_3_ROP", "DAYS_OF_COVER", "NET_LE_1_5_ROP"}
+    valid_reason_codes = {
+        "NET_LE_ROP", "DAYS_LT_2", "NET_LE_1_3_ROP", "DAYS_OF_COVER", "NET_LE_1_5_ROP",
+        "DOS_GT_HIGH", "DOS_GT_MEDIUM",
+    }
 
     hh_alert = None
     for a in items:

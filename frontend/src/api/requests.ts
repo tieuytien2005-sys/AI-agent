@@ -6,6 +6,9 @@ import type {
   ForecastSkuSummary,
   OrderPlanSnapshot,
   PurchaseRequest,
+  PurchaseRequestOption,
+  PurchaseRequestOptionChange,
+  RecommendationAcceptanceStats,
   RequestLine,
 } from '../types'
 
@@ -227,6 +230,23 @@ export const getRequest = async (id: number) => {
               firstSku.total_high !== undefined && firstSku.total_high !== null
                 ? Number(firstSku.total_high)
                 : null,
+            interval_calibrated:
+              firstSku.interval_calibrated !== undefined ? Boolean(firstSku.interval_calibrated) : true,
+            forecast_method: firstSku.forecast_method ? String(firstSku.forecast_method) : null,
+            data_status: firstSku.data_status ? String(firstSku.data_status) : null,
+            has_inventory:
+              firstSku.has_inventory !== undefined && firstSku.has_inventory !== null
+                ? Boolean(firstSku.has_inventory)
+                : null,
+            history_days:
+              firstSku.history_days !== undefined && firstSku.history_days !== null
+                ? Number(firstSku.history_days)
+                : null,
+            lag_days:
+              firstSku.lag_days !== undefined && firstSku.lag_days !== null
+                ? Number(firstSku.lag_days)
+                : null,
+            series_note: firstSku.series_note ? String(firstSku.series_note) : null,
             forecasts: mappedPts,
           }
         }
@@ -259,9 +279,41 @@ export const getRequest = async (id: number) => {
     lines,
     decisions,
     forecasts,
+    options_snapshot_available: Boolean(raw.options_snapshot_available),
+    can_select_option: Boolean(raw.can_select_option),
+    options: Array.isArray(raw.options) ? (raw.options as PurchaseRequestOption[]) : [],
+    option_changes: Array.isArray(raw.option_changes)
+      ? (raw.option_changes as PurchaseRequestOptionChange[])
+      : [],
+    agent_recommendation: raw.agent_recommendation ?? null,
+    current_selection: raw.current_selection ?? null,
+    settings_version:
+      raw.settings_version !== undefined && raw.settings_version !== null
+        ? Number(raw.settings_version)
+        : null,
+    current_settings_version:
+      raw.current_settings_version !== undefined && raw.current_settings_version !== null
+        ? Number(raw.current_settings_version)
+        : null,
+    min_reason_chars:
+      raw.min_reason_chars !== undefined && raw.min_reason_chars !== null
+        ? Number(raw.min_reason_chars)
+        : null,
   }
 
   return { ...res, data: detail }
+}
+
+export const selectRequestOption = (
+  id: number,
+  body: { option_id: number; reason: string }
+) => client.post(`/purchase-requests/${id}/select-option`, body)
+
+export const getRecommendationAcceptanceStats = async (): Promise<RecommendationAcceptanceStats> => {
+  const res = await client.get<RecommendationAcceptanceStats>(
+    '/purchase-requests/stats/recommendation-acceptance'
+  )
+  return res.data
 }
 
 export const submitRequest = (id: number) => client.post(`/requests/${id}/submit`)
@@ -274,3 +326,12 @@ export const rejectRequest = (id: number, reason: string) =>
 
 export const reviseRequest = (id: number, reason: string) =>
   client.post(`/requests/${id}/revise`, { reason })
+
+export const lookupRequestIdsByCodes = async (codes: string[]): Promise<Record<string, number>> => {
+  const unique = Array.from(new Set(codes.map((c) => c.trim().toUpperCase()).filter(Boolean)))
+  if (unique.length === 0) return {}
+  const res = await client.get<{ items?: Record<string, number> }>('/requests/lookup-codes', {
+    params: { codes: unique.join(',') },
+  })
+  return res.data?.items || {}
+}

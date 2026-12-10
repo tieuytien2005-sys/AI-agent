@@ -1,0 +1,31 @@
+START: 2026-12-08 19:51:10 +0700
+============================= test session starts =============================
+platform win32 -- Python 3.12.0, pytest-9.2.0, pluggy-1.7.0
+rootdir: D:\filter
+configfile: pytest.ini
+plugins: anyio-4.16.0, timeout-2.4.0
+collected 377 items / 349 deselected / 28 selected
+
+backend\tests\test_agent_explain_14c.py .                                [  3%]
+backend\tests\test_agent_regression_13.py ..                             [ 10%]
+backend\tests\test_agent_regression_13b.py ..                            [ 17%]
+backend\tests\test_business_date.py .                                    [ 21%]
+backend\tests\test_contract_terms_rag2.py .                              [ 25%]
+backend\tests\test_contracts_agent.py ....                               [ 39%]
+backend\tests\test_excess_alert.py .                                     [ 42%]
+backend\tests\test_excess_alert_14b.py .                                 [ 46%]
+backend\tests\test_fix_15b.py .                                          [ 50%]
+backend\tests\test_fix_2b.py .                                           [ 53%]
+backend\tests\test_integration.py .                                      [ 57%]
+backend\tests\test_location_guard.py .                                   [ 60%]
+backend\tests\test_new_product_spm1.py .                                 [ 64%]
+backend\tests\test_orchestrator.py .....                                 [ 82%]
+backend\tests\test_purchase_request_integrity.py ..                      [ 89%]
+backend\tests\test_rag3b.py .                                            [ 92%]
+backend\tests\test_rag4_audit.py .                                       [ 96%]
+backend\tests\test_viewer_permissions.py .                               [100%]
+
+=============== 28 passed, 349 deselected in 609.72s (0:10:09) ================
+
+
+END: 2026-12-08 20:01:21 +0700 | EXIT: 0

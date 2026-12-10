@@ -19,8 +19,13 @@ env/
 *.sqlite3
 pgdata/
 backup/
+backend/storage/
+backend/eval/out/
 ml/eval_data/
+data_months/
 docs/screenshots/
+docs/evidence/_old_backup_logs/
+docs/evidence/CHOT_SO_LIEU/
 
 # IDE & Editor files
 .vscode/

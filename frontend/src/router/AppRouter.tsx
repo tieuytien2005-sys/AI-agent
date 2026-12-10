@@ -12,6 +12,11 @@ import RequestDetail from '../pages/RequestDetail'
 import AgentChat from '../pages/AgentChat'
 import AdminUsers from '../pages/AdminUsers'
 import ImportData from '../pages/ImportData'
+import Contracts from '../pages/Contracts'
+import ContractDetail from '../pages/ContractDetail'
+import Suppliers from '../pages/Suppliers'
+import SupplierDetail from '../pages/SupplierDetail'
+import Settings from '../pages/Settings'
 
 export const PrivateRoute: React.FC = () => {
   const { token, user, setUser, logout } = useAuthStore()
@@ -72,6 +77,22 @@ export const AdminRoute: React.FC = () => {
   return <Outlet />
 }
 
+export const SettingsRoute: React.FC = () => {
+  const { user } = useAuthStore()
+
+  useEffect(() => {
+    if (user && user.role !== 'ADMIN' && user.role !== 'MANAGER') {
+      toast.error('Không có quyền truy cập')
+    }
+  }, [user])
+
+  if (user && user.role !== 'ADMIN' && user.role !== 'MANAGER') {
+    return <Navigate to="/dashboard" replace />
+  }
+
+  return <Outlet />
+}
+
 export const AppRouter: React.FC = () => {
   return (
     <Routes>
@@ -82,7 +103,14 @@ export const AppRouter: React.FC = () => {
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="requests" element={<Requests />} />
         <Route path="requests/:id" element={<RequestDetail />} />
+        <Route path="contracts" element={<Contracts />} />
+        <Route path="contracts/:id" element={<ContractDetail />} />
+        <Route path="suppliers" element={<Suppliers />} />
+        <Route path="suppliers/:id" element={<SupplierDetail />} />
         <Route path="agent" element={<AgentChat />} />
+        <Route element={<SettingsRoute />}>
+          <Route path="settings" element={<Settings />} />
+        </Route>
         <Route element={<AdminRoute />}>
           <Route path="import" element={<ImportData />} />
           <Route path="admin/users" element={<AdminUsers />} />

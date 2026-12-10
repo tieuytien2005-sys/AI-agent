@@ -1,0 +1,10 @@
+{
+  "git_commit": "7085add5c2189ef54d76f348fa7be9778f9a1cf6",
+  "git_dirty": true,
+  "sha256": {
+    "backend/agent/orchestrator.py": "529a8c8aa9ed665019a88578bc01a156cecf947a5478fc8d65a6fcd69cb3e0ff",
+    "backend/agent/answer_slots.py": "b8078d8ce59eaad64fb6e0a00b4934a0c2e1d233f18f4019d8e54f4ba3f314aa",
+    "backend/core/contract_compliance.py": "5064098a6d0f5d8cf227ebc39088a95ec4eb99bac228cb31f724585250ed6e27",
+    "backend/core/lead_time.py": "3f4fc4fcad897fe1b2c0d3624196ef01e39177f70d93f14403f7c9b2684239ba"
+  }
+}

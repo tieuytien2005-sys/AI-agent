@@ -1,0 +1,29 @@
+{
+  "llm_model": "qwen2.5-7b-8k",
+  "template_db": "procurement_test_template",
+  "prompt": "nhu cầu mua hàng tháng sau của FOODS_3_625 ở CA_1 và kiểm tra có cần lập phiếu không",
+  "run_id": 103,
+  "status": "SUCCEEDED",
+  "duration_ms": 9125,
+  "tokens_in": 5933,
+  "tokens_out": 280,
+  "max_prompt_tokens": 3612,
+  "tools_called": [
+    "get_forecasts_summary",
+    "get_stock_risk"
+  ],
+  "purchase_request_code": null,
+  "final_answer_source": "SERVER_TEMPLATE",
+  "final_answer_rewrites": 1,
+  "final_answer_validation_errors": [
+    "UNIT_AFTER_SLOT: Giá trị trong ô đã có đơn vị (ô {ton.du_hang_ngay} đã có sẵn đơn vị (ngày), bỏ đơn vị đứng ngay sau ô này); không viết thêm đơn vị sau ô và không dùng VND hay kg."
+  ],
+  "final_answer_first_draft": "Dự báo nhu cầu cho FOODS_3_625 tại CA_1 là {du_bao_28.tb}, với khoảng thấp–cao {du_bao_28.khoang}. Tồn kho hiện tại cộng với hàng đang về là {ton.tong}, đủ {ton.du_hang_ngay} ngày. Do đó, không cần lập phiếu {de_xuat.ly_do}, {so_luong_de_xuat}.",
+  "final_answer_raw": "Dự báo nhu cầu cho FOODS_3_625 tại CA_1 là {du_bao_28.tb}, với khoảng thấp–cao {du_bao_28.khoang}. Tồn kho hiện tại cộng với hàng đang về là {ton.tong}, đủ {ton.du_hang_ngay} ngày. Do đó, không cần lập phiếu {de_xuat.ly_do}, {so_luong_de_xuat}.",
+  "final_answer": "Dự báo 28 ngày tới (23/05–19/06/2016) cho FOODS_3_625 tại CA_1: dự báo trung bình khoảng 51,9 đv, khoảng thấp–cao (khoảng 80%) 41,6–69,4 đv. Tồn hiện tại 4 đv, rủi ro Trung bình. Số lượng đề xuất 0 đv. Không cần đặt thêm: tổng tồn 104 ≥ mức đặt lên tới 60,4. Rủi ro do tồn tại kho chỉ đủ 2,2 ngày, cần kiểm tra ngày về của 100 đv đang về.",
+  "post_safety_errors": [],
+  "has_dot_comma": false,
+  "has_mid_sentence_capital_khong": false,
+  "has_100_on_order": true,
+  "passed_v4": true
+}

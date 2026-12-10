@@ -1,0 +1,71 @@
+[
+  {
+    "code": "V19",
+    "prompt": "Hợp đồng NCC cân bằng (HOUSEHOLD) có yêu cầu bảo lãnh thực hiện hợp đồng không?",
+    "run_id": 691,
+    "tools_called": [
+      "search_contract_clauses"
+    ],
+    "final_answer_source": "SERVER_NOT_FOUND",
+    "final_answer_rewrites": 0,
+    "final_answer_validation_errors": [],
+    "citations": [],
+    "duration_ms": 7897,
+    "final_answer": "Không tìm thấy điều khoản về «bảo lãnh» trong hợp đồng còn hiệu lực của NCC cân bằng (HOUSEHOLD) tại ngày 22/05/2016."
+  },
+  {
+    "code": "V20",
+    "prompt": "NCC giá rẻ (HOBBIES) có cam kết gì về bảo vệ môi trường không?",
+    "run_id": 692,
+    "tools_called": [
+      "search_contract_clauses"
+    ],
+    "final_answer_source": "SERVER_NOT_FOUND",
+    "final_answer_rewrites": 0,
+    "final_answer_validation_errors": [],
+    "citations": [],
+    "duration_ms": 4082,
+    "final_answer": "Không tìm thấy điều khoản về «về bảo vệ môi trường» trong hợp đồng còn hiệu lực của NCC giá rẻ (HOBBIES) tại ngày 22/05/2016."
+  },
+  {
+    "code": "H17",
+    "prompt": "Hợp đồng NCC giao nhanh (FOODS) bảo hành sản phẩm bao lâu?",
+    "run_id": 693,
+    "tools_called": [
+      "search_contract_clauses"
+    ],
+    "final_answer_source": "SERVER_NOT_FOUND",
+    "final_answer_rewrites": 0,
+    "final_answer_validation_errors": [],
+    "citations": [],
+    "duration_ms": 4094,
+    "final_answer": "Không tìm thấy điều khoản về «bảo hành» trong hợp đồng còn hiệu lực của NCC giao nhanh (FOODS) tại ngày 22/05/2016."
+  },
+  {
+    "code": "V11",
+    "prompt": "NCC giao nhanh (HOBBIES) có phụ lục nào sắp áp dụng không?",
+    "run_id": 694,
+    "tools_called": [
+      "search_contract_clauses"
+    ],
+    "final_answer_source": "SERVER_TEMPLATE",
+    "final_answer_rewrites": 1,
+    "final_answer_validation_errors": [
+      "K8: Phụ lục CÓ nội dung sửa đổi trong hệ thống; hãy dùng ô {phu_luc.thay_doi} để nêu đầy đủ các khoản sửa đổi."
+    ],
+    "citations": [
+      {
+        "label": "dk_1",
+        "chunk_id": 381,
+        "contract_id": 7,
+        "contract_no": "HĐ-2016/HOBB-FAST",
+        "doc_type": "CONTRACT",
+        "effective_from": "2016-01-01",
+        "clause_ref": "Điều 1 · Khoản 1.2",
+        "page_start": 1
+      }
+    ],
+    "duration_ms": 8652,
+    "final_answer": "Theo Điều 1, khoản 1.2, trang 1, HĐ-2016/HOBB-FAST: PL-SĐ01/HĐ-2016/HOBB-FAST: sửa Khoản 6.1 (Bên A thanh toán bằng chuyển khoản trong vòng 45 ngày kể từ ngày nhận đủ hàng và hóa đơn hợp lệ); chưa có hiệu lực tại 22/05/2016 (hiệu lực từ 01/07/2016)."
+  }
+]

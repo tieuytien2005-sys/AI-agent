@@ -2,6 +2,7 @@ import datetime as dt
 from typing import List, Optional, Union, Dict, Any
 from backend.core.business_date import compute_total_interval, get_active_forecast_run, resolve_business_date
 from backend.core.database import execute_sql
+from backend.core.series_state import format_forecast_method_note, get_series_state_map
 from backend.core.validators import resolve_sku_and_location
 from backend.core.vn_format import format_vn_number
 
@@ -72,61 +73,68 @@ def get_forecasts_summary(
                 {"run_id": target_run_id, "p": p_id, "l": l_id, "start_date": start_date, "limit": horizon_days},
             )
 
-        if rows:
-            daily_series = [
-                {
-                    "forecast_date": str(r["forecast_date"]),
-                    "p10": float(r["p10"]) if r["p10"] is not None else float(r["p50"]),
-                    "p50": float(r["p50"]),
-                    "p90": float(r["p90"]) if r["p90"] is not None else float(r["p50"]),
-                    "mean": float(r["mean"]) if r["mean"] is not None else None,
-                }
-                for r in rows
-            ]
-            total_p10 = sum(d["p10"] for d in daily_series)
-            total_p50 = sum(d["p50"] for d in daily_series)
-            total_p90 = sum(d["p90"] for d in daily_series)
-            avg_p50 = total_p50 / len(daily_series)
-            avg_p10 = total_p10 / len(daily_series)
-            avg_p90 = total_p90 / len(daily_series)
-            has_mean = all(d["mean"] is not None for d in daily_series)
-            if has_mean:
-                basis = "MEAN"
-                total_mean_raw = sum(d["mean"] for d in daily_series)
-                total_mean = round(total_mean_raw, 2)
-                avg_mean = round(total_mean_raw / len(daily_series), 2)
+        ss_entry = get_series_state_map(product_id=p_id, location_id=l_id).get((p_id, l_id))
+        forecast_method = str(ss_entry["forecast_method"]) if ss_entry and ss_entry.get("forecast_method") else "LGBM"
+        data_status = ss_entry.get("data_status") if ss_entry else None
+        history_days = int(ss_entry["history_days"]) if ss_entry and ss_entry.get("history_days") is not None else None
+        lag_days = int(ss_entry["lag_days"]) if ss_entry and ss_entry.get("lag_days") is not None else None
+        forecast_method_note = format_forecast_method_note(forecast_method, history_days or 0, lag_days)
+        is_fallback = forecast_method.upper() == "FALLBACK_MEAN7"
+
+        if not rows:
+            return {
+                "error": "NO_FORECAST",
+                "product_id": p_id,
+                "location_id": l_id,
+                "sku_code": sku_code,
+                "store_code": cur_store,
+                "message": (
+                    f"Chưa có dữ liệu dự báo cho {sku_code} tại {cur_store}. "
+                    "Vui lòng nạp dữ liệu bán hàng và chạy dự báo bổ sung trước khi kiểm tra rủi ro hoặc lập phiếu."
+                ),
+            }
+
+        daily_series = [
+            {
+                "forecast_date": str(r["forecast_date"]),
+                "p10": float(r["p10"]) if r["p10"] is not None else float(r["p50"]),
+                "p50": float(r["p50"]),
+                "p90": float(r["p90"]) if r["p90"] is not None else float(r["p50"]),
+                "mean": float(r["mean"]) if r["mean"] is not None else None,
+            }
+            for r in rows
+        ]
+        total_p10 = sum(d["p10"] for d in daily_series)
+        total_p50 = sum(d["p50"] for d in daily_series)
+        total_p90 = sum(d["p90"] for d in daily_series)
+        avg_p50 = total_p50 / len(daily_series)
+        avg_p10 = total_p10 / len(daily_series)
+        avg_p90 = total_p90 / len(daily_series)
+        has_mean = all(d["mean"] is not None for d in daily_series)
+        if has_mean:
+            basis = "MEAN"
+            total_mean_raw = sum(d["mean"] for d in daily_series)
+            total_mean = round(total_mean_raw, 2)
+            avg_mean = round(total_mean_raw / len(daily_series), 2)
+            if is_fallback:
+                # S4: FALLBACK_MEAN7 không dùng hiệu chỉnh khoảng 80% của LightGBM
+                total_low = round(total_p10, 1)
+                total_high = round(total_p90, 1)
+            else:
                 total_low, total_high = compute_total_interval(
                     total_mean_raw, len(daily_series), rows[0].get("interval_calibration")
                 )
-            else:
-                basis = "P50_LEGACY"
-                total_mean = None
-                avg_mean = None
-                total_low = None
-                total_high = None
-            run_id = rows[0]["run_id"]
-            model_name = rows[0]["model_name"]
-            model_version = rows[0]["model_version"]
-            period_start = daily_series[0]["forecast_date"]
-            period_end = daily_series[-1]["forecast_date"]
         else:
-            daily_series = []
-            total_p10 = 0.0
-            total_p50 = 0.0
-            total_p90 = 0.0
-            avg_p50 = 0.0
-            avg_p10 = 0.0
-            avg_p90 = 0.0
             basis = "P50_LEGACY"
             total_mean = None
             avg_mean = None
             total_low = None
             total_high = None
-            run_id = None
-            model_name = "N/A"
-            model_version = "N/A"
-            period_start = str(start_date)
-            period_end = str(start_date + dt.timedelta(days=horizon_days - 1))
+        run_id = rows[0]["run_id"]
+        model_name = rows[0]["model_name"]
+        model_version = rows[0]["model_version"]
+        period_start = daily_series[0]["forecast_date"]
+        period_end = daily_series[-1]["forecast_date"]
 
         tot_p10_r = round(total_p10, 1)
         tot_p50_r = round(total_p50, 1)
@@ -145,6 +153,12 @@ def get_forecasts_summary(
             "run_id": run_id,
             "model_name": model_name,
             "model_version": model_version,
+            "forecast_method": forecast_method,
+            "data_status": data_status,
+            "history_days": history_days,
+            "lag_days": lag_days,
+            "forecast_method_note": forecast_method_note,
+            "interval_calibrated": not is_fallback,
             "basis": basis,
             "horizon_days": len(daily_series),
             "period_start": period_start,
@@ -172,6 +186,8 @@ def get_forecasts_summary(
             "avg_daily_p90_display": format_vn_number(avg_p90_r, 1),
             "daily_forecasts": daily_series,
         }
+        if is_fallback:
+            prod_entry["fallback_window_days"] = 7
         if resolved.get("location_resolved") == "auto_single":
             prod_entry["location_resolved"] = "auto_single"
         results.append(prod_entry)

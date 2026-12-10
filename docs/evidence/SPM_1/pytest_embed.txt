@@ -1,0 +1,43 @@
+# CODE_VERSION_FROZEN
+{
+  "git_commit": "7085add5c2189ef54d76f348fa7be9778f9a1cf6",
+  "git_dirty": true,
+  "sha256": {
+    "backend/agent/orchestrator.py": "8972ca0f5f6bc1af93590f5d872ef6f97e058e4372f1931adac0c0f60dc830d3",
+    "backend/agent/answer_slots.py": "7ae789e626d2e9de9ca15fde23391478c939b01014de0a22090ce85ea4bf26fb",
+    "backend/core/contract_compliance.py": "5064098a6d0f5d8cf227ebc39088a95ec4eb99bac228cb31f724585250ed6e27",
+    "backend/core/lead_time.py": "351cbe7e5e9db71bbc637574fef47747bb9c0ea339565921f5d5c90bfa6f0891",
+    "backend/core/series_state.py": "7354f7d3dd59cbb77feba6d8526e156ec86eb6bc4e83a9ff51bbe65b8c90cbf1",
+    "backend/core/importers.py": "ddaba7c3405ce4a272447abab0a3e9aa4f60ba60a2443d8070b25236b80bc41d",
+    "backend/core/forecaster.py": "8ba34f0cbd11fec2c43c90b240a1e7b0b3bda96c1b93b4aef15ac89c91f5ecf4",
+    "backend/core/validators.py": "5095b2dc32d91f6063289319307e957f20abba38db3ee7ef6055f701a0a5e591",
+    "backend/routers/imports.py": "0bd89eb182881eae877b798c30184085f4e84c96b8bafcc859cbaeffd1845d2b",
+    "backend/routers/forecasts.py": "c39fb4fa8b1cdd6282d5980a157e44d56329f0bf2a87217d5013489cf86b0b18",
+    "backend/routers/alerts.py": "0371fb461e0d0dede7328e341c4bdf49211b173bd02a5fe08b150acdb89f6d6e",
+    "backend/agent/tools/stock_risk.py": "4bb573dbba3a958e336b6388efeee7e62d5e4d54be6ca01a4a4ed75d2b6daf67",
+    "backend/agent/tools/forecast_summary.py": "a14108a8687f9dfd656625acc792958492a96a7b595e9e06711a25b6eb3ee6d1",
+    "backend/agent/tools/purchase_request.py": "02bd70d9053a78af41954891e91a181f84c79bbfd62afcb697df9e61aed67860",
+    "ml/supplement_forecasts.py": "a5424bcbf67810a956749aedbe8b94293fb526900bdf1a732ddc02bb253bc7ca",
+    "ml/save_forecasts.py": "9af026d883bdacb5c6d194002d0121cdd42bd7beb1a9718524ad18de9fdf9857",
+    "ml/data_loader.py": "f5352c3cfd484374f89b3a60dd8e83f3a5c9e1dcb1ae7c7302eb4b22ddfcdb9e"
+  }
+}
+# --- PYTEST OUTPUT ---
+============================= test session starts =============================
+platform win32 -- Python 3.12.0, pytest-9.2.0, pluggy-1.7.0 -- D:\filter\venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: d:\filter
+configfile: pytest.ini
+plugins: anyio-4.16.0, timeout-2.4.0
+collecting ... collected 345 items / 337 deselected / 8 selected
+
+backend/tests/test_contracts_rag.py::test_supersede_amendment PASSED     [ 12%]
+backend/tests/test_contracts_rag.py::test_pending_amendment PASSED       [ 25%]
+backend/tests/test_contracts_rag.py::test_no_active_contract PASSED      [ 37%]
+backend/tests/test_contracts_rag.py::test_as_of_2015 PASSED              [ 50%]
+backend/tests/test_contracts_rag.py::test_unaccent_query PASSED          [ 62%]
+backend/tests/test_contracts_rag.py::test_recall_at5_ge_090 PASSED       [ 75%]
+backend/tests/test_contracts_rag.py::test_new_contract_searchable_immediately PASSED [ 87%]
+backend/tests/test_fix_15.py::test_tsquery_or PASSED                     [100%]
+
+===================== 8 passed, 337 deselected in 43.00s ======================

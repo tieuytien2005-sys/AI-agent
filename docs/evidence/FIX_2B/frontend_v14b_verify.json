@@ -1,0 +1,80 @@
+{
+  "role": "MANAGER",
+  "checks": {
+    "contracts_list_1440": {
+      "scrollWidth": 1425,
+      "clientWidth": 1425,
+      "overflowX": false,
+      "tableWidth": 1095,
+      "cardWidth": 1095,
+      "tableRectWidth": 1095,
+      "cardRectWidth": 1097,
+      "tableFitsCard": true,
+      "actionsSingleLine": true,
+      "no_prefix_in_desktop_cell": true
+    },
+    "contracts_list_1024": {
+      "scrollWidth": 1009,
+      "clientWidth": 1009,
+      "overflowX": false,
+      "tableWidth": 679,
+      "cardWidth": 679,
+      "tableRectWidth": 679,
+      "cardRectWidth": 681,
+      "tableFitsCard": true,
+      "actionsSingleLine": true
+    },
+    "food_fast_1440": {
+      "scrollWidth": 1425,
+      "clientWidth": 1425,
+      "overflowX": false,
+      "tableWidth": 1095,
+      "cardWidth": 1095,
+      "tableRectWidth": 1095,
+      "cardRectWidth": 1097,
+      "tableFitsCard": true,
+      "actionsSingleLine": true
+    },
+    "food_fast_1024": {
+      "scrollWidth": 1009,
+      "clientWidth": 1009,
+      "overflowX": false,
+      "tableWidth": 679,
+      "cardWidth": 679,
+      "tableRectWidth": 679,
+      "cardRectWidth": 681,
+      "tableFitsCard": true,
+      "actionsSingleLine": true
+    },
+    "amendment_food_bal_1440": {
+      "scrollWidth": 1425,
+      "clientWidth": 1425,
+      "overflowX": false,
+      "tableWidth": 1095,
+      "cardWidth": 1095,
+      "tableRectWidth": 1095,
+      "cardRectWidth": 1097,
+      "tableFitsCard": true,
+      "actionsSingleLine": true
+    },
+    "amendment_food_bal_1024": {
+      "scrollWidth": 1009,
+      "clientWidth": 1009,
+      "overflowX": false,
+      "tableWidth": 679,
+      "cardWidth": 679,
+      "tableRectWidth": 679,
+      "cardRectWidth": 681,
+      "tableFitsCard": true,
+      "actionsSingleLine": true
+    }
+  },
+  "screenshots": [
+    "docs/screenshots/v14b/contracts-list-1440.png",
+    "docs/screenshots/v14b/contracts-list-1024.png",
+    "docs/screenshots/v14b/food-fast-1440.png",
+    "docs/screenshots/v14b/food-fast-1024.png",
+    "docs/screenshots/v14b/amendment-food-bal-1440.png",
+    "docs/screenshots/v14b/amendment-food-bal-1024.png"
+  ]
+}

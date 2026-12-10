@@ -1,0 +1,1292 @@
+{
+  "r5": {
+    "contract_terms": [
+      {
+        "status": "PENDING",
+        "cnt": 216
+      }
+    ],
+    "purchase_requests_count": 2029
+  },
+  "r2_confirm_stats": {
+    "confirmed": 216,
+    "skipped": 0,
+    "total_pending_checked": 216
+  },
+  "r2": [
+    {
+      "sku": "FOODS_3_795",
+      "store": "CA_1",
+      "recommended_option": "BALANCED",
+      "recommendation_basis": "URGENCY",
+      "recommended_supplier": "SUP_FOOD_BAL",
+      "recommended_supplier_name": "NCC cân bằng (FOODS)",
+      "options": [
+        {
+          "supplier_code": "SUP_FOOD_BAL",
+          "supplier_name": "NCC cân bằng (FOODS)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "LEAD_TIME_MISMATCH",
+            "DISCOUNT_TIER_APPLIED"
+          ],
+          "qty": 119,
+          "recommended_qty": 119,
+          "moq_used": 50,
+          "lead_time_used": 7,
+          "eta": "2016-05-29",
+          "unit_price": 1.58,
+          "base_unit_price": 1.63,
+          "discount_pct": 3,
+          "total_before_discount": 193.97,
+          "total_after_discount": 188.15,
+          "score": 95.77
+        },
+        {
+          "supplier_code": "SUP_FOOD_CHEAP",
+          "supplier_name": "NCC giao chậm (FOODS)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "ON_TIME_BELOW_COMMITMENT",
+            "DISCOUNT_TIER_APPLIED"
+          ],
+          "qty": 149,
+          "recommended_qty": 149,
+          "moq_used": 100,
+          "lead_time_used": 14,
+          "eta": "2016-06-05",
+          "unit_price": 2.15,
+          "base_unit_price": 2.22,
+          "discount_pct": 3,
+          "total_before_discount": 330.78,
+          "total_after_discount": 320.86,
+          "score": 21.24
+        },
+        {
+          "supplier_code": "SUP_FOOD_FAST",
+          "supplier_name": "NCC giao nhanh (FOODS)",
+          "compliance_status": "BLOCKED",
+          "check_codes": [
+            "PRICE_ABOVE_CEILING",
+            "ON_TIME_BELOW_COMMITMENT",
+            "DISCOUNT_TIER_APPLIED"
+          ],
+          "qty": 103,
+          "recommended_qty": 103,
+          "moq_used": 10,
+          "lead_time_used": 3,
+          "eta": "2016-05-25",
+          "unit_price": 1.89,
+          "base_unit_price": 1.95,
+          "discount_pct": 3,
+          "total_before_discount": 200.85,
+          "total_after_discount": 194.82,
+          "score": null
+        }
+      ]
+    },
+    {
+      "sku": "FOODS_3_625",
+      "store": "CA_1",
+      "recommended_option": "FASTEST",
+      "recommendation_basis": "URGENCY",
+      "recommended_supplier": "SUP_FOOD_BAL",
+      "recommended_supplier_name": "NCC cân bằng (FOODS)",
+      "options": [
+        {
+          "supplier_code": "SUP_FOOD_CHEAP",
+          "supplier_name": "NCC giao chậm (FOODS)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "ON_TIME_BELOW_COMMITMENT",
+            "DISCOUNT_TIER_APPLIED"
+          ],
+          "qty": 100,
+          "recommended_qty": 0,
+          "moq_used": 100,
+          "lead_time_used": 14,
+          "eta": "2016-06-05",
+          "unit_price": 1.27,
+          "base_unit_price": 1.31,
+          "discount_pct": 3,
+          "total_before_discount": 131.0,
+          "total_after_discount": 127.07,
+          "score": 61.24
+        },
+        {
+          "supplier_code": "SUP_FOOD_BAL",
+          "supplier_name": "NCC cân bằng (FOODS)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "LEAD_TIME_MISMATCH",
+            "DISCOUNT_TIER_APPLIED"
+          ],
+          "qty": 100,
+          "recommended_qty": 0,
+          "moq_used": 50,
+          "lead_time_used": 7,
+          "eta": "2016-05-29",
+          "unit_price": 2.69,
+          "base_unit_price": 2.77,
+          "discount_pct": 3,
+          "total_before_discount": 277.0,
+          "total_after_discount": 268.69,
+          "score": 55.77
+        },
+        {
+          "supplier_code": "SUP_FOOD_FAST",
+          "supplier_name": "NCC giao nhanh (FOODS)",
+          "compliance_status": "BLOCKED",
+          "check_codes": [
+            "PRICE_ABOVE_CEILING",
+            "ON_TIME_BELOW_COMMITMENT",
+            "DISCOUNT_TIER_APPLIED"
+          ],
+          "qty": 100,
+          "recommended_qty": 0,
+          "moq_used": 10,
+          "lead_time_used": 3,
+          "eta": "2016-05-25",
+          "unit_price": 2.41,
+          "base_unit_price": 2.48,
+          "discount_pct": 3,
+          "total_before_discount": 248.0,
+          "total_after_discount": 240.56,
+          "score": null
+        }
+      ]
+    },
+    {
+      "sku": "FOODS_2_285",
+      "store": "TX_1",
+      "recommended_option": "FASTEST",
+      "recommendation_basis": "URGENCY",
+      "recommended_supplier": "SUP_FOOD_FAST",
+      "recommended_supplier_name": "NCC giao nhanh (FOODS)",
+      "options": [
+        {
+          "supplier_code": "SUP_FOOD_CHEAP",
+          "supplier_name": "NCC giao chậm (FOODS)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "ON_TIME_BELOW_COMMITMENT",
+            "DISCOUNT_TIER_APPLIED"
+          ],
+          "qty": 100,
+          "recommended_qty": 100,
+          "moq_used": 100,
+          "lead_time_used": 14,
+          "eta": "2016-06-05",
+          "unit_price": 1.44,
+          "base_unit_price": 1.48,
+          "discount_pct": 3,
+          "total_before_discount": 148.0,
+          "total_after_discount": 143.56,
+          "score": 61.24
+        },
+        {
+          "supplier_code": "SUP_FOOD_FAST",
+          "supplier_name": "NCC giao nhanh (FOODS)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "ON_TIME_BELOW_COMMITMENT"
+          ],
+          "qty": 42,
+          "recommended_qty": 42,
+          "moq_used": 10,
+          "lead_time_used": 3,
+          "eta": "2016-05-25",
+          "unit_price": 3.01,
+          "base_unit_price": 3.01,
+          "discount_pct": 0,
+          "total_before_discount": 126.42,
+          "total_after_discount": 126.42,
+          "score": 58.26
+        },
+        {
+          "supplier_code": "SUP_FOOD_BAL",
+          "supplier_name": "NCC cân bằng (FOODS)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "LEAD_TIME_MISMATCH"
+          ],
+          "qty": 57,
+          "recommended_qty": 57,
+          "moq_used": 50,
+          "lead_time_used": 7,
+          "eta": "2016-05-29",
+          "unit_price": 2.74,
+          "base_unit_price": 2.74,
+          "discount_pct": 0,
+          "total_before_discount": 156.18,
+          "total_after_discount": 156.18,
+          "score": 51.74
+        }
+      ]
+    },
+    {
+      "sku": "FOODS_3_706",
+      "store": "TX_1",
+      "recommended_option": "BALANCED",
+      "recommendation_basis": "SCORE",
+      "recommended_supplier": "SUP_FOOD_FAST",
+      "recommended_supplier_name": "NCC giao nhanh (FOODS)",
+      "options": [
+        {
+          "supplier_code": "SUP_FOOD_FAST",
+          "supplier_name": "NCC giao nhanh (FOODS)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "ON_TIME_BELOW_COMMITMENT"
+          ],
+          "qty": 16,
+          "recommended_qty": 16,
+          "moq_used": 10,
+          "lead_time_used": 3,
+          "eta": "2016-05-25",
+          "unit_price": 1.27,
+          "base_unit_price": 1.27,
+          "discount_pct": 0,
+          "total_before_discount": 20.32,
+          "total_after_discount": 20.32,
+          "score": 91.7
+        },
+        {
+          "supplier_code": "SUP_FOOD_BAL",
+          "supplier_name": "NCC cân bằng (FOODS)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "LEAD_TIME_MISMATCH"
+          ],
+          "qty": 50,
+          "recommended_qty": 50,
+          "moq_used": 50,
+          "lead_time_used": 7,
+          "eta": "2016-05-29",
+          "unit_price": 1.17,
+          "base_unit_price": 1.17,
+          "discount_pct": 0,
+          "total_before_discount": 58.5,
+          "total_after_discount": 58.5,
+          "score": 84.86
+        },
+        {
+          "supplier_code": "SUP_FOOD_CHEAP",
+          "supplier_name": "NCC giao chậm (FOODS)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "ON_TIME_BELOW_COMMITMENT",
+            "DISCOUNT_TIER_APPLIED"
+          ],
+          "qty": 100,
+          "recommended_qty": 100,
+          "moq_used": 100,
+          "lead_time_used": 14,
+          "eta": "2016-06-05",
+          "unit_price": 1.78,
+          "base_unit_price": 1.83,
+          "discount_pct": 3,
+          "total_before_discount": 183.0,
+          "total_after_discount": 177.51,
+          "score": 21.24
+        }
+      ]
+    },
+    {
+      "sku": "HOBBIES_1_134",
+      "store": "TX_1",
+      "recommended_option": "BALANCED",
+      "recommendation_basis": "SCORE",
+      "recommended_supplier": "SUP_HOBB_CHEAP",
+      "recommended_supplier_name": "NCC giá rẻ (HOBBIES)",
+      "options": [
+        {
+          "supplier_code": "SUP_HOBB_CHEAP",
+          "supplier_name": "NCC giá rẻ (HOBBIES)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "ON_TIME_BELOW_COMMITMENT",
+            "MOQ_MISMATCH",
+            "DISCOUNT_TIER_APPLIED"
+          ],
+          "qty": 150,
+          "recommended_qty": 150,
+          "moq_used": 150,
+          "lead_time_used": 14,
+          "eta": "2016-06-05",
+          "unit_price": 1.2,
+          "base_unit_price": 1.24,
+          "discount_pct": 3,
+          "total_before_discount": 186.0,
+          "total_after_discount": 180.42,
+          "score": 60.01
+        },
+        {
+          "supplier_code": "SUP_HOBB_FAST",
+          "supplier_name": "NCC giao nhanh (HOBBIES)",
+          "compliance_status": "OK",
+          "check_codes": [],
+          "qty": 19,
+          "recommended_qty": 19,
+          "moq_used": 10,
+          "lead_time_used": 3,
+          "eta": "2016-05-25",
+          "unit_price": 3.02,
+          "base_unit_price": 3.02,
+          "discount_pct": 0,
+          "total_before_discount": 57.38,
+          "total_after_discount": 57.38,
+          "score": 58.92
+        },
+        {
+          "supplier_code": "SUP_HOBB_BAL",
+          "supplier_name": "NCC cân bằng (HOBBIES)",
+          "compliance_status": "OK",
+          "check_codes": [],
+          "qty": 50,
+          "recommended_qty": 50,
+          "moq_used": 50,
+          "lead_time_used": 7,
+          "eta": "2016-05-29",
+          "unit_price": 2.81,
+          "base_unit_price": 2.81,
+          "discount_pct": 0,
+          "total_before_discount": 140.5,
+          "total_after_discount": 140.5,
+          "score": 50.26
+        }
+      ]
+    },
+    {
+      "sku": "HOBBIES_1_329",
+      "store": "CA_1",
+      "recommended_option": "BALANCED",
+      "recommendation_basis": "SCORE",
+      "recommended_supplier": "SUP_HOBB_FAST",
+      "recommended_supplier_name": "NCC giao nhanh (HOBBIES)",
+      "options": [
+        {
+          "supplier_code": "SUP_HOBB_FAST",
+          "supplier_name": "NCC giao nhanh (HOBBIES)",
+          "compliance_status": "OK",
+          "check_codes": [
+            "DISCOUNT_TIER_APPLIED"
+          ],
+          "qty": 100,
+          "recommended_qty": 0,
+          "moq_used": 10,
+          "lead_time_used": 3,
+          "eta": "2016-05-25",
+          "unit_price": 1.37,
+          "base_unit_price": 1.41,
+          "discount_pct": 3,
+          "total_before_discount": 141.0,
+          "total_after_discount": 136.77,
+          "score": 98.92
+        },
+        {
+          "supplier_code": "SUP_HOBB_BAL",
+          "supplier_name": "NCC cân bằng (HOBBIES)",
+          "compliance_status": "OK",
+          "check_codes": [
+            "DISCOUNT_TIER_APPLIED"
+          ],
+          "qty": 100,
+          "recommended_qty": 0,
+          "moq_used": 50,
+          "lead_time_used": 7,
+          "eta": "2016-05-29",
+          "unit_price": 3.15,
+          "base_unit_price": 3.25,
+          "discount_pct": 3,
+          "total_before_discount": 325.0,
+          "total_after_discount": 315.25,
+          "score": 45.64
+        },
+        {
+          "supplier_code": "SUP_HOBB_CHEAP",
+          "supplier_name": "NCC giá rẻ (HOBBIES)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "ON_TIME_BELOW_COMMITMENT",
+            "MOQ_MISMATCH",
+            "DISCOUNT_TIER_APPLIED"
+          ],
+          "qty": 150,
+          "recommended_qty": 0,
+          "moq_used": 150,
+          "lead_time_used": 14,
+          "eta": "2016-06-05",
+          "unit_price": 2.81,
+          "base_unit_price": 2.9,
+          "discount_pct": 3,
+          "total_before_discount": 435.0,
+          "total_after_discount": 421.95,
+          "score": 27.65
+        }
+      ]
+    },
+    {
+      "sku": "HOUSEHOLD_1_459",
+      "store": "CA_1",
+      "recommended_option": "BALANCED",
+      "recommendation_basis": "SCORE",
+      "recommended_supplier": "SUP_HOUS_FAST",
+      "recommended_supplier_name": "NCC giao nhanh (HOUSEHOLD)",
+      "options": [
+        {
+          "supplier_code": "SUP_HOUS_FAST",
+          "supplier_name": "NCC giao nhanh (HOUSEHOLD)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "ON_TIME_BELOW_COMMITMENT",
+            "DISCOUNT_TIER_APPLIED"
+          ],
+          "qty": 100,
+          "recommended_qty": 0,
+          "moq_used": 10,
+          "lead_time_used": 3,
+          "eta": "2016-05-25",
+          "unit_price": 0.68,
+          "base_unit_price": 0.7,
+          "discount_pct": 3,
+          "total_before_discount": 70.0,
+          "total_after_discount": 67.9,
+          "score": 97.21
+        },
+        {
+          "supplier_code": "SUP_HOUS_BAL",
+          "supplier_name": "NCC cân bằng (HOUSEHOLD)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "ON_TIME_BELOW_COMMITMENT",
+            "DISCOUNT_TIER_APPLIED"
+          ],
+          "qty": 100,
+          "recommended_qty": 0,
+          "moq_used": 50,
+          "lead_time_used": 7,
+          "eta": "2016-05-29",
+          "unit_price": 0.88,
+          "base_unit_price": 0.91,
+          "discount_pct": 3,
+          "total_before_discount": 91.0,
+          "total_after_discount": 88.27,
+          "score": 25.2
+        },
+        {
+          "supplier_code": "SUP_HOUS_CHEAP",
+          "supplier_name": "NCC giá rẻ (HOUSEHOLD)",
+          "compliance_status": "BLOCKED",
+          "check_codes": [
+            "NO_ACTIVE_CONTRACT"
+          ],
+          "qty": 100,
+          "recommended_qty": 100,
+          "moq_used": 100,
+          "lead_time_used": 14,
+          "eta": "2016-06-05",
+          "unit_price": 0.35,
+          "base_unit_price": 0.36,
+          "discount_pct": 2.78,
+          "total_before_discount": 36.0,
+          "total_after_discount": 35.0,
+          "score": null
+        }
+      ]
+    },
+    {
+      "sku": "HOUSEHOLD_1_473",
+      "store": "CA_1",
+      "recommended_option": "BALANCED",
+      "recommendation_basis": "SCORE",
+      "recommended_supplier": "SUP_HOUS_BAL",
+      "recommended_supplier_name": "NCC cân bằng (HOUSEHOLD)",
+      "options": [
+        {
+          "supplier_code": "SUP_HOUS_BAL",
+          "supplier_name": "NCC cân bằng (HOUSEHOLD)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "ON_TIME_BELOW_COMMITMENT",
+            "DISCOUNT_TIER_APPLIED"
+          ],
+          "qty": 121,
+          "recommended_qty": 121,
+          "moq_used": 50,
+          "lead_time_used": 7,
+          "eta": "2016-05-29",
+          "unit_price": 1.4,
+          "base_unit_price": 1.44,
+          "discount_pct": 3,
+          "total_before_discount": 174.24,
+          "total_after_discount": 169.01,
+          "score": 65.2
+        },
+        {
+          "supplier_code": "SUP_HOUS_FAST",
+          "supplier_name": "NCC giao nhanh (HOUSEHOLD)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "ON_TIME_BELOW_COMMITMENT"
+          ],
+          "qty": 96,
+          "recommended_qty": 96,
+          "moq_used": 10,
+          "lead_time_used": 3,
+          "eta": "2016-05-25",
+          "unit_price": 1.58,
+          "base_unit_price": 1.58,
+          "discount_pct": 0,
+          "total_before_discount": 151.68,
+          "total_after_discount": 151.68,
+          "score": 57.21
+        },
+        {
+          "supplier_code": "SUP_HOUS_CHEAP",
+          "supplier_name": "NCC giá rẻ (HOUSEHOLD)",
+          "compliance_status": "BLOCKED",
+          "check_codes": [
+            "NO_ACTIVE_CONTRACT"
+          ],
+          "qty": 167,
+          "recommended_qty": 167,
+          "moq_used": 100,
+          "lead_time_used": 14,
+          "eta": "2016-06-05",
+          "unit_price": 0.8,
+          "base_unit_price": 0.82,
+          "discount_pct": 2.44,
+          "total_before_discount": 136.94,
+          "total_after_discount": 133.6,
+          "score": null
+        }
+      ]
+    }
+  ],
+  "r3": [
+    {
+      "sku": "FOODS_3_795",
+      "store": "CA_1",
+      "recommended_option": "FASTEST",
+      "recommendation_basis": "URGENCY",
+      "recommended_supplier": "SUP_FOOD_FAST",
+      "recommended_supplier_name": "NCC giao nhanh (FOODS)",
+      "options": [
+        {
+          "supplier_code": "SUP_FOOD_BAL",
+          "supplier_name": "NCC cân bằng (FOODS)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED"
+          ],
+          "qty": 119,
+          "recommended_qty": 119,
+          "moq_used": 50,
+          "lead_time_used": 7,
+          "eta": "2016-05-29",
+          "unit_price": 1.58,
+          "base_unit_price": 1.63,
+          "discount_pct": 3.07,
+          "total_before_discount": 193.97,
+          "total_after_discount": 188.02,
+          "score": 84.86
+        },
+        {
+          "supplier_code": "SUP_FOOD_FAST",
+          "supplier_name": "NCC giao nhanh (FOODS)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED"
+          ],
+          "qty": 103,
+          "recommended_qty": 103,
+          "moq_used": 10,
+          "lead_time_used": 3,
+          "eta": "2016-05-25",
+          "unit_price": 1.89,
+          "base_unit_price": 1.95,
+          "discount_pct": 3.08,
+          "total_before_discount": 200.85,
+          "total_after_discount": 194.67,
+          "score": 76.51
+        },
+        {
+          "supplier_code": "SUP_FOOD_CHEAP",
+          "supplier_name": "NCC giao chậm (FOODS)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED"
+          ],
+          "qty": 149,
+          "recommended_qty": 149,
+          "moq_used": 100,
+          "lead_time_used": 14,
+          "eta": "2016-06-05",
+          "unit_price": 2.15,
+          "base_unit_price": 2.22,
+          "discount_pct": 3.15,
+          "total_before_discount": 330.78,
+          "total_after_discount": 320.35,
+          "score": 21.24
+        }
+      ]
+    },
+    {
+      "sku": "FOODS_3_625",
+      "store": "CA_1",
+      "recommended_option": "BALANCED",
+      "recommendation_basis": "URGENCY",
+      "recommended_supplier": "SUP_FOOD_FAST",
+      "recommended_supplier_name": "NCC giao nhanh (FOODS)",
+      "options": [
+        {
+          "supplier_code": "SUP_FOOD_FAST",
+          "supplier_name": "NCC giao nhanh (FOODS)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED"
+          ],
+          "qty": 100,
+          "recommended_qty": 0,
+          "moq_used": 10,
+          "lead_time_used": 3,
+          "eta": "2016-05-25",
+          "unit_price": 2.41,
+          "base_unit_price": 2.48,
+          "discount_pct": 2.82,
+          "total_before_discount": 248.0,
+          "total_after_discount": 241.0,
+          "score": 66.15
+        },
+        {
+          "supplier_code": "SUP_FOOD_CHEAP",
+          "supplier_name": "NCC giao chậm (FOODS)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED"
+          ],
+          "qty": 100,
+          "recommended_qty": 0,
+          "moq_used": 100,
+          "lead_time_used": 14,
+          "eta": "2016-06-05",
+          "unit_price": 1.27,
+          "base_unit_price": 1.31,
+          "discount_pct": 3.05,
+          "total_before_discount": 131.0,
+          "total_after_discount": 127.0,
+          "score": 61.24
+        },
+        {
+          "supplier_code": "SUP_FOOD_BAL",
+          "supplier_name": "NCC cân bằng (FOODS)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED"
+          ],
+          "qty": 100,
+          "recommended_qty": 0,
+          "moq_used": 50,
+          "lead_time_used": 7,
+          "eta": "2016-05-29",
+          "unit_price": 2.69,
+          "base_unit_price": 2.77,
+          "discount_pct": 2.89,
+          "total_before_discount": 277.0,
+          "total_after_discount": 269.0,
+          "score": 44.86
+        }
+      ]
+    },
+    {
+      "sku": "FOODS_2_285",
+      "store": "TX_1",
+      "recommended_option": "FASTEST",
+      "recommendation_basis": "URGENCY",
+      "recommended_supplier": "SUP_FOOD_FAST",
+      "recommended_supplier_name": "NCC giao nhanh (FOODS)",
+      "options": [
+        {
+          "supplier_code": "SUP_FOOD_CHEAP",
+          "supplier_name": "NCC giao chậm (FOODS)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED"
+          ],
+          "qty": 100,
+          "recommended_qty": 100,
+          "moq_used": 100,
+          "lead_time_used": 14,
+          "eta": "2016-06-05",
+          "unit_price": 1.44,
+          "base_unit_price": 1.48,
+          "discount_pct": 2.7,
+          "total_before_discount": 148.0,
+          "total_after_discount": 144.0,
+          "score": 61.24
+        },
+        {
+          "supplier_code": "SUP_FOOD_FAST",
+          "supplier_name": "NCC giao nhanh (FOODS)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED"
+          ],
+          "qty": 42,
+          "recommended_qty": 42,
+          "moq_used": 10,
+          "lead_time_used": 3,
+          "eta": "2016-05-25",
+          "unit_price": 3.01,
+          "base_unit_price": 3.01,
+          "discount_pct": 0,
+          "total_before_discount": 126.42,
+          "total_after_discount": 126.42,
+          "score": 58.26
+        },
+        {
+          "supplier_code": "SUP_FOOD_BAL",
+          "supplier_name": "NCC cân bằng (FOODS)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED"
+          ],
+          "qty": 57,
+          "recommended_qty": 57,
+          "moq_used": 50,
+          "lead_time_used": 7,
+          "eta": "2016-05-29",
+          "unit_price": 2.74,
+          "base_unit_price": 2.74,
+          "discount_pct": 0,
+          "total_before_discount": 156.18,
+          "total_after_discount": 156.18,
+          "score": 51.74
+        }
+      ]
+    },
+    {
+      "sku": "FOODS_3_706",
+      "store": "TX_1",
+      "recommended_option": "BALANCED",
+      "recommendation_basis": "SCORE",
+      "recommended_supplier": "SUP_FOOD_FAST",
+      "recommended_supplier_name": "NCC giao nhanh (FOODS)",
+      "options": [
+        {
+          "supplier_code": "SUP_FOOD_FAST",
+          "supplier_name": "NCC giao nhanh (FOODS)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED"
+          ],
+          "qty": 16,
+          "recommended_qty": 16,
+          "moq_used": 10,
+          "lead_time_used": 3,
+          "eta": "2016-05-25",
+          "unit_price": 1.27,
+          "base_unit_price": 1.27,
+          "discount_pct": 0,
+          "total_before_discount": 20.32,
+          "total_after_discount": 20.32,
+          "score": 91.7
+        },
+        {
+          "supplier_code": "SUP_FOOD_BAL",
+          "supplier_name": "NCC cân bằng (FOODS)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED"
+          ],
+          "qty": 50,
+          "recommended_qty": 50,
+          "moq_used": 50,
+          "lead_time_used": 7,
+          "eta": "2016-05-29",
+          "unit_price": 1.17,
+          "base_unit_price": 1.17,
+          "discount_pct": 0,
+          "total_before_discount": 58.5,
+          "total_after_discount": 58.5,
+          "score": 84.86
+        },
+        {
+          "supplier_code": "SUP_FOOD_CHEAP",
+          "supplier_name": "NCC giao chậm (FOODS)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED"
+          ],
+          "qty": 100,
+          "recommended_qty": 100,
+          "moq_used": 100,
+          "lead_time_used": 14,
+          "eta": "2016-06-05",
+          "unit_price": 1.78,
+          "base_unit_price": 1.83,
+          "discount_pct": 2.73,
+          "total_before_discount": 183.0,
+          "total_after_discount": 178.0,
+          "score": 21.24
+        }
+      ]
+    },
+    {
+      "sku": "HOBBIES_1_134",
+      "store": "TX_1",
+      "recommended_option": "BALANCED",
+      "recommendation_basis": "SCORE",
+      "recommended_supplier": "SUP_HOBB_CHEAP",
+      "recommended_supplier_name": "NCC giá rẻ (HOBBIES)",
+      "options": [
+        {
+          "supplier_code": "SUP_HOBB_CHEAP",
+          "supplier_name": "NCC giá rẻ (HOBBIES)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED"
+          ],
+          "qty": 100,
+          "recommended_qty": 100,
+          "moq_used": 100,
+          "lead_time_used": 14,
+          "eta": "2016-06-05",
+          "unit_price": 1.2,
+          "base_unit_price": 1.24,
+          "discount_pct": 3.23,
+          "total_before_discount": 124.0,
+          "total_after_discount": 120.0,
+          "score": 60.01
+        },
+        {
+          "supplier_code": "SUP_HOBB_FAST",
+          "supplier_name": "NCC giao nhanh (HOBBIES)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED"
+          ],
+          "qty": 19,
+          "recommended_qty": 19,
+          "moq_used": 10,
+          "lead_time_used": 3,
+          "eta": "2016-05-25",
+          "unit_price": 3.02,
+          "base_unit_price": 3.02,
+          "discount_pct": 0,
+          "total_before_discount": 57.38,
+          "total_after_discount": 57.38,
+          "score": 58.92
+        },
+        {
+          "supplier_code": "SUP_HOBB_BAL",
+          "supplier_name": "NCC cân bằng (HOBBIES)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED"
+          ],
+          "qty": 50,
+          "recommended_qty": 50,
+          "moq_used": 50,
+          "lead_time_used": 7,
+          "eta": "2016-05-29",
+          "unit_price": 2.81,
+          "base_unit_price": 2.81,
+          "discount_pct": 0,
+          "total_before_discount": 140.5,
+          "total_after_discount": 140.5,
+          "score": 50.26
+        }
+      ]
+    },
+    {
+      "sku": "HOBBIES_1_329",
+      "store": "CA_1",
+      "recommended_option": "BALANCED",
+      "recommendation_basis": "SCORE",
+      "recommended_supplier": "SUP_HOBB_FAST",
+      "recommended_supplier_name": "NCC giao nhanh (HOBBIES)",
+      "options": [
+        {
+          "supplier_code": "SUP_HOBB_FAST",
+          "supplier_name": "NCC giao nhanh (HOBBIES)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED"
+          ],
+          "qty": 100,
+          "recommended_qty": 0,
+          "moq_used": 10,
+          "lead_time_used": 3,
+          "eta": "2016-05-25",
+          "unit_price": 1.37,
+          "base_unit_price": 1.41,
+          "discount_pct": 2.84,
+          "total_before_discount": 141.0,
+          "total_after_discount": 137.0,
+          "score": 98.92
+        },
+        {
+          "supplier_code": "SUP_HOBB_BAL",
+          "supplier_name": "NCC cân bằng (HOBBIES)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED"
+          ],
+          "qty": 100,
+          "recommended_qty": 0,
+          "moq_used": 50,
+          "lead_time_used": 7,
+          "eta": "2016-05-29",
+          "unit_price": 3.15,
+          "base_unit_price": 3.25,
+          "discount_pct": 3.08,
+          "total_before_discount": 325.0,
+          "total_after_discount": 315.0,
+          "score": 45.64
+        },
+        {
+          "supplier_code": "SUP_HOBB_CHEAP",
+          "supplier_name": "NCC giá rẻ (HOBBIES)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED"
+          ],
+          "qty": 100,
+          "recommended_qty": 0,
+          "moq_used": 100,
+          "lead_time_used": 14,
+          "eta": "2016-06-05",
+          "unit_price": 2.81,
+          "base_unit_price": 2.9,
+          "discount_pct": 3.1,
+          "total_before_discount": 290.0,
+          "total_after_discount": 281.0,
+          "score": 27.65
+        }
+      ]
+    },
+    {
+      "sku": "HOUSEHOLD_1_459",
+      "store": "CA_1",
+      "recommended_option": "BALANCED",
+      "recommendation_basis": "SCORE",
+      "recommended_supplier": "SUP_HOUS_FAST",
+      "recommended_supplier_name": "NCC giao nhanh (HOUSEHOLD)",
+      "options": [
+        {
+          "supplier_code": "SUP_HOUS_FAST",
+          "supplier_name": "NCC giao nhanh (HOUSEHOLD)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED"
+          ],
+          "qty": 100,
+          "recommended_qty": 0,
+          "moq_used": 10,
+          "lead_time_used": 3,
+          "eta": "2016-05-25",
+          "unit_price": 0.68,
+          "base_unit_price": 0.7,
+          "discount_pct": 2.86,
+          "total_before_discount": 70.0,
+          "total_after_discount": 68.0,
+          "score": 97.21
+        },
+        {
+          "supplier_code": "SUP_HOUS_BAL",
+          "supplier_name": "NCC cân bằng (HOUSEHOLD)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED"
+          ],
+          "qty": 100,
+          "recommended_qty": 0,
+          "moq_used": 50,
+          "lead_time_used": 7,
+          "eta": "2016-05-29",
+          "unit_price": 0.88,
+          "base_unit_price": 0.91,
+          "discount_pct": 3.3,
+          "total_before_discount": 91.0,
+          "total_after_discount": 88.0,
+          "score": 25.2
+        },
+        {
+          "supplier_code": "SUP_HOUS_CHEAP",
+          "supplier_name": "NCC giá rẻ (HOUSEHOLD)",
+          "compliance_status": "BLOCKED",
+          "check_codes": [
+            "NO_ACTIVE_CONTRACT"
+          ],
+          "qty": 100,
+          "recommended_qty": 100,
+          "moq_used": 100,
+          "lead_time_used": 14,
+          "eta": "2016-06-05",
+          "unit_price": 0.35,
+          "base_unit_price": 0.36,
+          "discount_pct": 2.78,
+          "total_before_discount": 36.0,
+          "total_after_discount": 35.0,
+          "score": null
+        }
+      ]
+    },
+    {
+      "sku": "HOUSEHOLD_1_473",
+      "store": "CA_1",
+      "recommended_option": "BALANCED",
+      "recommendation_basis": "SCORE",
+      "recommended_supplier": "SUP_HOUS_BAL",
+      "recommended_supplier_name": "NCC cân bằng (HOUSEHOLD)",
+      "options": [
+        {
+          "supplier_code": "SUP_HOUS_BAL",
+          "supplier_name": "NCC cân bằng (HOUSEHOLD)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED"
+          ],
+          "qty": 121,
+          "recommended_qty": 121,
+          "moq_used": 50,
+          "lead_time_used": 7,
+          "eta": "2016-05-29",
+          "unit_price": 1.4,
+          "base_unit_price": 1.44,
+          "discount_pct": 2.78,
+          "total_before_discount": 174.24,
+          "total_after_discount": 169.4,
+          "score": 65.2
+        },
+        {
+          "supplier_code": "SUP_HOUS_FAST",
+          "supplier_name": "NCC giao nhanh (HOUSEHOLD)",
+          "compliance_status": "WARN",
+          "check_codes": [
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED",
+            "TERMS_UNCONFIRMED"
+          ],
+          "qty": 96,
+          "recommended_qty": 96,
+          "moq_used": 10,
+          "lead_time_used": 3,
+          "eta": "2016-05-25",
+          "unit_price": 1.58,
+          "base_unit_price": 1.58,
+          "discount_pct": 0,
+          "total_before_discount": 151.68,
+          "total_after_discount": 151.68,
+          "score": 57.21
+        },
+        {
+          "supplier_code": "SUP_HOUS_CHEAP",
+          "supplier_name": "NCC giá rẻ (HOUSEHOLD)",
+          "compliance_status": "BLOCKED",
+          "check_codes": [
+            "NO_ACTIVE_CONTRACT"
+          ],
+          "qty": 167,
+          "recommended_qty": 167,
+          "moq_used": 100,
+          "lead_time_used": 14,
+          "eta": "2016-06-05",
+          "unit_price": 0.8,
+          "base_unit_price": 0.82,
+          "discount_pct": 2.44,
+          "total_before_discount": 136.94,
+          "total_after_discount": 133.6,
+          "score": null
+        }
+      ]
+    }
+  ],
+  "sample_check_foods_3_795_fast": {
+    "status": "BLOCKED",
+    "contract_no": "HĐ-2016/FOOD-FAST",
+    "checks": [
+      {
+        "code": "PRICE_ABOVE_CEILING",
+        "severity": "HARD",
+        "contract_value": 1.85,
+        "actual_value": 1.95,
+        "unit": "USD",
+        "contract_no": "HĐ-2016/FOOD-FAST",
+        "clause_no": "Phụ lục 01",
+        "term_id": 12,
+        "source_chunk_id": 243,
+        "source_quote": "12 | FOODS_3_795 | CA_1 | 1,85",
+        "message_vi": "đơn giá 1,95 USD vượt giá trần 1,85 USD"
+      },
+      {
+        "code": "ON_TIME_BELOW_COMMITMENT",
+        "severity": "SOFT",
+        "contract_value": 95,
+        "actual_value": 94.2,
+        "unit": "%",
+        "contract_no": "HĐ-2016/FOOD-FAST",
+        "clause_no": "4.2",
+        "term_id": 17,
+        "source_chunk_id": 230,
+        "source_quote": "Bên B cam kết tỉ lệ giao hàng đúng hạn tối thiểu 95% số đơn hàng trong mỗi quý.",
+        "message_vi": "tỉ lệ giao đúng hạn quý Q1/2016 đạt 94,2%, thấp hơn cam kết 95%"
+      },
+      {
+        "code": "DISCOUNT_TIER_APPLIED",
+        "severity": "INFO",
+        "contract_value": 3,
+        "actual_value": 103,
+        "unit": "%",
+        "contract_no": "HĐ-2016/FOOD-FAST",
+        "clause_no": "2.3",
+        "term_id": 13,
+        "source_chunk_id": 226,
+        "source_quote": "từ 100 đơn vị giảm 3%",
+        "message_vi": "đạt bậc chiết khấu 3% cho số lượng từ 100 đv"
+      }
+    ],
+    "moq_used": 10,
+    "lead_time_used": 3,
+    "discount_pct": 3,
+    "total_before_discount": 200.85,
+    "total_after_discount": 194.82
+  },
+  "sample_supplier_compliance_food_cheap": {
+    "supplier": {
+      "id": 3,
+      "code": "SUP_FOOD_CHEAP",
+      "name": "NCC giao chậm (FOODS)",
+      "category": "FOODS",
+      "lead_time_days": 14,
+      "moq": 100
+    },
+    "as_of": "2016-05-22",
+    "active_contract": {
+      "id": 3,
+      "contract_no": "HĐ-2016/FOOD-CHEAP",
+      "effective_from": "2016-01-01",
+      "effective_to": "2016-12-31"
+    },
+    "active_contracts": [
+      {
+        "id": 3,
+        "contract_no": "HĐ-2016/FOOD-CHEAP",
+        "effective_from": "2016-01-01",
+        "effective_to": "2016-12-31"
+      }
+    ],
+    "terms_summary": {
+      "confirmed_count": 23,
+      "pending_count": 0
+    },
+    "on_time_performance": {
+      "available": true,
+      "quarter": "Q1/2016",
+      "period_start": "2016-01-01",
+      "period_end": "2016-03-31",
+      "rate_pct": 70.8,
+      "on_time_orders": null,
+      "total_orders": 13,
+      "source": "supplier_evaluations",
+      "committed_rate_pct": 90,
+      "status": "WARN",
+      "message_vi": "tỉ lệ giao đúng hạn quý Q1/2016 đạt 70,8%, thấp hơn cam kết 90%"
+    },
+    "no_history": false,
+    "moq_mismatches": [],
+    "lead_time_mismatches": [],
+    "price_ceiling_violations": [],
+    "compliance_flags": [
+      "ON_TIME_BELOW_COMMITMENT"
+    ]
+  }
+}

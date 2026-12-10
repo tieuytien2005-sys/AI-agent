@@ -104,20 +104,33 @@ export const Sidebar: React.FC = () => {
             <NavLink to="/requests" className={navItemClass}>
               Phiếu đề xuất
             </NavLink>
+            <NavLink to="/contracts" className={navItemClass}>
+              Hồ sơ hợp đồng
+            </NavLink>
+            <NavLink to="/suppliers" className={navItemClass}>
+              Nhà cung cấp
+            </NavLink>
           </div>
         </div>
 
-        {user.role === 'ADMIN' && (
+        {(user.role === 'ADMIN' || user.role === 'MANAGER') && (
           <div>
             <div className="px-5 pb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-card/50">
               QUẢN TRỊ
             </div>
             <div className="space-y-0.5">
-              <NavLink to="/import" className={navItemClass}>
-                Nạp dữ liệu
-              </NavLink>
-              <NavLink to="/admin/users" className={navItemClass}>
-                Người dùng
+              {user.role === 'ADMIN' && (
+                <>
+                  <NavLink to="/import" className={navItemClass}>
+                    Nạp dữ liệu
+                  </NavLink>
+                  <NavLink to="/admin/users" className={navItemClass}>
+                    Người dùng
+                  </NavLink>
+                </>
+              )}
+              <NavLink to="/settings" className={navItemClass}>
+                Cài đặt
               </NavLink>
             </div>
           </div>

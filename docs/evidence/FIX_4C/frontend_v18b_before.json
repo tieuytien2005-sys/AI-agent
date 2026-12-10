@@ -1,0 +1,65 @@
+{
+  "mode": "before",
+  "recorded_at": "2026-12-08T13:06:10.085Z",
+  "measurements": {
+    "viewer_idle_1440x900": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflowX": false,
+      "headerHeight": 56,
+      "conversationHeight": 549,
+      "footerHeight": 296,
+      "composerHeight": 38
+    },
+    "viewer_chat_1440x900": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflowX": false,
+      "headerHeight": 56,
+      "conversationHeight": 549,
+      "footerHeight": 296,
+      "composerHeight": 38
+    },
+    "viewer_chat_1024x768": {
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "scrollWidth": 1024,
+      "clientWidth": 1024,
+      "overflowX": false,
+      "headerHeight": 56,
+      "conversationHeight": 417,
+      "footerHeight": 296,
+      "composerHeight": 38
+    },
+    "viewer_idle_1024x768": {
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "scrollWidth": 1024,
+      "clientWidth": 1024,
+      "overflowX": false,
+      "headerHeight": 56,
+      "conversationHeight": 417,
+      "footerHeight": 296,
+      "composerHeight": 38
+    }
+  },
+  "checks": {},
+  "screenshots": [
+    "d:\\filter\\docs\\screenshots\\v18b\\01-before-viewer-idle-1440x900.png",
+    "d:\\filter\\docs\\screenshots\\v18b\\02-before-viewer-chat-1440x900.png",
+    "d:\\filter\\docs\\screenshots\\v18b\\04-before-viewer-chat-1024x768.png",
+    "d:\\filter\\docs\\screenshots\\v18b\\03-before-viewer-idle-1024x768.png"
+  ]
+}

@@ -1,0 +1,1670 @@
+{
+  "code_version": {
+    "git_commit": "7085add5c2189ef54d76f348fa7be9778f9a1cf6",
+    "git_dirty": true,
+    "sha256": {
+      "backend/agent/orchestrator.py": "8972ca0f5f6bc1af93590f5d872ef6f97e058e4372f1931adac0c0f60dc830d3",
+      "backend/agent/answer_slots.py": "7ae789e626d2e9de9ca15fde23391478c939b01014de0a22090ce85ea4bf26fb",
+      "backend/core/contract_compliance.py": "5064098a6d0f5d8cf227ebc39088a95ec4eb99bac228cb31f724585250ed6e27",
+      "backend/core/lead_time.py": "351cbe7e5e9db71bbc637574fef47747bb9c0ea339565921f5d5c90bfa6f0891",
+      "backend/core/series_state.py": "7354f7d3dd59cbb77feba6d8526e156ec86eb6bc4e83a9ff51bbe65b8c90cbf1",
+      "backend/core/importers.py": "ddaba7c3405ce4a272447abab0a3e9aa4f60ba60a2443d8070b25236b80bc41d",
+      "backend/core/forecaster.py": "8ba34f0cbd11fec2c43c90b240a1e7b0b3bda96c1b93b4aef15ac89c91f5ecf4",
+      "backend/core/validators.py": "5095b2dc32d91f6063289319307e957f20abba38db3ee7ef6055f701a0a5e591",
+      "backend/routers/imports.py": "0bd89eb182881eae877b798c30184085f4e84c96b8bafcc859cbaeffd1845d2b",
+      "backend/routers/forecasts.py": "c39fb4fa8b1cdd6282d5980a157e44d56329f0bf2a87217d5013489cf86b0b18",
+      "backend/routers/alerts.py": "0371fb461e0d0dede7328e341c4bdf49211b173bd02a5fe08b150acdb89f6d6e",
+      "backend/agent/tools/stock_risk.py": "4bb573dbba3a958e336b6388efeee7e62d5e4d54be6ca01a4a4ed75d2b6daf67",
+      "backend/agent/tools/forecast_summary.py": "a14108a8687f9dfd656625acc792958492a96a7b595e9e06711a25b6eb3ee6d1",
+      "backend/agent/tools/purchase_request.py": "02bd70d9053a78af41954891e91a181f84c79bbfd62afcb697df9e61aed67860",
+      "ml/supplement_forecasts.py": "a5424bcbf67810a956749aedbe8b94293fb526900bdf1a732ddc02bb253bc7ca",
+      "ml/save_forecasts.py": "9af026d883bdacb5c6d194002d0121cdd42bd7beb1a9718524ad18de9fdf9857",
+      "ml/data_loader.py": "f5352c3cfd484374f89b3a60dd8e83f3a5c9e1dcb1ae7c7302eb4b22ddfcdb9e"
+    }
+  },
+  "T1": {
+    "scenario_A": [
+      {
+        "step": "products",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "rows_total": 1,
+        "rows_inserted": 1,
+        "rows_updated": 0,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [],
+        "duration_ms": 65,
+        "sku_codes": [
+          "FOODS_3_901"
+        ]
+      },
+      {
+        "step": "locations",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "rows_total": 1,
+        "rows_inserted": 0,
+        "rows_updated": 1,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [],
+        "duration_ms": 27,
+        "codes": [
+          "CA_1"
+        ]
+      },
+      {
+        "step": "suppliers",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "file": "03_suppliers.csv",
+        "rows_total": 3,
+        "rows_inserted": 0,
+        "rows_updated": 3,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [
+          {
+            "row": 3,
+            "supplier_code": "SUP_FOOD_BAL",
+            "code": "LEAD_TIME_MISMATCH",
+            "message_vi": "thời gian giao nhập 7 ngày lệch hợp đồng 5 ngày"
+          }
+        ],
+        "duration_ms": 181
+      },
+      {
+        "step": "quotes",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "file": "04_quotes.csv",
+        "rows_total": 3,
+        "rows_inserted": 3,
+        "rows_updated": 0,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [
+          {
+            "row": 3,
+            "supplier_code": "SUP_FOOD_BAL",
+            "sku_code": "FOODS_3_901",
+            "store_code": "CA_1",
+            "code": "LEAD_TIME_MISMATCH",
+            "message_vi": "thời gian giao dữ liệu 7 ngày lệch hợp đồng 5 ngày, áp dụng 7 ngày"
+          }
+        ],
+        "duration_ms": 994
+      },
+      {
+        "step": "inventory",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "file": "05_inventory.csv",
+        "rows_total": 1,
+        "rows_inserted": 1,
+        "rows_updated": 0,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [],
+        "duration_ms": 223,
+        "created_policies": [
+          {
+            "sku_code": "FOODS_3_901",
+            "store_code": "CA_1",
+            "category": "FOODS",
+            "safety_days": 7.0,
+            "target_cover_days": 21.0,
+            "max_stock_days": 60.0,
+            "lead_time_days": 3,
+            "default_supplier_id": null,
+            "median_source": "trung vị nhóm FOODS tại CA_1"
+          }
+        ],
+        "forecast_status": "SKIPPED",
+        "forecast_reason": "Đã có lần dự báo hợp lệ đến ngày 22/05/2016 và không có chuỗi mới cần bổ sung",
+        "forecast_supplement_count": 0,
+        "forecast_rerun_triggered": false
+      },
+      {
+        "step": "sales",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "file": "06_sales.csv",
+        "rows_total": 120,
+        "rows_inserted": 120,
+        "rows_updated": 0,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [],
+        "duration_ms": 2915,
+        "forecast_status": "SUPPLEMENT_SCHEDULED",
+        "forecast_reason": null,
+        "forecast_supplement_count": 1,
+        "forecast_rerun_triggered": true
+      }
+    ],
+    "scenario_B": [
+      {
+        "step": "products",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "rows_total": 1,
+        "rows_inserted": 1,
+        "rows_updated": 0,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [],
+        "duration_ms": 71,
+        "sku_codes": [
+          "HOBBIES_2_901"
+        ]
+      },
+      {
+        "step": "locations",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "rows_total": 1,
+        "rows_inserted": 1,
+        "rows_updated": 0,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [],
+        "duration_ms": 30,
+        "codes": [
+          "HCM_1"
+        ]
+      },
+      {
+        "step": "suppliers",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "file": "03_suppliers.csv",
+        "rows_total": 3,
+        "rows_inserted": 0,
+        "rows_updated": 3,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [
+          {
+            "row": 4,
+            "supplier_code": "SUP_HOBB_CHEAP",
+            "code": "MOQ_MISMATCH",
+            "message_vi": "số lượng tối thiểu (MOQ) nhập 100 đv lệch hợp đồng 150 đv"
+          }
+        ],
+        "duration_ms": 205
+      },
+      {
+        "step": "quotes",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "file": "04_quotes.csv",
+        "rows_total": 3,
+        "rows_inserted": 3,
+        "rows_updated": 0,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [
+          {
+            "row": 4,
+            "supplier_code": "SUP_HOBB_CHEAP",
+            "sku_code": "HOBBIES_2_901",
+            "store_code": "HCM_1",
+            "code": "MOQ_MISMATCH",
+            "message_vi": "số lượng tối thiểu (MOQ) dữ liệu 100 đv lệch hợp đồng 150 đv, áp dụng 150 đv"
+          }
+        ],
+        "duration_ms": 977
+      },
+      {
+        "step": "inventory",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "file": "05_inventory.csv",
+        "rows_total": 1,
+        "rows_inserted": 1,
+        "rows_updated": 0,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [],
+        "duration_ms": 203,
+        "created_policies": [
+          {
+            "sku_code": "HOBBIES_2_901",
+            "store_code": "HCM_1",
+            "category": "HOBBIES",
+            "safety_days": 7.0,
+            "target_cover_days": 21.0,
+            "max_stock_days": 60.0,
+            "lead_time_days": 3,
+            "default_supplier_id": null,
+            "median_source": "trung vị nhóm HOBBIES"
+          }
+        ],
+        "forecast_status": "SKIPPED",
+        "forecast_reason": "Đã có lần dự báo hợp lệ đến ngày 22/05/2016 và không có chuỗi mới cần bổ sung",
+        "forecast_supplement_count": 0,
+        "forecast_rerun_triggered": false
+      },
+      {
+        "step": "sales",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "file": "06_sales.csv",
+        "rows_total": 35,
+        "rows_inserted": 35,
+        "rows_updated": 0,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [],
+        "duration_ms": 1047,
+        "forecast_status": "SUPPLEMENT_SCHEDULED",
+        "forecast_reason": null,
+        "forecast_supplement_count": 1,
+        "forecast_rerun_triggered": true
+      }
+    ],
+    "scenario_C": [
+      {
+        "step": "products",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "rows_total": 1,
+        "rows_inserted": 0,
+        "rows_updated": 1,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [],
+        "duration_ms": 52,
+        "sku_codes": [
+          "FOODS_3_901"
+        ]
+      },
+      {
+        "step": "locations",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "rows_total": 1,
+        "rows_inserted": 0,
+        "rows_updated": 1,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [],
+        "duration_ms": 13,
+        "codes": [
+          "CA_1"
+        ]
+      },
+      {
+        "step": "suppliers",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "file": "03_suppliers.csv",
+        "rows_total": 3,
+        "rows_inserted": 0,
+        "rows_updated": 3,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [
+          {
+            "row": 3,
+            "supplier_code": "SUP_FOOD_BAL",
+            "code": "LEAD_TIME_MISMATCH",
+            "message_vi": "thời gian giao nhập 7 ngày lệch hợp đồng 5 ngày"
+          }
+        ],
+        "duration_ms": 175
+      },
+      {
+        "step": "quotes",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "file": "04_quotes.csv",
+        "rows_total": 3,
+        "rows_inserted": 3,
+        "rows_updated": 0,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [
+          {
+            "row": 3,
+            "supplier_code": "SUP_FOOD_BAL",
+            "sku_code": "FOODS_3_901",
+            "store_code": "CA_1",
+            "code": "LEAD_TIME_MISMATCH",
+            "message_vi": "thời gian giao dữ liệu 7 ngày lệch hợp đồng 5 ngày, áp dụng 7 ngày"
+          }
+        ],
+        "duration_ms": 888
+      },
+      {
+        "step": "inventory",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "file": "05_inventory.csv",
+        "rows_total": 1,
+        "rows_inserted": 0,
+        "rows_updated": 1,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [],
+        "duration_ms": 93,
+        "created_policies": [],
+        "forecast_status": "SKIPPED",
+        "forecast_reason": "Đã có lần dự báo hợp lệ đến ngày 22/05/2016 và không có chuỗi mới cần bổ sung",
+        "forecast_supplement_count": 0,
+        "forecast_rerun_triggered": false
+      },
+      {
+        "step": "sales",
+        "http_status": 422,
+        "detail": {
+          "message": "Ngày 2026-08-03 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+          "errors": [
+            {
+              "row": 2,
+              "column": "date",
+              "value": "2026-08-03",
+              "message": "Ngày 2026-08-03 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 3,
+              "column": "date",
+              "value": "2026-08-04",
+              "message": "Ngày 2026-08-04 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 4,
+              "column": "date",
+              "value": "2026-08-05",
+              "message": "Ngày 2026-08-05 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 5,
+              "column": "date",
+              "value": "2026-08-06",
+              "message": "Ngày 2026-08-06 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 6,
+              "column": "date",
+              "value": "2026-08-07",
+              "message": "Ngày 2026-08-07 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 7,
+              "column": "date",
+              "value": "2026-08-08",
+              "message": "Ngày 2026-08-08 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 8,
+              "column": "date",
+              "value": "2026-08-09",
+              "message": "Ngày 2026-08-09 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 9,
+              "column": "date",
+              "value": "2026-08-10",
+              "message": "Ngày 2026-08-10 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 10,
+              "column": "date",
+              "value": "2026-08-11",
+              "message": "Ngày 2026-08-11 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 11,
+              "column": "date",
+              "value": "2026-08-12",
+              "message": "Ngày 2026-08-12 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 12,
+              "column": "date",
+              "value": "2026-08-13",
+              "message": "Ngày 2026-08-13 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 13,
+              "column": "date",
+              "value": "2026-08-14",
+              "message": "Ngày 2026-08-14 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 14,
+              "column": "date",
+              "value": "2026-08-15",
+              "message": "Ngày 2026-08-15 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 15,
+              "column": "date",
+              "value": "2026-08-16",
+              "message": "Ngày 2026-08-16 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 16,
+              "column": "date",
+              "value": "2026-08-17",
+              "message": "Ngày 2026-08-17 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 17,
+              "column": "date",
+              "value": "2026-08-18",
+              "message": "Ngày 2026-08-18 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 18,
+              "column": "date",
+              "value": "2026-08-19",
+              "message": "Ngày 2026-08-19 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 19,
+              "column": "date",
+              "value": "2026-08-20",
+              "message": "Ngày 2026-08-20 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 20,
+              "column": "date",
+              "value": "2026-08-21",
+              "message": "Ngày 2026-08-21 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 21,
+              "column": "date",
+              "value": "2026-08-22",
+              "message": "Ngày 2026-08-22 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 22,
+              "column": "date",
+              "value": "2026-08-23",
+              "message": "Ngày 2026-08-23 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 23,
+              "column": "date",
+              "value": "2026-08-24",
+              "message": "Ngày 2026-08-24 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 24,
+              "column": "date",
+              "value": "2026-08-25",
+              "message": "Ngày 2026-08-25 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 25,
+              "column": "date",
+              "value": "2026-08-26",
+              "message": "Ngày 2026-08-26 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 26,
+              "column": "date",
+              "value": "2026-08-27",
+              "message": "Ngày 2026-08-27 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 27,
+              "column": "date",
+              "value": "2026-08-28",
+              "message": "Ngày 2026-08-28 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 28,
+              "column": "date",
+              "value": "2026-08-29",
+              "message": "Ngày 2026-08-29 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 29,
+              "column": "date",
+              "value": "2026-08-30",
+              "message": "Ngày 2026-08-30 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 30,
+              "column": "date",
+              "value": "2026-08-31",
+              "message": "Ngày 2026-08-31 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 31,
+              "column": "date",
+              "value": "2026-09-01",
+              "message": "Ngày 2026-09-01 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 32,
+              "column": "date",
+              "value": "2026-09-02",
+              "message": "Ngày 2026-09-02 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 33,
+              "column": "date",
+              "value": "2026-09-03",
+              "message": "Ngày 2026-09-03 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 34,
+              "column": "date",
+              "value": "2026-09-04",
+              "message": "Ngày 2026-09-04 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 35,
+              "column": "date",
+              "value": "2026-09-05",
+              "message": "Ngày 2026-09-05 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 36,
+              "column": "date",
+              "value": "2026-09-06",
+              "message": "Ngày 2026-09-06 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 37,
+              "column": "date",
+              "value": "2026-09-07",
+              "message": "Ngày 2026-09-07 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 38,
+              "column": "date",
+              "value": "2026-09-08",
+              "message": "Ngày 2026-09-08 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 39,
+              "column": "date",
+              "value": "2026-09-09",
+              "message": "Ngày 2026-09-09 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 40,
+              "column": "date",
+              "value": "2026-09-10",
+              "message": "Ngày 2026-09-10 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 41,
+              "column": "date",
+              "value": "2026-09-11",
+              "message": "Ngày 2026-09-11 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 42,
+              "column": "date",
+              "value": "2026-09-12",
+              "message": "Ngày 2026-09-12 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 43,
+              "column": "date",
+              "value": "2026-09-13",
+              "message": "Ngày 2026-09-13 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 44,
+              "column": "date",
+              "value": "2026-09-14",
+              "message": "Ngày 2026-09-14 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 45,
+              "column": "date",
+              "value": "2026-09-15",
+              "message": "Ngày 2026-09-15 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 46,
+              "column": "date",
+              "value": "2026-09-16",
+              "message": "Ngày 2026-09-16 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 47,
+              "column": "date",
+              "value": "2026-09-17",
+              "message": "Ngày 2026-09-17 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 48,
+              "column": "date",
+              "value": "2026-09-18",
+              "message": "Ngày 2026-09-18 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 49,
+              "column": "date",
+              "value": "2026-09-19",
+              "message": "Ngày 2026-09-19 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 50,
+              "column": "date",
+              "value": "2026-09-20",
+              "message": "Ngày 2026-09-20 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 51,
+              "column": "date",
+              "value": "2026-09-21",
+              "message": "Ngày 2026-09-21 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 52,
+              "column": "date",
+              "value": "2026-09-22",
+              "message": "Ngày 2026-09-22 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 53,
+              "column": "date",
+              "value": "2026-09-23",
+              "message": "Ngày 2026-09-23 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 54,
+              "column": "date",
+              "value": "2026-09-24",
+              "message": "Ngày 2026-09-24 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 55,
+              "column": "date",
+              "value": "2026-09-25",
+              "message": "Ngày 2026-09-25 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 56,
+              "column": "date",
+              "value": "2026-09-26",
+              "message": "Ngày 2026-09-26 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 57,
+              "column": "date",
+              "value": "2026-09-27",
+              "message": "Ngày 2026-09-27 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 58,
+              "column": "date",
+              "value": "2026-09-28",
+              "message": "Ngày 2026-09-28 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 59,
+              "column": "date",
+              "value": "2026-09-29",
+              "message": "Ngày 2026-09-29 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 60,
+              "column": "date",
+              "value": "2026-09-30",
+              "message": "Ngày 2026-09-30 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 61,
+              "column": "date",
+              "value": "2026-10-01",
+              "message": "Ngày 2026-10-01 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 62,
+              "column": "date",
+              "value": "2026-10-02",
+              "message": "Ngày 2026-10-02 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 63,
+              "column": "date",
+              "value": "2026-10-03",
+              "message": "Ngày 2026-10-03 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 64,
+              "column": "date",
+              "value": "2026-10-04",
+              "message": "Ngày 2026-10-04 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 65,
+              "column": "date",
+              "value": "2026-10-05",
+              "message": "Ngày 2026-10-05 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 66,
+              "column": "date",
+              "value": "2026-10-06",
+              "message": "Ngày 2026-10-06 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 67,
+              "column": "date",
+              "value": "2026-10-07",
+              "message": "Ngày 2026-10-07 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 68,
+              "column": "date",
+              "value": "2026-10-08",
+              "message": "Ngày 2026-10-08 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 69,
+              "column": "date",
+              "value": "2026-10-09",
+              "message": "Ngày 2026-10-09 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 70,
+              "column": "date",
+              "value": "2026-10-10",
+              "message": "Ngày 2026-10-10 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 71,
+              "column": "date",
+              "value": "2026-10-11",
+              "message": "Ngày 2026-10-11 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 72,
+              "column": "date",
+              "value": "2026-10-12",
+              "message": "Ngày 2026-10-12 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 73,
+              "column": "date",
+              "value": "2026-10-13",
+              "message": "Ngày 2026-10-13 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 74,
+              "column": "date",
+              "value": "2026-10-14",
+              "message": "Ngày 2026-10-14 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 75,
+              "column": "date",
+              "value": "2026-10-15",
+              "message": "Ngày 2026-10-15 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 76,
+              "column": "date",
+              "value": "2026-10-16",
+              "message": "Ngày 2026-10-16 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 77,
+              "column": "date",
+              "value": "2026-10-17",
+              "message": "Ngày 2026-10-17 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 78,
+              "column": "date",
+              "value": "2026-10-18",
+              "message": "Ngày 2026-10-18 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 79,
+              "column": "date",
+              "value": "2026-10-19",
+              "message": "Ngày 2026-10-19 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 80,
+              "column": "date",
+              "value": "2026-10-20",
+              "message": "Ngày 2026-10-20 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 81,
+              "column": "date",
+              "value": "2026-10-21",
+              "message": "Ngày 2026-10-21 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 82,
+              "column": "date",
+              "value": "2026-10-22",
+              "message": "Ngày 2026-10-22 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 83,
+              "column": "date",
+              "value": "2026-10-23",
+              "message": "Ngày 2026-10-23 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 84,
+              "column": "date",
+              "value": "2026-10-24",
+              "message": "Ngày 2026-10-24 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 85,
+              "column": "date",
+              "value": "2026-10-25",
+              "message": "Ngày 2026-10-25 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 86,
+              "column": "date",
+              "value": "2026-10-26",
+              "message": "Ngày 2026-10-26 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 87,
+              "column": "date",
+              "value": "2026-10-27",
+              "message": "Ngày 2026-10-27 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 88,
+              "column": "date",
+              "value": "2026-10-28",
+              "message": "Ngày 2026-10-28 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 89,
+              "column": "date",
+              "value": "2026-10-29",
+              "message": "Ngày 2026-10-29 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 90,
+              "column": "date",
+              "value": "2026-10-30",
+              "message": "Ngày 2026-10-30 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 91,
+              "column": "date",
+              "value": "2026-10-31",
+              "message": "Ngày 2026-10-31 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 92,
+              "column": "date",
+              "value": "2026-11-01",
+              "message": "Ngày 2026-11-01 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 93,
+              "column": "date",
+              "value": "2026-11-02",
+              "message": "Ngày 2026-11-02 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 94,
+              "column": "date",
+              "value": "2026-11-03",
+              "message": "Ngày 2026-11-03 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 95,
+              "column": "date",
+              "value": "2026-11-04",
+              "message": "Ngày 2026-11-04 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 96,
+              "column": "date",
+              "value": "2026-11-05",
+              "message": "Ngày 2026-11-05 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 97,
+              "column": "date",
+              "value": "2026-11-06",
+              "message": "Ngày 2026-11-06 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 98,
+              "column": "date",
+              "value": "2026-11-07",
+              "message": "Ngày 2026-11-07 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 99,
+              "column": "date",
+              "value": "2026-11-08",
+              "message": "Ngày 2026-11-08 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 100,
+              "column": "date",
+              "value": "2026-11-09",
+              "message": "Ngày 2026-11-09 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 101,
+              "column": "date",
+              "value": "2026-11-10",
+              "message": "Ngày 2026-11-10 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 102,
+              "column": "date",
+              "value": "2026-11-11",
+              "message": "Ngày 2026-11-11 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 103,
+              "column": "date",
+              "value": "2026-11-12",
+              "message": "Ngày 2026-11-12 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 104,
+              "column": "date",
+              "value": "2026-11-13",
+              "message": "Ngày 2026-11-13 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 105,
+              "column": "date",
+              "value": "2026-11-14",
+              "message": "Ngày 2026-11-14 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 106,
+              "column": "date",
+              "value": "2026-11-15",
+              "message": "Ngày 2026-11-15 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 107,
+              "column": "date",
+              "value": "2026-11-16",
+              "message": "Ngày 2026-11-16 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 108,
+              "column": "date",
+              "value": "2026-11-17",
+              "message": "Ngày 2026-11-17 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 109,
+              "column": "date",
+              "value": "2026-11-18",
+              "message": "Ngày 2026-11-18 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 110,
+              "column": "date",
+              "value": "2026-11-19",
+              "message": "Ngày 2026-11-19 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 111,
+              "column": "date",
+              "value": "2026-11-20",
+              "message": "Ngày 2026-11-20 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 112,
+              "column": "date",
+              "value": "2026-11-21",
+              "message": "Ngày 2026-11-21 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 113,
+              "column": "date",
+              "value": "2026-11-22",
+              "message": "Ngày 2026-11-22 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 114,
+              "column": "date",
+              "value": "2026-11-23",
+              "message": "Ngày 2026-11-23 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 115,
+              "column": "date",
+              "value": "2026-11-24",
+              "message": "Ngày 2026-11-24 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 116,
+              "column": "date",
+              "value": "2026-11-25",
+              "message": "Ngày 2026-11-25 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 117,
+              "column": "date",
+              "value": "2026-11-26",
+              "message": "Ngày 2026-11-26 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 118,
+              "column": "date",
+              "value": "2026-11-27",
+              "message": "Ngày 2026-11-27 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 119,
+              "column": "date",
+              "value": "2026-11-28",
+              "message": "Ngày 2026-11-28 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 120,
+              "column": "date",
+              "value": "2026-11-29",
+              "message": "Ngày 2026-11-29 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            },
+            {
+              "row": 121,
+              "column": "date",
+              "value": "2026-11-30",
+              "message": "Ngày 2026-11-30 vượt quá ngày nghiệp vụ 22/05/2016 hơn 35 ngày. Hệ thống dùng một ngày nghiệp vụ chung; hãy dời ngày dữ liệu về cùng mốc.",
+              "hint": null
+            }
+          ]
+        }
+      }
+    ],
+    "scenario_D": [
+      {
+        "step": "products",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "rows_total": 1,
+        "rows_inserted": 1,
+        "rows_updated": 0,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [],
+        "duration_ms": 60,
+        "sku_codes": [
+          "FOODS_3_902"
+        ]
+      },
+      {
+        "step": "locations",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "rows_total": 1,
+        "rows_inserted": 0,
+        "rows_updated": 1,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [],
+        "duration_ms": 31,
+        "codes": [
+          "CA_1"
+        ]
+      },
+      {
+        "step": "suppliers",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "file": "03_suppliers.csv",
+        "rows_total": 3,
+        "rows_inserted": 0,
+        "rows_updated": 3,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [
+          {
+            "row": 3,
+            "supplier_code": "SUP_FOOD_BAL",
+            "code": "LEAD_TIME_MISMATCH",
+            "message_vi": "thời gian giao nhập 7 ngày lệch hợp đồng 5 ngày"
+          }
+        ],
+        "duration_ms": 117
+      },
+      {
+        "step": "quotes",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "file": "04_quotes.csv",
+        "rows_total": 3,
+        "rows_inserted": 3,
+        "rows_updated": 0,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [
+          {
+            "row": 3,
+            "supplier_code": "SUP_FOOD_BAL",
+            "sku_code": "FOODS_3_902",
+            "store_code": "CA_1",
+            "code": "LEAD_TIME_MISMATCH",
+            "message_vi": "thời gian giao dữ liệu 7 ngày lệch hợp đồng 5 ngày, áp dụng 7 ngày"
+          }
+        ],
+        "duration_ms": 984
+      },
+      {
+        "step": "inventory",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "file": "05_inventory.csv",
+        "rows_total": 1,
+        "rows_inserted": 1,
+        "rows_updated": 0,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [],
+        "duration_ms": 179,
+        "created_policies": [
+          {
+            "sku_code": "FOODS_3_902",
+            "store_code": "CA_1",
+            "category": "FOODS",
+            "safety_days": 7.0,
+            "target_cover_days": 21.0,
+            "max_stock_days": 60.0,
+            "lead_time_days": 3,
+            "default_supplier_id": null,
+            "median_source": "trung vị nhóm FOODS tại CA_1"
+          }
+        ],
+        "forecast_status": "SKIPPED",
+        "forecast_reason": "Đã có lần dự báo hợp lệ đến ngày 22/05/2016 và không có chuỗi mới cần bổ sung",
+        "forecast_supplement_count": 0,
+        "forecast_rerun_triggered": false
+      },
+      {
+        "step": "sales",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "file": "06_sales.csv",
+        "rows_total": 100,
+        "rows_inserted": 100,
+        "rows_updated": 0,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [],
+        "duration_ms": 2694,
+        "forecast_status": "SUPPLEMENT_SCHEDULED",
+        "forecast_reason": null,
+        "forecast_supplement_count": 1,
+        "forecast_rerun_triggered": true
+      }
+    ],
+    "scenario_E": [
+      {
+        "step": "sales",
+        "http_status": 200,
+        "status": "SUCCESS",
+        "file": "A01_hop_le_23-29_05_2016.csv",
+        "rows_total": 210,
+        "rows_inserted": 210,
+        "rows_updated": 0,
+        "rows_skipped": 0,
+        "errors": [],
+        "warnings": [],
+        "duration_ms": 5408,
+        "forecast_status": "RETRAIN_SCHEDULED",
+        "forecast_reason": null,
+        "forecast_supplement_count": 0,
+        "forecast_rerun_triggered": true
+      }
+    ]
+  },
+  "T2": {
+    "confirmed_terms_in_test_db": {
+      "confirmed": 216,
+      "skipped": 0,
+      "total_pending_checked": 216
+    },
+    "scan_result": {
+      "scanned": 33,
+      "new_alerts": 3,
+      "updated_alerts": 8,
+      "alerts_by_severity": {
+        "HIGH": 2,
+        "MEDIUM": 9,
+        "LOW": 0
+      }
+    },
+    "alert_A": {
+      "id": 25,
+      "product_id": 55,
+      "location_id": 1,
+      "sku_code": "FOODS_3_901",
+      "store_code": "CA_1",
+      "alert_type": "SHORTAGE",
+      "severity": "HIGH",
+      "status": "OPEN",
+      "projected_date": "2016-05-23",
+      "detected_at": "2026-12-05T15:52:31.637838+00:00",
+      "details": {
+        "basis": "MEAN",
+        "on_hand": 3,
+        "on_order": 0,
+        "qty_note": null,
+        "excess_qty": 0,
+        "reduce_qty": 0,
+        "order_up_to": 100.5,
+        "risk_reason": {
+          "code": "NET_LE_ROP",
+          "text": "Cao vì tổng tồn 3 ≤ điểm đặt hàng lại 14,9 và tồn tại kho chỉ đủ 1,0 ngày (< 2 ngày)"
+        },
+        "safety_days": 7,
+        "safety_stock": 5.1,
+        "days_of_cover": 1.0,
+        "net_inventory": 3,
+        "reorder_point": 14.9,
+        "days_of_supply": 1.0,
+        "lead_time_days": 3,
+        "forecast_run_id": 16,
+        "mean_total_lead": 9.81,
+        "recommended_qty": 98,
+        "avg_daily_demand": 3.06,
+        "default_supplier": {
+          "supplier_code": null,
+          "supplier_name": null,
+          "lead_time_days": 3
+        },
+        "lead_time_source": {
+          "source": "RECOMMENDED_OPTION",
+          "quote_id": 5967,
+          "supplier_id": 1,
+          "supplier_code": "SUP_FOOD_FAST",
+          "supplier_name": "NCC giao nhanh (FOODS)",
+          "lead_time_days": 3
+        },
+        "suggested_action": null,
+        "on_hand_cover_days": 1.0,
+        "recommended_option": {
+          "qty": 98,
+          "score": 58.26,
+          "currency": "USD",
+          "quote_id": 5967,
+          "unit_price": 2.15,
+          "option_type": "FASTEST",
+          "supplier_id": 1,
+          "total_value": 210.7,
+          "supplier_code": "SUP_FOOD_FAST",
+          "supplier_name": "NCC giao nhanh (FOODS)",
+          "lead_time_days": 3,
+          "recommended_qty": 98,
+          "recommendation_basis": "URGENCY",
+          "expected_delivery_date": "2016-05-25"
+        },
+        "days_of_supply_display": "1"
+      },
+      "forecast_method": "LGBM_SUPPLEMENT",
+      "data_status": "FRESH",
+      "has_inventory": true,
+      "history_days": 120,
+      "lag_days": 0,
+      "series_note": "dự báo bằng mô hình chung, mã hàng mới chưa có trong dữ liệu huấn luyện"
+    },
+    "alert_B_exists": false,
+    "risk_B_level": "NONE",
+    "scenario_A_has_SKU_NOT_IN_PRICE_TABLE": true,
+    "series_state_ABD": [
+      {
+        "product_id": 55,
+        "location_id": 1,
+        "sku_code": "FOODS_3_901",
+        "product_name": "Sản phẩm thử nghiệm A",
+        "category": "FOODS",
+        "store_code": "CA_1",
+        "store_name": "California Store 1",
+        "first_sales_date": "2016-01-24",
+        "last_sales_date": "2016-05-22",
+        "history_days": 120,
+        "has_inventory": true,
+        "data_status": "FRESH",
+        "forecast_method": "LGBM_SUPPLEMENT",
+        "forecast_run_id": 16,
+        "lag_days": 0,
+        "note": "dự báo bằng mô hình chung, mã hàng mới chưa có trong dữ liệu huấn luyện",
+        "updated_at": "2026-12-05T15:52:29.607539+00:00",
+        "on_hand": 3,
+        "on_order": 0
+      },
+      {
+        "product_id": 58,
+        "location_id": 1,
+        "sku_code": "FOODS_3_902",
+        "product_name": "Sản phẩm thử nghiệm D (trễ)",
+        "category": "FOODS",
+        "store_code": "CA_1",
+        "store_name": "California Store 1",
+        "first_sales_date": "2016-02-06",
+        "last_sales_date": "2016-05-15",
+        "history_days": 100,
+        "has_inventory": true,
+        "data_status": "LAGGING",
+        "forecast_method": "FALLBACK_MEAN7",
+        "forecast_run_id": 16,
+        "lag_days": 7,
+        "note": "dự báo đơn giản bằng trung bình 7 ngày gần nhất do dữ liệu trễ 7 ngày; khoảng thấp–cao chưa được hiệu chỉnh",
+        "updated_at": "2026-12-05T15:52:29.607539+00:00",
+        "on_hand": 40,
+        "on_order": 0
+      },
+      {
+        "product_id": 56,
+        "location_id": 4,
+        "sku_code": "HOBBIES_2_901",
+        "product_name": "Sản phẩm thử nghiệm B",
+        "category": "HOBBIES",
+        "store_code": "HCM_1",
+        "store_name": "Cửa hàng TP.HCM 1",
+        "first_sales_date": "2016-04-18",
+        "last_sales_date": "2016-05-22",
+        "history_days": 35,
+        "has_inventory": true,
+        "data_status": "FRESH",
+        "forecast_method": "FALLBACK_MEAN7",
+        "forecast_run_id": 16,
+        "lag_days": 0,
+        "note": "dự báo đơn giản bằng trung bình 7 ngày gần nhất do mới có 35 ngày lịch sử; khoảng thấp–cao chưa được hiệu chỉnh",
+        "updated_at": "2026-12-05T15:52:29.607539+00:00",
+        "on_hand": 99,
+        "on_order": 0
+      }
+    ],
+    "forecast_counts_run16": [
+      {
+        "sku_code": "FOODS_3_901",
+        "store_code": "CA_1",
+        "cnt": 28,
+        "sum_mean_28d": 85.74
+      },
+      {
+        "sku_code": "FOODS_3_902",
+        "store_code": "CA_1",
+        "cnt": 28,
+        "sum_mean_28d": 75.88
+      },
+      {
+        "sku_code": "HOBBIES_2_901",
+        "store_code": "HCM_1",
+        "cnt": 28,
+        "sum_mean_28d": 92.12
+      }
+    ]
+  },
+  "T3": {
+    "scenario_A_expected_28d_mean": "85,7",
+    "scenario_B_expected_7d_mean": "23,0",
+    "scenario_A_pass": 3,
+    "scenario_B_pass": 3,
+    "fabricated_suspect_count": 0,
+    "runs": {
+      "scenario_A": [
+        {
+          "attempt": 1,
+          "status": "SUCCEEDED",
+          "purchase_request_code": "PR-20261205-0002",
+          "final_answer_source": "MODEL_SLOTS",
+          "final_answer": "Dự báo nhu cầu cho FOODS_3_901 tại CA_1 là 85,7 đv (28 ngày, 23/05–19/06/2016) (68,8–114,5 đv (khoảng 80%, 28 ngày)), với khoảng ngày dự báo dự báo bằng mô hình chung, mã hàng mới chưa có trong dữ liệu huấn luyện. Tồn kho hiện tại 3 đv (tại kho + đang về), rủi ro mức Cao. Đã lập phiếu PR-20261205-0002 ở trạng thái Nháp (chờ người quản lý phê duyệt) theo phương án khuyến nghị NCC giao nhanh (FOODS), giao trong 3 ngày, đơn giá 2,15 USD, tổng 210,70 USD (98 đv), giao dự kiến 25/05/2016.",
+          "unverified_numbers": [],
+          "duration_ms": 24735,
+          "passed": true
+        },
+        {
+          "attempt": 2,
+          "status": "SUCCEEDED",
+          "purchase_request_code": "PR-20261205-0002",
+          "final_answer_source": "MODEL_SLOTS",
+          "final_answer": "Dự báo nhu cầu cho FOODS_3_901 tại CA_1 là 85,7 đv (28 ngày, 23/05–19/06/2016) (68,8–114,5 đv (khoảng 80%, 28 ngày), dự báo bằng mô hình chung, mã hàng mới chưa có trong dữ liệu huấn luyện). Tồn kho hiện tại 3 đv (tại kho + đang về), rủi ro mức Cao. Đã lập phiếu PR-20261205-0002 ở trạng thái Nháp (chờ người quản lý phê duyệt) theo phương án khuyến nghị NCC giao nhanh (FOODS), giao trong 3 ngày, đơn giá 2,15 USD, tổng 210,70 USD (98 đv), giao dự kiến 25/05/2016.",
+          "unverified_numbers": [],
+          "duration_ms": 21587,
+          "passed": true
+        },
+        {
+          "attempt": 3,
+          "status": "SUCCEEDED",
+          "purchase_request_code": "PR-20261205-0002",
+          "final_answer_source": "MODEL_SLOTS",
+          "final_answer": "Dự báo nhu cầu cho FOODS_3_901 tại CA_1 là 85,7 đv (28 ngày, 23/05–19/06/2016) (68,8–114,5 đv (khoảng 80%, 28 ngày), dự báo bằng mô hình chung, mã hàng mới chưa có trong dữ liệu huấn luyện). Tồn kho hiện tại 3 đv (tại kho + đang về), rủi ro mức Cao. Đã lập phiếu PR-20261205-0002 ở trạng thái Nháp (chờ người quản lý phê duyệt) theo phương án khuyến nghị NCC giao nhanh (FOODS), giao trong 3 ngày, đơn giá 2,15 USD, tổng 210,70 USD (98 đv), giao dự kiến 25/05/2016.",
+          "unverified_numbers": [],
+          "duration_ms": 21440,
+          "passed": true
+        }
+      ],
+      "scenario_B": [
+        {
+          "attempt": 1,
+          "status": "SUCCEEDED",
+          "expected_mean_7d": "23,0",
+          "final_answer_source": "MODEL_SLOTS",
+          "final_answer": "Dự báo nhu cầu cho HOBBIES_2_901 tại HCM_1 là 23,0 đv (7 ngày, 23/05–29/05/2016), với khoảng thấp–cao 9,2–43,8 đv (khoảng P10–P90 chưa hiệu chỉnh, 7 ngày) (dự báo đơn giản bằng trung bình 7 ngày gần nhất do mới có 35 ngày lịch sử; khoảng thấp–cao chưa được hiệu chỉnh).",
+          "unverified_numbers": [],
+          "duration_ms": 5265,
+          "passed": true
+        },
+        {
+          "attempt": 2,
+          "status": "SUCCEEDED",
+          "expected_mean_7d": "23,0",
+          "final_answer_source": "MODEL_SLOTS",
+          "final_answer": "Dự báo nhu cầu cho HOBBIES_2_901 tại HCM_1 là 23,0 đv (7 ngày, 23/05–29/05/2016), với khoảng thấp–cao 9,2–43,8 đv (khoảng P10–P90 chưa hiệu chỉnh, 7 ngày) (dự báo đơn giản bằng trung bình 7 ngày gần nhất do mới có 35 ngày lịch sử; khoảng thấp–cao chưa được hiệu chỉnh).",
+          "unverified_numbers": [],
+          "duration_ms": 4638,
+          "passed": true
+        },
+        {
+          "attempt": 3,
+          "status": "SUCCEEDED",
+          "expected_mean_7d": "23,0",
+          "final_answer_source": "MODEL_SLOTS",
+          "final_answer": "Dự báo nhu cầu cho HOBBIES_2_901 tại HCM_1 là 23,0 đv (7 ngày, 23/05–29/05/2016), với khoảng thấp–cao 9,2–43,8 đv (khoảng P10–P90 chưa hiệu chỉnh, 7 ngày) (dự báo đơn giản bằng trung bình 7 ngày gần nhất do mới có 35 ngày lịch sử; khoảng thấp–cao chưa được hiệu chỉnh).",
+          "unverified_numbers": [],
+          "duration_ms": 4822,
+          "passed": true
+        }
+      ]
+    }
+  },
+  "T4": {
+    "new_run_with_ABD": {
+      "id": 17,
+      "trained_until": "2016-05-29",
+      "model_version": "v1.1-full-2016-05-29"
+    },
+    "new_run_clean_M5": {
+      "id": 17,
+      "trained_until": "2016-05-29"
+    },
+    "lgbm_series_count_with_ABD": 30,
+    "lgbm_series_count_clean_M5": 30,
+    "same_series_set": true,
+    "total_28d_mean_with_ABD": 3303.54,
+    "total_28d_mean_clean_M5": 3303.54,
+    "total_rel_diff_pct": 0.0,
+    "max_sku_rel_diff_pct": 0.0,
+    "ABD_states_after_E": [
+      {
+        "sku_code": "FOODS_3_901",
+        "store_code": "CA_1",
+        "forecast_method": "FALLBACK_MEAN7",
+        "data_status": "LAGGING",
+        "lag_days": 7,
+        "forecast_run_id": 17
+      },
+      {
+        "sku_code": "FOODS_3_902",
+        "store_code": "CA_1",
+        "forecast_method": "FALLBACK_MEAN7",
+        "data_status": "LAGGING",
+        "lag_days": 14,
+        "forecast_run_id": 17
+      },
+      {
+        "sku_code": "HOBBIES_2_901",
+        "store_code": "HCM_1",
+        "forecast_method": "FALLBACK_MEAN7",
+        "data_status": "LAGGING",
+        "lag_days": 7,
+        "forecast_run_id": 17
+      }
+    ],
+    "M5_lgbm_count_after_E": 30
+  },
+  "T6": {
+    "series_state_summary": [
+      {
+        "data_status": "FRESH",
+        "forecast_method": "LGBM",
+        "forecast_run_id": 16,
+        "cnt": 30
+      }
+    ],
+    "demand_forecasts_count": 8400,
+    "products_count": 30,
+    "inventory_levels_count": 30,
+    "contract_terms_by_status": [
+      {
+        "status": "CONFIRMED",
+        "c": 101
+      },
+      {
+        "status": "PENDING",
+        "c": 115
+      }
+    ]
+  }
+}

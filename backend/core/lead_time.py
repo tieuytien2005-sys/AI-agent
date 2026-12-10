@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Optional, Union
 
 from backend.core.business_date import get_active_forecast_run, resolve_business_date
 from backend.core.database import execute_sql, get_db, text
+from backend.core.settings import get_setting
 from backend.core.vn_format import fmt_date, fmt_money, fmt_number, format_vn_number
 
 logger = logging.getLogger("procurement_backend")
@@ -837,6 +838,7 @@ def _dedupe_quote_rows(rows: List[Dict[str, Any]], biz_date: dt.date) -> List[Di
             vf = r.get("valid_from")
             vt = r.get("valid_to")
             vt_date = dt.date.fromisoformat(str(vt)[:10]) if vt is not None else None
+            has_ot = r.get("on_time_rate") is not None
             by_sup[sid] = {
                 "quote_id": qid,
                 "quote_valid_from": str(vf) if vf is not None else None,
@@ -845,11 +847,13 @@ def _dedupe_quote_rows(rows: List[Dict[str, Any]], biz_date: dt.date) -> List[Di
                 "supplier_id": sid,
                 "supplier_code": str(r["supplier_code"]),
                 "supplier_name": str(r["supplier_name"]),
+                "supplier_category": r.get("supplier_category"),
                 "base_unit_price": float(r["base_unit_price"]),
                 "currency": str(r.get("currency") or "USD").strip(),
                 "lead_time_days": int(r["lead_time_days"]),
                 "moq": int(r.get("moq") or 1),
-                "on_time_rate": float(r["on_time_rate"]) if r.get("on_time_rate") is not None else 0.85,
+                "on_time_rate": float(r["on_time_rate"]) if has_ot else None,
+                "no_history": not has_ot,
                 "defect_rate": float(r["defect_rate"]) if r.get("defect_rate") is not None else 0.02,
                 "performance_score": float(r["total_score"]) if r.get("total_score") is not None else 80.0,
                 "price_breaks": [],
@@ -893,12 +897,14 @@ def preload_scan_cache(
                           ip.safety_days, ip.target_cover_days, ip.max_stock_days,
                           ip.default_supplier_id, ip.lead_time_days AS policy_lead_time_days,
                           s.code AS def_supplier_code, s.name AS def_supplier_name,
-                          s.lead_time_days AS def_supplier_lt
+                          s.lead_time_days AS def_supplier_lt,
+                          ss.forecast_method, ss.data_status, ss.history_days, ss.lag_days
                    FROM inventory_levels il
                    JOIN products p ON p.id = il.product_id
                    JOIN locations l ON l.id = il.location_id
                    LEFT JOIN inventory_policies ip ON ip.product_id = il.product_id AND ip.location_id = il.location_id
                    LEFT JOIN suppliers s ON s.id = ip.default_supplier_id
+                   LEFT JOIN series_state ss ON ss.product_id = il.product_id AND ss.location_id = il.location_id
                    ORDER BY il.product_id, il.location_id"""
             )
         ).cursor.fetchall()
@@ -925,7 +931,7 @@ def preload_scan_cache(
                 """SELECT sq.id AS quote_id, sq.product_id, sq.location_id, sq.supplier_id,
                           sq.base_unit_price, sq.currency, sq.lead_time_days, sq.moq,
                           sq.valid_from, sq.valid_to,
-                          s.code AS supplier_code, s.name AS supplier_name,
+                          s.code AS supplier_code, s.name AS supplier_name, s.category AS supplier_category,
                           se.on_time_rate, se.defect_rate, se.total_score,
                           qpb.min_qty, qpb.unit_price AS break_unit_price
                    FROM supplier_quotes sq
@@ -988,14 +994,27 @@ def resolve_order_option(
     scan_cache: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
-    Hàm dùng chung thuần chỉ đọc (A1) chọn phương án nhà cung cấp khuyến nghị duy nhất cho:
+    Hàm dùng chung thuần chỉ đọc (A1, RAG 3A/3B) chọn phương án nhà cung cấp khuyến nghị duy nhất cho:
     get_stock_risk, POST /api/alerts/scan, evaluate_supplier_options và create_purchase_request.
     Cùng cách chấm điểm 40/30/30, cùng quy tắc khẩn cấp và cùng số lượng riêng theo lead_time của từng NCC.
+
+    Quy tắc chiết khấu (RAG 3B 0.3):
+    - Chiết khấu bậc số lượng trong hợp đồng đã xác nhận (discount_source='CONTRACT') THAY CHO bậc giá
+      trong báo giá (quote_price_breaks), tuyệt đối không cộng dồn.
+    - Khi hợp đồng chưa xác nhận điều khoản chiết khấu, hệ thống dùng bậc giá trong báo giá
+      (discount_source='QUOTE_BREAK' nếu được giảm, ngược lại 'NONE').
+    - Giá trần luôn so với base_unit_price (đơn giá gốc trước chiết khấu).
+    - total_after_discount = round(qty * base_unit_price * (1 - d), 2) tính từ đơn giá gốc
+      (nên có thể lệch vài xu so với qty * net_unit_price).
     """
     from backend.agent.tools.purchase_request import compute_order_plan
     from backend.agent.tools.stock_risk import classify_stock_risk
     from backend.agent.tools.supplier_options import score_supplier_quotes
     from backend.agent.tools.supplier_quotes import reprice_quote_for_qty
+    from backend.core.contract_compliance import (
+        check_option_compliance,
+        get_category_median_on_time_rate,
+    )
 
     p_id = int(product_id)
     l_id = int(location_id)
@@ -1004,8 +1023,16 @@ def resolve_order_option(
     eff_fallback_qty = max(1, int(fallback_qty or 100))
 
     # 1. Đọc tồn kho, chính sách, dự báo (dùng scan_cache nếu có)
+    from backend.core.series_state import format_forecast_method_note, get_series_state_map
+
     cached_pair = scan_cache["pairs"].get((p_id, l_id)) if isinstance(scan_cache, dict) else None
+    series_method = "LGBM"
+    series_data_status: Optional[str] = None
+    series_history_days: Optional[int] = None
+    series_lag_days: Optional[int] = None
     if cached_pair is not None:
+        sku_code = str(cached_pair["sku_code"])
+        store_code = str(cached_pair["store_code"])
         on_hand = int(cached_pair["on_hand"])
         on_order = int(cached_pair["on_order"])
         safety_days = float(cached_pair["safety_days"]) if cached_pair.get("safety_days") is not None else 7.0
@@ -1019,14 +1046,39 @@ def resolve_order_option(
         target_run_id = scan_cache.get("forecast_run_id")
         interval_calibration = scan_cache.get("interval_calibration")
         forecast_rows = scan_cache["forecasts"].get((p_id, l_id), [])
+        if cached_pair.get("forecast_method"):
+            series_method = str(cached_pair["forecast_method"])
+        series_data_status = cached_pair.get("data_status")
+        if cached_pair.get("history_days") is not None:
+            series_history_days = int(cached_pair["history_days"])
+        if cached_pair.get("lag_days") is not None:
+            series_lag_days = int(cached_pair["lag_days"])
     else:
         ensure_policy_lead_time_schema()
+        meta_rows = execute_sql(
+            "SELECT p.sku_code, l.code AS store_code FROM products p, locations l WHERE p.id = %(p)s AND l.id = %(l)s LIMIT 1",
+            {"p": p_id, "l": l_id},
+        )
+        sku_code = str(meta_rows[0]["sku_code"]) if meta_rows else ""
+        store_code = str(meta_rows[0]["store_code"]) if meta_rows else ""
         inv_rows = execute_sql(
             "SELECT on_hand, on_order FROM inventory_levels WHERE product_id = %(p)s AND location_id = %(l)s",
             {"p": p_id, "l": l_id},
         )
-        on_hand = int(inv_rows[0]["on_hand"]) if inv_rows else 0
-        on_order = int(inv_rows[0]["on_order"]) if inv_rows else 0
+        if not inv_rows:
+            return {
+                "error": "NO_INVENTORY",
+                "product_id": p_id,
+                "location_id": l_id,
+                "sku_code": sku_code,
+                "store_code": store_code,
+                "message": (
+                    f"Chưa có dữ liệu tồn kho của {sku_code} tại {store_code}. "
+                    "Vui lòng nạp file tồn kho (inventory) trước khi kiểm tra rủi ro hoặc lập phiếu."
+                ),
+            }
+        on_hand = int(inv_rows[0]["on_hand"])
+        on_order = int(inv_rows[0]["on_order"])
 
         pol_rows = execute_sql(
             """SELECT ip.safety_days, ip.target_cover_days, ip.max_stock_days,
@@ -1073,38 +1125,63 @@ def resolve_order_option(
                    LIMIT 28""",
                 {"rid": target_run_id, "p": p_id, "l": l_id, "sd": biz_date + dt.timedelta(days=1)},
             )
+            if not forecast_rows:
+                # Khi business_date bị dời qua cuối horizon (vd SIMULATION_TODAY_OVERRIDE), dùng lại 28 ngày đã có của run
+                forecast_rows = execute_sql(
+                    """SELECT df.p50, df.mean
+                       FROM demand_forecasts df
+                       WHERE df.run_id = %(rid)s AND df.product_id = %(p)s AND df.location_id = %(l)s
+                       ORDER BY df.forecast_date ASC
+                       LIMIT 28""",
+                    {"rid": target_run_id, "p": p_id, "l": l_id},
+                )
+
+        ss_entry = get_series_state_map(product_id=p_id, location_id=l_id).get((p_id, l_id))
+        if ss_entry:
+            if ss_entry.get("forecast_method"):
+                series_method = str(ss_entry["forecast_method"])
+            series_data_status = ss_entry.get("data_status")
+            if ss_entry.get("history_days") is not None:
+                series_history_days = int(ss_entry["history_days"])
+            if ss_entry.get("lag_days") is not None:
+                series_lag_days = int(ss_entry["lag_days"])
+
+    if not forecast_rows:
+        return {
+            "error": "NO_FORECAST",
+            "product_id": p_id,
+            "location_id": l_id,
+            "sku_code": sku_code,
+            "store_code": store_code,
+            "message": (
+                f"Chưa có dữ liệu dự báo cho {sku_code} tại {store_code}. "
+                "Vui lòng nạp dữ liệu bán hàng và chạy dự báo bổ sung trước khi kiểm tra rủi ro hoặc lập phiếu."
+            ),
+        }
+
+    # S4: FALLBACK_MEAN7 không dùng hiệu chỉnh khoảng 80% của LightGBM
+    if series_method.upper() == "FALLBACK_MEAN7":
+        interval_calibration = None
 
     net_inventory = on_hand + on_order
     use_mean = False
     daily_demand: List[float] = []
-    if forecast_rows:
-        if all(r.get("mean") is not None for r in forecast_rows):
-            daily_demand = [float(r["mean"]) for r in forecast_rows]
-            use_mean = True
-        else:
-            daily_demand = [float(r["p50"]) for r in forecast_rows]
-        avg_demand = sum(daily_demand) / len(daily_demand)
-        forecast_28d_total = sum(daily_demand)
+    if all(r.get("mean") is not None for r in forecast_rows):
+        daily_demand = [float(r["mean"]) for r in forecast_rows]
+        use_mean = True
     else:
-        hist_rows = execute_sql(
-            """SELECT AVG(qty_sold) AS avg_qty, SUM(qty_sold) AS sum_qty
-               FROM (
-                   SELECT qty_sold FROM demand_history
-                   WHERE product_id = %(p)s AND location_id = %(l)s AND sale_date <= %(d)s
-                   ORDER BY sale_date DESC LIMIT 28
-               ) t""",
-            {"p": p_id, "l": l_id, "d": eff_date},
-        )
-        avg_demand = float(hist_rows[0]["avg_qty"]) if hist_rows and hist_rows[0]["avg_qty"] is not None else 0.05
-        forecast_28d_total = float(hist_rows[0]["sum_qty"]) if hist_rows and hist_rows[0]["sum_qty"] is not None else round(avg_demand * 28, 1)
-        daily_demand = [avg_demand] * 28
-        target_run_id = None
+        daily_demand = [float(r["p50"]) for r in forecast_rows]
+    raw_avg_demand = sum(daily_demand) / len(daily_demand)
+    forecast_28d_total = sum(daily_demand)
 
-    avg_demand = max(avg_demand, 0.05)
-    days_of_cover = round(on_hand / avg_demand, 1) if avg_demand > 0 else 999.0
+    avg_demand = max(raw_avg_demand, 0.05)
+    days_of_cover = 999.0 if raw_avg_demand <= 0 else round(on_hand / avg_demand, 1)
     stockout_date = biz_date + dt.timedelta(days=max(0, math.floor(days_of_cover)))
     target_cover_val: Union[int, float] = int(target_cover_days) if float(target_cover_days).is_integer() else target_cover_days
     basis = "MEAN" if (use_mean and interval_calibration) else "P50"
+    forecast_method_note = format_forecast_method_note(
+        series_method, series_history_days or 0, series_lag_days
+    )
 
     plan_inputs = {
         "on_hand": on_hand,
@@ -1118,10 +1195,16 @@ def resolve_order_option(
         "interval_calibration": interval_calibration,
         "daily_demand": daily_demand,
         "use_mean": use_mean,
+        "raw_avg_demand": raw_avg_demand,
         "avg_demand": avg_demand,
         "forecast_28d_total": forecast_28d_total,
         "days_of_cover": days_of_cover,
         "basis": basis,
+        "forecast_method": series_method,
+        "data_status": series_data_status,
+        "history_days": series_history_days,
+        "lag_days": series_lag_days,
+        "forecast_method_note": forecast_method_note,
     }
 
     # 2. Đọc danh sách báo giá hiệu lực tại business_date
@@ -1135,7 +1218,7 @@ def resolve_order_option(
         q_sql = """
             SELECT sq.id AS quote_id, sq.supplier_id, sq.base_unit_price, sq.currency,
                    sq.lead_time_days, sq.moq, sq.valid_from, sq.valid_to,
-                   s.code AS supplier_code, s.name AS supplier_name,
+                   s.code AS supplier_code, s.name AS supplier_name, s.category AS supplier_category,
                    se.on_time_rate, se.defect_rate, se.total_score,
                    qpb.min_qty, qpb.unit_price AS break_unit_price
             FROM supplier_quotes sq
@@ -1244,30 +1327,194 @@ def resolve_order_option(
             "plan_inputs": plan_inputs,
         }
 
-    # 4. Mỗi NCC dùng số lượng recommended_qty riêng theo lead_time_days của mình (giữ nguyên logic báo cáo 9 & 11)
-    quotes: List[Dict[str, Any]] = []
-    for q in quotes_raw:
-        sup_plan = compute_order_plan(
+    # 4. Kiểm tra hợp đồng (S1/S2) cho từng phương án, áp dụng MOQ (Q4), thời gian giao (Q5), chiết khấu (Q6) và Q10
+    evaluated_quotes: List[Dict[str, Any]] = []
+    median_cache: Dict[Optional[str], float] = {}
+    with get_db() as comp_session:
+        for q in quotes_raw:
+            item_q = dict(q)
+            if item_q.get("no_history") or item_q.get("on_time_rate") is None:
+                cat_key = item_q.get("supplier_category")
+                if cat_key not in median_cache:
+                    median_cache[cat_key] = get_category_median_on_time_rate(comp_session, cat_key)
+                item_q["on_time_rate"] = median_cache[cat_key]
+                item_q["no_history"] = True
+            else:
+                item_q["no_history"] = False
+
+            data_moq = int(item_q["moq"])
+            data_lt = int(item_q["lead_time_days"])
+            base_up = round(float(item_q["base_unit_price"]), 2)
+
+            comp = check_option_compliance(
+                comp_session,
+                supplier_id=int(item_q["supplier_id"]),
+                sku_code=sku_code,
+                store_code=store_code,
+                unit_price=base_up,
+                qty=eff_fallback_qty,
+                data_moq=data_moq,
+                data_lead_time_days=data_lt,
+                as_of=biz_date,
+            )
+            moq_used = int(comp["moq_used"])
+            lead_time_used = int(comp["lead_time_used"])
+
+            sup_plan = compute_order_plan(
+                daily_demand=daily_demand,
+                lead_time_days=lead_time_used,
+                safety_days=safety_days,
+                target_cover_days=target_cover_days,
+                net_inventory=net_inventory,
+                interval_calibration=interval_calibration,
+                use_mean=use_mean,
+            )
+            raw_plan_qty = int(sup_plan["recommended_qty"])
+            plan_qty = max(raw_plan_qty, moq_used) if raw_plan_qty > 0 else 0
+            sup_plan["raw_recommended_qty"] = raw_plan_qty
+            sup_plan["recommended_qty"] = plan_qty
+            eff_sup_qty = plan_qty if plan_qty > 0 else max(eff_fallback_qty, moq_used)
+
+            if eff_sup_qty != eff_fallback_qty:
+                comp = check_option_compliance(
+                    comp_session,
+                    supplier_id=int(item_q["supplier_id"]),
+                    sku_code=sku_code,
+                    store_code=store_code,
+                    unit_price=base_up,
+                    qty=eff_sup_qty,
+                    data_moq=data_moq,
+                    data_lead_time_days=data_lt,
+                    as_of=biz_date,
+                )
+
+            discount_unconfirmed = any(
+                c.get("code") == "TERMS_UNCONFIRMED" and "chiết khấu" in str(c.get("message_vi") or "")
+                for c in comp["checks"]
+            )
+            use_contract_discount = (
+                comp["contract_no"] is not None
+                and (float(comp["discount_pct"]) > 0 or not discount_unconfirmed)
+            )
+            if use_contract_discount:
+                discount_pct = comp["discount_pct"]
+                discount_source = comp.get("discount_source") or ("CONTRACT" if float(discount_pct) > 0 else "NONE")
+                discount_clause = comp.get("discount_clause") if discount_source == "CONTRACT" else None
+                # Tổng tính từ đơn giá gốc (base_unit_price), có thể lệch vài xu so với qty × net_unit_price
+                total_before_discount = comp["total_before_discount"]
+                total_after_discount = comp["total_after_discount"]
+                net_unit_price = round(base_up * (1.0 - float(discount_pct) / 100.0), 2)
+                applicable_unit_price = net_unit_price
+                applied_disc_rate = round(float(discount_pct) / 100.0, 4)
+            else:
+                repriced = reprice_quote_for_qty(item_q, eff_sup_qty)
+                applicable_unit_price = repriced["applicable_unit_price"]
+                net_unit_price = applicable_unit_price
+                applied_disc_rate = repriced["applied_discount_rate"]
+                disc_p = round(applied_disc_rate * 100.0, 2)
+                discount_pct = int(disc_p) if float(disc_p).is_integer() else disc_p
+                discount_source = "QUOTE_BREAK" if applied_disc_rate > 0 else "NONE"
+                discount_clause = None
+                total_before_discount = round(eff_sup_qty * base_up, 2)
+                total_after_discount = repriced["total_value"]
+
+            item_q["data_moq"] = data_moq
+            item_q["data_lead_time_days"] = data_lt
+            item_q["moq_used"] = moq_used
+            item_q["lead_time_used"] = lead_time_used
+            item_q["lead_time_days"] = lead_time_used
+            item_q["qty"] = eff_sup_qty
+            item_q["recommended_qty"] = plan_qty
+            item_q["base_unit_price"] = base_up
+            item_q["net_unit_price"] = net_unit_price
+            item_q["applicable_unit_price"] = applicable_unit_price
+            item_q["applied_discount_rate"] = applied_disc_rate
+            item_q["discount_source"] = discount_source
+            item_q["discount_pct"] = discount_pct
+            item_q["discount_clause"] = discount_clause
+            item_q["total_before_discount"] = total_before_discount
+            item_q["total_after_discount"] = total_after_discount
+            item_q["total_value"] = total_after_discount
+            item_q["expected_delivery_date"] = str(biz_date + dt.timedelta(days=lead_time_used))
+            item_q["contract_no"] = comp["contract_no"]
+            item_q["compliance_status"] = comp["status"]
+            item_q["compliance_checks"] = comp["checks"]
+            item_q["compliance"] = comp
+            item_q["order_plan"] = sup_plan
+            evaluated_quotes.append(item_q)
+
+    valid_quotes = [x for x in evaluated_quotes if x["compliance_status"] != "BLOCKED"]
+    blocked_quotes = [x for x in evaluated_quotes if x["compliance_status"] == "BLOCKED"]
+    for b in blocked_quotes:
+        b["composite_score"] = None
+        b["score"] = None
+
+    # Q8: Mọi phương án đều vi phạm cứng -> không chọn khuyến nghị, trả lý do từng NCC
+    if not valid_quotes:
+        reason_parts = []
+        for b in blocked_quotes:
+            hard_msgs = [
+                c["message_vi"]
+                for c in b["compliance_checks"]
+                if c.get("severity") == "HARD" and c.get("message_vi")
+            ]
+            reason_parts.append(
+                f"{b['supplier_name']}: {'; '.join(hard_msgs) if hard_msgs else 'vi phạm điều khoản hợp đồng'}"
+            )
+        no_valid_reason = "Mọi phương án đều vi phạm hợp đồng: " + " | ".join(reason_parts)
+        fb_plan = compute_order_plan(
             daily_demand=daily_demand,
-            lead_time_days=q["lead_time_days"],
+            lead_time_days=def_lt,
             safety_days=safety_days,
             target_cover_days=target_cover_days,
             net_inventory=net_inventory,
             interval_calibration=interval_calibration,
             use_mean=use_mean,
         )
-        plan_qty = int(sup_plan["recommended_qty"])
-        eff_sup_qty = plan_qty if plan_qty > 0 else eff_fallback_qty
-        repriced = reprice_quote_for_qty(q, eff_sup_qty)
-        repriced["recommended_qty"] = plan_qty
-        repriced["order_plan"] = sup_plan
-        quotes.append(repriced)
+        return {
+            "option_type": None,
+            "recommended": None,
+            "all_blocked": True,
+            "no_valid_option_reason": no_valid_reason,
+            "recommendation_basis": None,
+            "supplier_id": None,
+            "supplier_code": None,
+            "supplier_name": None,
+            "quote_id": None,
+            "lead_time_days": def_lt,
+            "unit_price": None,
+            "total_value": None,
+            "currency": str(blocked_quotes[0].get("currency", "USD")).strip(),
+            "qty": int(fb_plan["recommended_qty"]),
+            "recommended_qty": int(fb_plan["recommended_qty"]),
+            "expected_delivery_date": str(biz_date + dt.timedelta(days=def_lt)),
+            "score": None,
+            "recommendation_reason": no_valid_reason,
+            "stockout_date_estimate": str(stockout_date),
+            "order_plan": fb_plan,
+            "options": [],
+            "options_map": {},
+            "all_ranked_suppliers": blocked_quotes,
+            "default_supplier": default_supplier,
+            "lead_time_source": {
+                "lead_time_days": def_lt,
+                "supplier_id": def_sup_id,
+                "supplier_code": def_sup_code,
+                "supplier_name": def_sup_name,
+                "quote_id": None,
+                "source": "POLICY_FALLBACK",
+            },
+            "plan_inputs": plan_inputs,
+        }
 
-    # 5. Chấm điểm 40/30/30 trên số lượng riêng của từng NCC và phân định 3 phương án
-    scored_quotes = score_supplier_quotes(quotes, weights=weights, biz_date=biz_date)
-    cheapest_item = min(scored_quotes, key=lambda x: (x["applicable_unit_price"], -x["composite_score"]))
-    fastest_item = min(scored_quotes, key=lambda x: (x["lead_time_days"], -x["composite_score"]))
-    balanced_item = max(scored_quotes, key=lambda x: x["composite_score"])
+    # 5. Chấm điểm 40/30/30 chỉ trên các phương án hợp lệ (không gồm BLOCKED)
+    scored_valid = score_supplier_quotes(valid_quotes, weights=weights, biz_date=biz_date)
+    scored_valid.sort(key=lambda x: (-float(x["composite_score"]), int(x["supplier_id"])))
+    all_ranked = scored_valid + blocked_quotes
+
+    cheapest_item = min(scored_valid, key=lambda x: (x["applicable_unit_price"], -x["composite_score"]))
+    fastest_item = min(scored_valid, key=lambda x: (x["lead_time_days"], -x["composite_score"]))
+    balanced_item = max(scored_valid, key=lambda x: x["composite_score"])
 
     def _build_option(opt_type: str, item: Dict[str, Any], pros: str, trade_offs: str) -> Dict[str, Any]:
         return {
@@ -1281,14 +1528,28 @@ def resolve_order_option(
             "quote_is_stale": bool(item.get("quote_is_stale", False)),
             "qty": item["qty"],
             "recommended_qty": item["recommended_qty"],
+            "base_unit_price": item["base_unit_price"],
             "unit_price": item["applicable_unit_price"],
-            "total_value": item["total_value"],
+            "net_unit_price": item["net_unit_price"],
+            "discount_source": item["discount_source"],
+            "discount_pct": item["discount_pct"],
+            "discount_clause": item["discount_clause"],
+            "total_before_discount": item["total_before_discount"],
+            "total_after_discount": item["total_after_discount"],
+            "total_value": item["total_after_discount"],
             "currency": str(item.get("currency", "USD")).strip(),
+            "moq_used": item["moq_used"],
+            "lead_time_used": item["lead_time_used"],
             "lead_time_days": item["lead_time_days"],
             "expected_delivery_date": item["expected_delivery_date"],
             "on_time_rate": item["on_time_rate"],
+            "no_history": bool(item.get("no_history", False)),
             "defect_rate": item["defect_rate"],
             "score": item["composite_score"],
+            "contract_no": item.get("contract_no"),
+            "compliance_status": item["compliance_status"],
+            "compliance_checks": item["compliance_checks"],
+            "compliance": item["compliance"],
             "price_breaks": item.get("price_breaks", []),
             "pros": pros,
             "trade_offs": trade_offs,
@@ -1327,7 +1588,7 @@ def resolve_order_option(
     best_key = min(options_map.keys(), key=score_key)
     best_opt = options_map[best_key]
 
-    best_risk_level, _ = classify_stock_risk(
+    best_risk_level, best_risk_type = classify_stock_risk(
         net_inventory=net_inventory,
         on_hand=on_hand,
         reorder_point=best_opt["order_plan"]["reorder_point"],
@@ -1335,13 +1596,16 @@ def resolve_order_option(
         safety_days=safety_days,
         avg_demand=avg_demand,
         max_stock_days=max_stock_days,
+        order_up_to=best_opt["order_plan"]["order_up_to"],
+        raw_avg_demand=raw_avg_demand,
     )
 
     recommended = best_key
     recommendation_basis = "SCORE"
     best_delivery = dt.date.fromisoformat(best_opt["expected_delivery_date"])
 
-    if best_risk_level in ("HIGH", "MEDIUM") and best_delivery > stockout_date:
+    urgency_enabled = bool(get_setting("scoring.urgency_enabled"))
+    if urgency_enabled and best_risk_type == "SHORTAGE" and best_risk_level in ("HIGH", "MEDIUM") and best_delivery > stockout_date:
         on_time_keys = [
             k for k in options_map
             if dt.date.fromisoformat(options_map[k]["expected_delivery_date"]) <= stockout_date
@@ -1401,27 +1665,42 @@ def resolve_order_option(
 
     return {
         "option_type": recommended,
+        "recommended": recommended,
+        "all_blocked": False,
+        "no_valid_option_reason": None,
         "recommendation_basis": recommendation_basis,
         "supplier_id": chosen_opt["supplier_id"],
         "supplier_code": chosen_opt["supplier_code"],
         "supplier_name": chosen_opt["supplier_name"],
         "quote_id": chosen_opt["quote_id"],
         "lead_time_days": chosen_opt["lead_time_days"],
+        "lead_time_used": chosen_opt["lead_time_used"],
+        "moq_used": chosen_opt["moq_used"],
+        "base_unit_price": chosen_opt["base_unit_price"],
         "unit_price": chosen_opt["unit_price"],
-        "total_value": chosen_opt["total_value"],
+        "net_unit_price": chosen_opt["net_unit_price"],
+        "discount_source": chosen_opt["discount_source"],
+        "discount_pct": chosen_opt["discount_pct"],
+        "discount_clause": chosen_opt["discount_clause"],
+        "total_before_discount": chosen_opt["total_before_discount"],
+        "total_after_discount": chosen_opt["total_after_discount"],
+        "total_value": chosen_opt["total_after_discount"],
         "currency": currency,
         "qty": chosen_opt["qty"],
         "recommended_qty": chosen_opt["recommended_qty"],
         "expected_delivery_date": chosen_opt["expected_delivery_date"],
         "on_time_rate": chosen_opt["on_time_rate"],
+        "no_history": chosen_opt["no_history"],
         "defect_rate": chosen_opt["defect_rate"],
         "score": chosen_opt["score"],
+        "compliance_status": chosen_opt["compliance_status"],
+        "compliance_checks": chosen_opt["compliance_checks"],
         "recommendation_reason": recommendation_reason,
         "stockout_date_estimate": str(stockout_date),
         "order_plan": chosen_opt["order_plan"],
         "options": [options_map[k] for k in ("FASTEST", "BALANCED", "CHEAPEST") if k in options_map],
         "options_map": options_map,
-        "all_ranked_suppliers": scored_quotes,
+        "all_ranked_suppliers": all_ranked,
         "default_supplier": default_supplier,
         "lead_time_source": {
             "lead_time_days": chosen_opt["lead_time_days"],

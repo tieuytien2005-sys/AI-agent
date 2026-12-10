@@ -1,0 +1,84 @@
+{
+  "recorded_at": "2026-12-06T07:57:16.813240+00:00",
+  "settings_version": 1,
+  "settings_hash": "5d9ef298ef40fbbf6434693cd8064c7dd87bb309b24c8baf5ed9c84e57352b05",
+  "scenario_A": {
+    "prompt": "Kiểm tra FOODS_3_901 ở CA_1, nếu thiếu hàng thì lập phiếu đề xuất",
+    "runs": [
+      {
+        "attempt": 1,
+        "status": "SUCCEEDED",
+        "purchase_request_code": "PR-20261206-0001",
+        "final_answer_source": "MODEL_SLOTS",
+        "final_answer_rewrites": 1,
+        "unverified_numbers": [],
+        "has_nested_parens": false,
+        "consecutive_dup_words": [],
+        "method_in_parens": false,
+        "final_answer": "Dự báo nhu cầu cho FOODS_3_901 tại CA_1 là 85,7 đv (28 ngày, 23/05–19/06/2016), với khoảng thấp–cao 68,8–114,5 đv (khoảng 80%, 28 ngày). Tồn kho hiện tại 3 đv, hàng đang về 0 đv, tổng tồn kho 3 đv (tại kho + đang về). Số ngày đủ hàng 1,0 ngày (chỉ tính tồn tại kho), số ngày đủ bán 1 ngày. Mức rủi ro tồn kho Cao do Cao vì tổng tồn 3 ≤ điểm đặt hàng lại 14,9 và tồn tại kho chỉ đủ 1,0 ngày (< 2 ngày). Cách dự báo: dự báo bằng mô hình chung, mã hàng mới chưa có trong dữ liệu huấn luyện.\n\nNếu thiếu hàng, sẽ lập phiếu đề xuất theo phương án khuyến nghị NCC giao nhanh (FOODS), giao trong 3 ngày, đơn giá 2,15 USD, tổng 210,70 USD (98 đv), giao dự kiến 25/05/2016. Lưu ý: giá trần chưa kiểm tra được vì điều khoản của HĐ-2016/FOOD-FAST chưa được xác nhận."
+      },
+      {
+        "attempt": 2,
+        "status": "SUCCEEDED",
+        "purchase_request_code": "PR-20261206-0001",
+        "final_answer_source": "MODEL_SLOTS",
+        "final_answer_rewrites": 1,
+        "unverified_numbers": [],
+        "has_nested_parens": false,
+        "consecutive_dup_words": [],
+        "method_in_parens": false,
+        "final_answer": "Dự báo nhu cầu cho FOODS_3_901 tại CA_1 là 85,7 đv (28 ngày, 23/05–19/06/2016), với khoảng thấp–cao 68,8–114,5 đv (khoảng 80%, 28 ngày). Tồn kho hiện tại 3 đv, hàng đang về 0 đv, tổng tồn kho 3 đv (tại kho + đang về). Số ngày đủ hàng 1,0 ngày (chỉ tính tồn tại kho), số ngày đủ bán 1 ngày. Mức rủi ro tồn kho Cao do Cao vì tổng tồn 3 ≤ điểm đặt hàng lại 14,9 và tồn tại kho chỉ đủ 1,0 ngày (< 2 ngày). Cách dự báo: dự báo bằng mô hình chung, mã hàng mới chưa có trong dữ liệu huấn luyện.\n\nNếu thiếu hàng, sẽ lập phiếu đề xuất theo phương án khuyến nghị NCC giao nhanh (FOODS), giao trong 3 ngày, đơn giá 2,15 USD, tổng 210,70 USD (98 đv), giao dự kiến 25/05/2016. Lưu ý: giá trần chưa kiểm tra được vì điều khoản của HĐ-2016/FOOD-FAST chưa được xác nhận."
+      },
+      {
+        "attempt": 3,
+        "status": "SUCCEEDED",
+        "purchase_request_code": "PR-20261206-0001",
+        "final_answer_source": "MODEL_SLOTS",
+        "final_answer_rewrites": 1,
+        "unverified_numbers": [],
+        "has_nested_parens": false,
+        "consecutive_dup_words": [],
+        "method_in_parens": false,
+        "final_answer": "Dự báo nhu cầu cho FOODS_3_901 tại CA_1 là 85,7 đv (28 ngày, 23/05–19/06/2016), với khoảng thấp–cao 68,8–114,5 đv (khoảng 80%, 28 ngày). Tồn kho hiện tại 3 đv, hàng đang về 0 đv, tổng tồn kho 3 đv (tại kho + đang về). Số ngày đủ hàng 1,0 ngày (chỉ tính tồn tại kho), số ngày đủ bán 1 ngày. Mức rủi ro tồn kho Cao do Cao vì tổng tồn 3 ≤ điểm đặt hàng lại 14,9 và tồn tại kho chỉ đủ 1,0 ngày (< 2 ngày). Cách dự báo: dự báo bằng mô hình chung, mã hàng mới chưa có trong dữ liệu huấn luyện.\n\nNếu thiếu hàng, sẽ lập phiếu đề xuất theo phương án khuyến nghị NCC giao nhanh (FOODS), giao trong 3 ngày, đơn giá 2,15 USD, tổng 210,70 USD (98 đv), giao dự kiến 25/05/2016. Lưu ý: giá trần chưa kiểm tra được vì điều khoản của HĐ-2016/FOOD-FAST chưa được xác nhận."
+      }
+    ]
+  },
+  "scenario_B": {
+    "prompt": "Tuần sau HOBBIES_2_901 ở HCM_1 bán bao nhiêu?",
+    "runs": [
+      {
+        "attempt": 1,
+        "status": "SUCCEEDED",
+        "final_answer_source": "MODEL_SLOTS",
+        "final_answer_rewrites": 0,
+        "unverified_numbers": [],
+        "has_nested_parens": false,
+        "consecutive_dup_words": [],
+        "method_in_parens": false,
+        "final_answer": "Dự báo nhu cầu cho HOBBIES_2_901 tại HCM_1 là 23,0 đv (7 ngày, 23/05–29/05/2016), với khoảng thấp–cao 9,2–43,8 đv (khoảng P10–P90 chưa hiệu chỉnh, 7 ngày). Cách dự báo: dự báo đơn giản bằng trung bình 7 ngày gần nhất do mới có 35 ngày lịch sử; khoảng thấp–cao chưa được hiệu chỉnh."
+      },
+      {
+        "attempt": 2,
+        "status": "SUCCEEDED",
+        "final_answer_source": "MODEL_SLOTS",
+        "final_answer_rewrites": 0,
+        "unverified_numbers": [],
+        "has_nested_parens": false,
+        "consecutive_dup_words": [],
+        "method_in_parens": false,
+        "final_answer": "Dự báo nhu cầu cho HOBBIES_2_901 tại HCM_1 là 23,0 đv (7 ngày, 23/05–29/05/2016), với khoảng thấp–cao 9,2–43,8 đv (khoảng P10–P90 chưa hiệu chỉnh, 7 ngày). Cách dự báo: dự báo đơn giản bằng trung bình 7 ngày gần nhất do mới có 35 ngày lịch sử; khoảng thấp–cao chưa được hiệu chỉnh."
+      },
+      {
+        "attempt": 3,
+        "status": "SUCCEEDED",
+        "final_answer_source": "MODEL_SLOTS",
+        "final_answer_rewrites": 0,
+        "unverified_numbers": [],
+        "has_nested_parens": false,
+        "consecutive_dup_words": [],
+        "method_in_parens": false,
+        "final_answer": "Dự báo nhu cầu cho HOBBIES_2_901 tại HCM_1 là 23,0 đv (7 ngày, 23/05–29/05/2016), với khoảng thấp–cao 9,2–43,8 đv (khoảng P10–P90 chưa hiệu chỉnh, 7 ngày). Cách dự báo: dự báo đơn giản bằng trung bình 7 ngày gần nhất do mới có 35 ngày lịch sử; khoảng thấp–cao chưa được hiệu chỉnh."
+      }
+    ]
+  }
+}

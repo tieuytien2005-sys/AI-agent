@@ -1,0 +1,164 @@
+{
+  "importLog": {
+    "scenario_A": [
+      {
+        "step": "products",
+        "hasSuccess": true,
+        "hasCreatedPolicies": false,
+        "hasSupplementScheduled": false
+      },
+      {
+        "step": "locations",
+        "hasSuccess": true,
+        "hasCreatedPolicies": false,
+        "hasSupplementScheduled": false
+      },
+      {
+        "step": "suppliers",
+        "hasSuccess": true,
+        "hasCreatedPolicies": false,
+        "hasSupplementScheduled": false
+      },
+      {
+        "step": "quotes",
+        "hasSuccess": true,
+        "hasCreatedPolicies": false,
+        "hasSupplementScheduled": false
+      },
+      {
+        "step": "inventory",
+        "hasSuccess": true,
+        "hasCreatedPolicies": true,
+        "hasSupplementScheduled": false
+      },
+      {
+        "step": "sales",
+        "hasSuccess": true,
+        "hasCreatedPolicies": false,
+        "hasSupplementScheduled": true
+      }
+    ],
+    "scenario_B": [
+      {
+        "step": "products",
+        "hasSuccess": true,
+        "hasCreatedPolicies": false,
+        "hasSupplementScheduled": false
+      },
+      {
+        "step": "locations",
+        "hasSuccess": true,
+        "hasCreatedPolicies": false,
+        "hasSupplementScheduled": false
+      },
+      {
+        "step": "suppliers",
+        "hasSuccess": true,
+        "hasCreatedPolicies": false,
+        "hasSupplementScheduled": false
+      },
+      {
+        "step": "quotes",
+        "hasSuccess": true,
+        "hasCreatedPolicies": false,
+        "hasSupplementScheduled": false
+      },
+      {
+        "step": "inventory",
+        "hasSuccess": true,
+        "hasCreatedPolicies": true,
+        "hasSupplementScheduled": false
+      },
+      {
+        "step": "sales",
+        "hasSuccess": true,
+        "hasCreatedPolicies": false,
+        "hasSupplementScheduled": true
+      }
+    ],
+    "scenario_C": {
+      "rejected422": true,
+      "mentions35Days": true,
+      "mentionsBizDate": true
+    }
+  },
+  "dashChecks": {
+    "hasAlertA": true,
+    "hasBadgeNewSku": true,
+    "hasSeriesB": true,
+    "hasBadgeFallback7": true,
+    "hasLegendLine": true
+  },
+  "layout": {
+    "import_1440": {
+      "scrollWidth": 1365,
+      "clientWidth": 1365,
+      "overflowX": false,
+      "tableClipped": false,
+      "tables": [
+        {
+          "tableWidth": 915,
+          "containerWidth": 917,
+          "clipped": false
+        }
+      ]
+    },
+    "import_1024": {
+      "scrollWidth": 1009,
+      "clientWidth": 1009,
+      "overflowX": false,
+      "tableClipped": false,
+      "tables": [
+        {
+          "tableWidth": 559,
+          "containerWidth": 561,
+          "clipped": false
+        }
+      ]
+    },
+    "dashboard_1440": {
+      "scrollWidth": 1410,
+      "clientWidth": 1410,
+      "overflowX": false,
+      "tableClipped": false,
+      "tables": [
+        {
+          "tableWidth": 1080,
+          "containerWidth": 1082,
+          "clipped": false
+        },
+        {
+          "tableWidth": 1080,
+          "containerWidth": 1080,
+          "clipped": false
+        }
+      ]
+    },
+    "dashboard_1024": {
+      "scrollWidth": 994,
+      "clientWidth": 994,
+      "overflowX": false,
+      "tableClipped": false,
+      "tables": [
+        {
+          "tableWidth": 944,
+          "containerWidth": 946,
+          "clipped": false
+        },
+        {
+          "tableWidth": 944,
+          "containerWidth": 944,
+          "clipped": false
+        }
+      ]
+    }
+  },
+  "screenshots": [
+    "docs/screenshots/v16/01-scenario-a-inventory-1440.png",
+    "docs/screenshots/v16/02-scenario-a-sales-1440.png",
+    "docs/screenshots/v16/03-scenario-b-sales-1440.png",
+    "docs/screenshots/v16/04-scenario-c-rejected-1440.png",
+    "docs/screenshots/v16/05-dashboard-1440.png",
+    "docs/screenshots/v16/06-dashboard-1024.png"
+  ]
+}

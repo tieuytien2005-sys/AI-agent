@@ -21,9 +21,10 @@ import {
   type ImportRowError,
   type ImportType,
 } from '../api/imports'
+import Badge from '../components/Badge'
 import PageHeader from '../components/PageHeader'
 import Spinner from '../components/Spinner'
-import { fmtAuditTime, fmtBizDate, fmtNumber } from '../components/format'
+import { fmtAuditTime, fmtBizDate, fmtNumber, getComplianceCheckMeta } from '../components/format'
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024 // Backend MAX_CSV_BYTES = 10MB
 const POLL_INTERVAL_MS = 5000
@@ -68,7 +69,7 @@ const IMPORT_OPTIONS: {
     {
       value: 'sales',
       label: 'Lịch sử bán hàng (sales)',
-      orderBadge: 'Bước nạp #6 · Tự chạy lại dự báo',
+      orderBadge: 'Bước nạp #6 · Tự xét chạy dự báo',
       hint: 'Cột bắt buộc: item_id, store_id, date (YYYY-MM-DD), qty_sold (nguyên ≥ 0). Tùy chọn: sell_price (> 0).',
     },
   ]
@@ -101,8 +102,8 @@ async function extractSalesDateRange(file: File): Promise<{ min: string; max: st
 
 type ForecastPollState =
   | { status: 'idle' }
-  | { status: 'running' }
-  | { status: 'done'; run: NonNullable<ForecastLatestRun['run']> }
+  | { status: 'running'; mode: 'retrain' | 'supplement'; supplementCount?: number }
+  | { status: 'done'; run: NonNullable<ForecastLatestRun['run']>; mode: 'retrain' | 'supplement'; supplementCount?: number }
   | { status: 'skipped'; reason: string }
   | { status: 'error'; message: string }
   | { status: 'timeout' }
@@ -178,9 +179,14 @@ export const ImportData: React.FC = () => {
     }
   }
 
-  const startForecastPolling = (baselineRunId: number | null, startedAtMs: number) => {
+  const startForecastPolling = (
+    baselineRunId: number | null,
+    startedAtMs: number,
+    mode: 'retrain' | 'supplement',
+    supplementCount = 0
+  ) => {
     stopPolling()
-    setForecastState({ status: 'running' })
+    setForecastState({ status: 'running', mode, supplementCount })
 
     const checkOnce = async () => {
       if (Date.now() - startedAtMs >= POLL_TIMEOUT_MS) {
@@ -192,31 +198,38 @@ export const ImportData: React.FC = () => {
         const res = await getLatestForecastRun()
         const { run, latest_event } = res.data
 
-        if (run && (baselineRunId === null || run.id > baselineRunId)) {
+        if (mode === 'retrain' && run && (baselineRunId === null || run.id > baselineRunId)) {
           stopPolling()
-          setForecastState({ status: 'done', run })
+          setForecastState({ status: 'done', run, mode: 'retrain' })
           queryClient.invalidateQueries({ queryKey: ['business-date'] })
+          queryClient.invalidateQueries({ queryKey: ['series-state'] })
+          queryClient.invalidateQueries({ queryKey: ['alerts'] })
           return
         }
 
         if (latest_event) {
           const evTime = new Date(latest_event.created_at).getTime()
-          if (evTime >= startedAtMs - 2000) {
+          if (evTime >= startedAtMs - 5000) {
+            if (mode === 'supplement' && latest_event.action === 'FORECAST_SUPPLEMENT' && run) {
+              stopPolling()
+              setForecastState({ status: 'done', run, mode: 'supplement', supplementCount })
+              queryClient.invalidateQueries({ queryKey: ['series-state'] })
+              queryClient.invalidateQueries({ queryKey: ['alerts'] })
+              return
+            }
             if (latest_event.action === 'FORECAST_SKIP') {
               stopPolling()
-              const trainedUntil = String(latest_event.after_data?.trained_until ?? '')
-              setForecastState({
-                status: 'skipped',
-                reason: trainedUntil
-                  ? `Dữ liệu dự báo đã cập nhật đến ${fmtBizDate(trainedUntil)}, không cần huấn luyện lại.`
-                  : 'Phiên dự báo cho ngày mới nhất đã tồn tại.',
-              })
+              const reason = String(
+                latest_event.after_data?.reason || 'Phiên dự báo cho ngày mới nhất đã tồn tại.'
+              )
+              setForecastState({ status: 'skipped', reason })
               return
             }
             if (
               latest_event.action === 'FORECAST_RETRAIN_TIMEOUT' ||
               latest_event.action === 'FORECAST_RETRAIN_FAILED' ||
-              latest_event.action === 'FORECAST_RETRAIN_ERROR'
+              latest_event.action === 'FORECAST_RETRAIN_ERROR' ||
+              latest_event.action === 'FORECAST_SUPPLEMENT_ERROR'
             ) {
               stopPolling()
               const detail =
@@ -250,7 +263,7 @@ export const ImportData: React.FC = () => {
     setForecastState({ status: 'idle' })
 
     let baselineRunId: number | null = null
-    if (importType === 'sales') {
+    if (importType === 'sales' || importType === 'inventory') {
       try {
         const prev = await getLatestForecastRun()
         baselineRunId = prev.data.run?.id ?? null
@@ -267,6 +280,7 @@ export const ImportData: React.FC = () => {
       const res = await uploadImport(importType, selectedFile)
       const data = res.data
       setResult(data)
+      queryClient.invalidateQueries({ queryKey: ['series-state'] })
       if (data.status === 'SUCCESS') {
         toast.success(`Đã nạp thành công ${data.rows_inserted + data.rows_updated} dòng`)
       } else if (data.status === 'PARTIAL') {
@@ -277,8 +291,22 @@ export const ImportData: React.FC = () => {
         toast.error('Không có dòng nào được nạp vào hệ thống')
       }
 
-      if (importType === 'sales' && data.forecast_rerun_triggered) {
-        startForecastPolling(baselineRunId, startedAtMs)
+      if (importType === 'sales' || importType === 'inventory') {
+        if (data.forecast_status === 'RETRAIN_SCHEDULED') {
+          startForecastPolling(baselineRunId, startedAtMs, 'retrain')
+        } else if (data.forecast_status === 'SUPPLEMENT_SCHEDULED') {
+          startForecastPolling(
+            baselineRunId,
+            startedAtMs,
+            'supplement',
+            data.forecast_supplement_count ?? 1
+          )
+        } else if (importType === 'sales' && data.forecast_status === 'SKIPPED') {
+          setForecastState({
+            status: 'skipped',
+            reason: data.forecast_reason || 'Chưa đủ điều kiện chạy dự báo.',
+          })
+        }
       }
     } catch (err: any) {
       const status = err?.response?.status
@@ -330,7 +358,7 @@ export const ImportData: React.FC = () => {
       <PageHeader
         eyebrow="Quản trị dữ liệu nguồn & Huấn luyện lại LightGBM · Chỉ ADMIN"
         title="Nạp dữ liệu CSV và Cập nhật dự báo"
-        description="Kiểm tra ràng buộc toàn vẹn từng dòng trước khi ghi vào sổ cái PostgreSQL. Khi nạp lịch sử bán hàng (sales), hệ thống tự động kích hoạt chạy lại dự báo 28 ngày."
+        description="Kiểm tra ràng buộc toàn vẹn từng dòng trước khi ghi vào sổ cái PostgreSQL. Sau khi nạp tồn kho hoặc lịch sử bán hàng, hệ thống tự kiểm tra điều kiện huấn luyện lại hoặc dự báo bổ sung cho chuỗi mới."
       />
 
       {/* Step 01: Choose Data Type */}
@@ -636,6 +664,129 @@ export const ImportData: React.FC = () => {
                         <span className="text-base font-bold text-ink">{result.duration_ms} ms</span>
                       </div>
                     </div>
+
+                    {/* Trạng thái dự báo ngay trong kết quả import (SPM1 F1) */}
+                    {result.status !== 'FAILED' && result.forecast_status && (importType === 'sales' || result.forecast_status !== 'SKIPPED') && (
+                      <div
+                        className={`px-3.5 py-2.5 rounded-sm border text-xs flex items-center gap-2 ${
+                          result.forecast_status === 'SKIPPED'
+                            ? 'border-rule bg-sunk/60 text-ink-2'
+                            : 'border-brand/40 bg-brand-soft/45 text-brand font-medium'
+                        }`}
+                      >
+                        <Clock className="w-4 h-4 shrink-0" />
+                        <span>
+                          {result.forecast_status === 'RETRAIN_SCHEDULED'
+                            ? 'Đã xếp lịch huấn luyện lại'
+                            : result.forecast_status === 'SUPPLEMENT_SCHEDULED'
+                              ? `Đã xếp lịch dự báo bổ sung cho ${result.forecast_supplement_count ?? 1} chuỗi`
+                              : `Chưa chạy dự báo: ${result.forecast_reason || 'chưa đủ điều kiện'}`}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Chính sách tồn kho vừa tạo theo trung vị sau import inventory (SPM1 F1) */}
+                    {result.status !== 'FAILED' &&
+                      Array.isArray(result.created_policies) &&
+                      result.created_policies.length > 0 && (
+                        <div className="space-y-2 pt-2">
+                          <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <h3 className="font-display text-sm font-semibold text-brand">
+                              Chính sách tồn kho mặc định vừa khởi tạo
+                            </h3>
+                            <span className="font-mono text-xs text-ink-3 tabular-nums">
+                              {result.created_policies.length} chính sách
+                            </span>
+                          </div>
+                          <div className="border border-brand/35 rounded-sm overflow-hidden">
+                            <table className="ledger text-xs table-fixed w-full">
+                              <thead>
+                                <tr>
+                                  <th className="w-36">Mã SKU</th>
+                                  <th className="w-24">Cửa hàng</th>
+                                  <th className="w-20 text-right">An toàn</th>
+                                  <th className="w-20 text-right">Phủ hàng</th>
+                                  <th className="w-20 text-right">Tối đa</th>
+                                  <th className="w-20 text-right">Giao hàng</th>
+                                  <th>Nguồn trung vị</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {result.created_policies.map((p, idx) => (
+                                  <tr key={idx}>
+                                    <td className="font-mono font-semibold text-ink break-words">{p.sku_code}</td>
+                                    <td className="font-mono text-ink-2">{p.store_code}</td>
+                                    <td className="font-mono tabular-nums text-right">{p.safety_days} ng</td>
+                                    <td className="font-mono tabular-nums text-right">{p.target_cover_days} ng</td>
+                                    <td className="font-mono tabular-nums text-right">{p.max_stock_days} ng</td>
+                                    <td className="font-mono tabular-nums text-right">{p.lead_time_days} ng</td>
+                                    <td className="text-ink-2 break-words">{p.median_source}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      )}
+
+                    {/* Cảnh báo không chặn nhập cho mọi loại file (NCC, báo giá, tồn kho, lịch sử bán) */}
+                    {result.status !== 'FAILED' &&
+                      Array.isArray(result.warnings) &&
+                      result.warnings.length > 0 && (
+                        <div className="space-y-2 pt-2">
+                          <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <h3 className="font-display text-sm font-semibold text-med">
+                              {importType === 'suppliers' || importType === 'quotes'
+                                ? 'Cảnh báo ghi đè & so với hợp đồng (không chặn nhập)'
+                                : 'Cảnh báo khi nạp dữ liệu (không chặn nhập)'}
+                            </h3>
+                            <span className="font-mono text-xs text-ink-3 tabular-nums">
+                              {result.warnings.length} cảnh báo
+                            </span>
+                          </div>
+                          <div className="border border-med/40 rounded-sm overflow-hidden">
+                            <table className="ledger text-xs table-fixed w-full">
+                              <thead>
+                                <tr>
+                                  <th className="w-16">Dòng</th>
+                                  <th className="w-40">Đối tượng / Ngày</th>
+                                  <th className="w-44">Loại cảnh báo</th>
+                                  <th>Chi tiết</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {result.warnings.map((w, idx) => {
+                                  const meta = getComplianceCheckMeta(w.code)
+                                  const entityLabel = [
+                                    w.supplier_code,
+                                    w.sku_code,
+                                    w.store_code,
+                                    w.date ? fmtBizDate(w.date) : undefined,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(' · ')
+                                  return (
+                                    <tr key={idx}>
+                                      <td className="font-mono tabular-nums font-semibold text-ink whitespace-nowrap">
+                                        {w.row > 0 ? `#${w.row}` : '—'}
+                                      </td>
+                                      <td className="font-mono text-ink break-words">
+                                        {entityLabel || '—'}
+                                      </td>
+                                      <td>
+                                        <Badge variant={meta.variant} title={w.code}>
+                                          {meta.label}
+                                        </Badge>
+                                      </td>
+                                      <td className="text-ink-2 break-words">{w.message_vi}</td>
+                                    </tr>
+                                  )
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      )}
                   </div>
                 )}
 
@@ -706,7 +857,9 @@ export const ImportData: React.FC = () => {
               <Spinner size="md" />
               <div className="space-y-0.5">
                 <div className="font-semibold text-sm text-brand">
-                  Đang huấn luyện và dự báo lại chuỗi nhu cầu 28 ngày…
+                  {forecastState.mode === 'supplement'
+                    ? `Đã xếp lịch dự báo bổ sung cho ${forecastState.supplementCount ?? 1} chuỗi…`
+                    : 'Đã xếp lịch huấn luyện lại chuỗi nhu cầu 28 ngày…'}
                 </div>
                 <div className="text-ink-2">
                   Hệ thống tự động kiểm tra trạng thái mỗi 5 giây (tối đa 5 phút). Vui lòng không đóng trình duyệt.
@@ -719,7 +872,9 @@ export const ImportData: React.FC = () => {
             <div className="p-4 rounded-sm border-2 border-low bg-low-soft/70 text-xs text-ink space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-display text-base font-semibold text-low">
-                  Hoàn tất chạy lại dự báo nhu cầu
+                  {forecastState.mode === 'supplement'
+                    ? `Hoàn tất dự báo bổ sung cho ${forecastState.supplementCount ?? 1} chuỗi`
+                    : 'Hoàn tất chạy lại dự báo nhu cầu'}
                 </span>
                 <span className="stamp stamp-approved">ĐÃ CẬP NHẬT</span>
               </div>
@@ -751,9 +906,8 @@ export const ImportData: React.FC = () => {
           {forecastState.status === 'skipped' && (
             <div className="p-4 rounded-sm border border-rule bg-sunk/60 text-xs text-ink space-y-2">
               <div className="font-display text-sm font-semibold text-ink">
-                Bỏ qua huấn luyện lại (dữ liệu dự báo đã ở phiên mới nhất)
+                Chưa chạy dự báo: {forecastState.reason}
               </div>
-              <p className="text-ink-2">{forecastState.reason}</p>
               <Link to="/dashboard" className="btn btn-ghost btn-sm">
                 <span>Đi tới Sổ cái tồn kho</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />

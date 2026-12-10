@@ -1,0 +1,84 @@
+{
+  "prompt": "Giải thích tại sao trong trường hợp cấp bách cần chọn NCC giao nhanh thay vì NCC giá rẻ cho mặt hàng FOODS_3_795 tại CA_1.",
+  "total": 5,
+  "passed": 1,
+  "failed": 4,
+  "runs": [
+    {
+      "attempt": 1,
+      "passed": true,
+      "ok_status": true,
+      "ok_len": true,
+      "ok_kw": true,
+      "status": "SUCCEEDED",
+      "duration_ms": 31210,
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "tools_called": [
+        "get_stock_risk",
+        "get_forecasts_summary"
+      ],
+      "response": "Dự báo 28 ngày tới (23/05–19/06/2016) cho FOODS_3_795 tại CA_1: dự báo trung bình khoảng 89,7 đv, khoảng thấp–cao (khoảng 80%) 71,9–119,8 đv. Tồn hiện tại 1 đv, rủi ro Cao."
+    },
+    {
+      "attempt": 2,
+      "passed": false,
+      "ok_status": true,
+      "ok_len": true,
+      "ok_kw": false,
+      "status": "SUCCEEDED",
+      "duration_ms": 23542,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "tools_called": [
+        "get_stock_risk"
+      ],
+      "response": "trạng thái Nháp khẩn cấp: dự kiến hết hàng 22/05/2016, không phương án nào về kịp; chọn phương án về sớm nhất (25/05/2016)"
+    },
+    {
+      "attempt": 3,
+      "passed": false,
+      "ok_status": true,
+      "ok_len": true,
+      "ok_kw": false,
+      "status": "SUCCEEDED",
+      "duration_ms": 19955,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "tools_called": [
+        "get_stock_risk"
+      ],
+      "response": "trạng thái Nháp khẩn cấp: dự kiến hết hàng 22/05/2016, không phương án nào về kịp; chọn phương án về sớm nhất (25/05/2016)"
+    },
+    {
+      "attempt": 4,
+      "passed": false,
+      "ok_status": true,
+      "ok_len": true,
+      "ok_kw": false,
+      "status": "SUCCEEDED",
+      "duration_ms": 19726,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "tools_called": [
+        "get_stock_risk"
+      ],
+      "response": "trạng thái Nháp khẩn cấp: dự kiến hết hàng 22/05/2016, không phương án nào về kịp; chọn phương án về sớm nhất (25/05/2016)"
+    },
+    {
+      "attempt": 5,
+      "passed": false,
+      "ok_status": true,
+      "ok_len": true,
+      "ok_kw": false,
+      "status": "SUCCEEDED",
+      "duration_ms": 24124,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "tools_called": [
+        "get_stock_risk"
+      ],
+      "response": "trạng thái Nháp khẩn cấp: dự kiến hết hàng 22/05/2016, không phương án nào về kịp; chọn phương án về sớm nhất (25/05/2016)"
+    }
+  ]
+}

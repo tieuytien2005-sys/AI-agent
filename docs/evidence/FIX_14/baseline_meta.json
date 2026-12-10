@@ -1,0 +1,56 @@
+{
+  "trained_until": "2016-05-22",
+  "run_trained_until": "2016-05-22",
+  "forecast_run_id": 16,
+  "actuals_csv": "/app/ml/eval/data/m5_that_2305_1906.csv",
+  "n_rows": 840,
+  "total_actual": 3421.0,
+  "ets_log": {
+    "config_primary": "ExponentialSmoothing(trend='add', damped_trend=True, seasonal='add', seasonal_periods=7) on last 365 days, clipped >= 0",
+    "config_fallback": "ExponentialSmoothing(trend=None, seasonal=None) clipped >= 0",
+    "fallback_count": 0,
+    "fallback_skus": [],
+    "excluded_count": 0,
+    "excluded_skus": []
+  },
+  "lgbm_interval_coverage": {
+    "daily_p10_p90": {
+      "n_points": 840,
+      "covered": 687,
+      "coverage": 0.8179,
+      "avg_width": 6.4257
+    },
+    "weekly_calibrated_80pct": {
+      "n_points": 120,
+      "covered": 92,
+      "below": 13,
+      "above": 15,
+      "coverage": 0.7667,
+      "avg_width": 23.24
+    },
+    "total_28d_calibrated_80pct": {
+      "n_points": 30,
+      "covered": 21,
+      "below": 6,
+      "above": 3,
+      "coverage": 0.7,
+      "avg_width": 57.9
+    }
+  },
+  "cross_check": {
+    "ma28_weekly_wape": 0.2338,
+    "ma28_expected": 0.234,
+    "ma28_diff": 0.0002,
+    "ma28_ok": true,
+    "lgbm_mean_weekly_wape": 0.2788,
+    "lgbm_mean_expected": 0.279,
+    "lgbm_mean_diff": 0.0002,
+    "lgbm_mean_ok": true
+  },
+  "outputs": {
+    "baseline_tong_csv": "/app/docs/evidence/FIX_14/baseline_tong.csv",
+    "baseline_theo_sku_csv": "/app/docs/evidence/FIX_14/baseline_theo_sku.csv",
+    "chart_weekly_wape": "/app/docs/evidence/FIX_14/wape_theo_tuan_5_mo_hinh.png",
+    "chart_28d_by_sku": "/app/docs/evidence/FIX_14/tong_28_ngay_thuc_vs_du_bao.png"
+  }
+}

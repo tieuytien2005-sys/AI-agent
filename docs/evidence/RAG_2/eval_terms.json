@@ -1,0 +1,254 @@
+{
+  "use_llm": true,
+  "contracts_evaluated": 12,
+  "E1_rule_price_ceiling": {
+    "matched": 102,
+    "expected": 102,
+    "extracted": 102,
+    "accuracy": 1.0,
+    "pass": true
+  },
+  "E2_llm_recall": {
+    "matched": 114,
+    "expected": 114,
+    "recall": 1.0,
+    "pass": true
+  },
+  "E3_llm_precision": {
+    "matched": 114,
+    "extracted": 114,
+    "precision": 1.0,
+    "pass": true
+  },
+  "E4_amendments": {
+    "matched": 4,
+    "total": 4,
+    "details": {
+      "PL-SĐ01/HĐ-2016/FOOD-BAL:LEAD_TIME_DAYS@4.1": true,
+      "PL-SĐ01/HĐ-2016/FOOD-BAL:LATE_PENALTY_PCT_PER_DAY@7.1": true,
+      "PL-SĐ01/HĐ-2016/FOOD-BAL:LATE_PENALTY_CAP_PCT@7.1": true,
+      "PL-SĐ01/HĐ-2016/HOBB-FAST:PAYMENT_DAYS@6.1": true
+    },
+    "pass": true
+  },
+  "E5_rejected": {
+    "count": 0,
+    "examples": []
+  },
+  "E6_timing_seconds": {
+    "total_s": 341.27,
+    "min_s": 3.72,
+    "median_s": 32.88,
+    "max_s": 33.39,
+    "per_contract": [
+      {
+        "contract_no": "HĐ-2016/FOOD-FAST",
+        "duration_s": 32.82
+      },
+      {
+        "contract_no": "HĐ-2016/FOOD-BAL",
+        "duration_s": 33.03
+      },
+      {
+        "contract_no": "HĐ-2016/FOOD-CHEAP",
+        "duration_s": 32.98
+      },
+      {
+        "contract_no": "HĐ-2016/HOUS-FAST",
+        "duration_s": 32.98
+      },
+      {
+        "contract_no": "HĐ-2016/HOUS-BAL",
+        "duration_s": 32.81
+      },
+      {
+        "contract_no": "HĐ-2015/HOUS-CHEAP",
+        "duration_s": 33.39
+      },
+      {
+        "contract_no": "HĐ-2016/HOBB-FAST",
+        "duration_s": 33.26
+      },
+      {
+        "contract_no": "HĐ-2016/HOBB-BAL",
+        "duration_s": 32.74
+      },
+      {
+        "contract_no": "HĐ-2016/HOBB-CHEAP",
+        "duration_s": 32.58
+      },
+      {
+        "contract_no": "HĐ-2015/FOOD-FAST",
+        "duration_s": 32.94
+      },
+      {
+        "contract_no": "PL-SĐ01/HĐ-2016/FOOD-BAL",
+        "duration_s": 8.02
+      },
+      {
+        "contract_no": "PL-SĐ01/HĐ-2016/HOBB-FAST",
+        "duration_s": 3.72
+      }
+    ]
+  },
+  "missed_terms": [],
+  "wrong_terms": [],
+  "per_contract": [
+    {
+      "contract_id": 1,
+      "contract_no": "HĐ-2016/FOOD-FAST",
+      "doc_type": "CONTRACT",
+      "duration_ms": 32816,
+      "rule_expected": 12,
+      "rule_extracted": 12,
+      "rule_matched": 12,
+      "llm_expected": 11,
+      "llm_extracted": 11,
+      "llm_matched": 11,
+      "rejected_count": 0
+    },
+    {
+      "contract_id": 2,
+      "contract_no": "HĐ-2016/FOOD-BAL",
+      "doc_type": "CONTRACT",
+      "duration_ms": 33031,
+      "rule_expected": 12,
+      "rule_extracted": 12,
+      "rule_matched": 12,
+      "llm_expected": 11,
+      "llm_extracted": 11,
+      "llm_matched": 11,
+      "rejected_count": 0
+    },
+    {
+      "contract_id": 3,
+      "contract_no": "HĐ-2016/FOOD-CHEAP",
+      "doc_type": "CONTRACT",
+      "duration_ms": 32977,
+      "rule_expected": 12,
+      "rule_extracted": 12,
+      "rule_matched": 12,
+      "llm_expected": 11,
+      "llm_extracted": 11,
+      "llm_matched": 11,
+      "rejected_count": 0
+    },
+    {
+      "contract_id": 4,
+      "contract_no": "HĐ-2016/HOUS-FAST",
+      "doc_type": "CONTRACT",
+      "duration_ms": 32980,
+      "rule_expected": 9,
+      "rule_extracted": 9,
+      "rule_matched": 9,
+      "llm_expected": 11,
+      "llm_extracted": 11,
+      "llm_matched": 11,
+      "rejected_count": 0
+    },
+    {
+      "contract_id": 5,
+      "contract_no": "HĐ-2016/HOUS-BAL",
+      "doc_type": "CONTRACT",
+      "duration_ms": 32806,
+      "rule_expected": 9,
+      "rule_extracted": 9,
+      "rule_matched": 9,
+      "llm_expected": 11,
+      "llm_extracted": 11,
+      "llm_matched": 11,
+      "rejected_count": 0
+    },
+    {
+      "contract_id": 6,
+      "contract_no": "HĐ-2015/HOUS-CHEAP",
+      "doc_type": "CONTRACT",
+      "duration_ms": 33389,
+      "rule_expected": 9,
+      "rule_extracted": 9,
+      "rule_matched": 9,
+      "llm_expected": 11,
+      "llm_extracted": 11,
+      "llm_matched": 11,
+      "rejected_count": 0
+    },
+    {
+      "contract_id": 7,
+      "contract_no": "HĐ-2016/HOBB-FAST",
+      "doc_type": "CONTRACT",
+      "duration_ms": 33262,
+      "rule_expected": 9,
+      "rule_extracted": 9,
+      "rule_matched": 9,
+      "llm_expected": 11,
+      "llm_extracted": 11,
+      "llm_matched": 11,
+      "rejected_count": 0
+    },
+    {
+      "contract_id": 8,
+      "contract_no": "HĐ-2016/HOBB-BAL",
+      "doc_type": "CONTRACT",
+      "duration_ms": 32744,
+      "rule_expected": 9,
+      "rule_extracted": 9,
+      "rule_matched": 9,
+      "llm_expected": 11,
+      "llm_extracted": 11,
+      "llm_matched": 11,
+      "rejected_count": 0
+    },
+    {
+      "contract_id": 9,
+      "contract_no": "HĐ-2016/HOBB-CHEAP",
+      "doc_type": "CONTRACT",
+      "duration_ms": 32575,
+      "rule_expected": 9,
+      "rule_extracted": 9,
+      "rule_matched": 9,
+      "llm_expected": 11,
+      "llm_extracted": 11,
+      "llm_matched": 11,
+      "rejected_count": 0
+    },
+    {
+      "contract_id": 10,
+      "contract_no": "HĐ-2015/FOOD-FAST",
+      "doc_type": "CONTRACT",
+      "duration_ms": 32935,
+      "rule_expected": 12,
+      "rule_extracted": 12,
+      "rule_matched": 12,
+      "llm_expected": 11,
+      "llm_extracted": 11,
+      "llm_matched": 11,
+      "rejected_count": 0
+    },
+    {
+      "contract_id": 11,
+      "contract_no": "PL-SĐ01/HĐ-2016/FOOD-BAL",
+      "doc_type": "AMENDMENT",
+      "duration_ms": 8019,
+      "rule_expected": 0,
+      "rule_extracted": 0,
+      "rule_matched": 0,
+      "llm_expected": 3,
+      "llm_extracted": 3,
+      "llm_matched": 3,
+      "rejected_count": 0
+    },
+    {
+      "contract_id": 12,
+      "contract_no": "PL-SĐ01/HĐ-2016/HOBB-FAST",
+      "doc_type": "AMENDMENT",
+      "duration_ms": 3723,
+      "rule_expected": 0,
+      "rule_extracted": 0,
+      "rule_matched": 0,
+      "llm_expected": 1,
+      "llm_extracted": 1,
+      "llm_matched": 1,
+      "rejected_count": 0
+    }
+  ]
+}

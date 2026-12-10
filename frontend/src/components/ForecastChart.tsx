@@ -171,6 +171,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ data }) => {
                   strokeOpacity={0.22}
                   fill="#8DB6A3"
                   fillOpacity={0.38}
+                  isAnimationActive={false}
                 />
                 <Line
                   type="monotone"
@@ -179,6 +180,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ data }) => {
                   stroke="#1F4D3F"
                   strokeWidth={2}
                   dot={{ r: 2.5, fill: '#1F4D3F' }}
+                  isAnimationActive={false}
                 />
                 <Line
                   type="monotone"
@@ -188,6 +190,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ data }) => {
                   strokeWidth={1}
                   strokeDasharray="2 2"
                   dot={false}
+                  isAnimationActive={false}
                 />
               </>
             ) : (
@@ -201,6 +204,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ data }) => {
                   strokeOpacity={0.25}
                   fill="#8DB6A3"
                   fillOpacity={0.38}
+                  isAnimationActive={false}
                 />
                 <Line
                   type="monotone"
@@ -210,6 +214,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ data }) => {
                   strokeWidth={1}
                   strokeDasharray="2 2"
                   dot={false}
+                  isAnimationActive={false}
                 />
                 <Line
                   type="monotone"
@@ -218,6 +223,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ data }) => {
                   stroke="#1F4D3F"
                   strokeWidth={2}
                   dot={{ r: 2.5, fill: '#1F4D3F' }}
+                  isAnimationActive={false}
                 />
                 <Line
                   type="monotone"
@@ -227,6 +233,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ data }) => {
                   strokeWidth={1.75}
                   strokeDasharray="5 3"
                   dot={false}
+                  isAnimationActive={false}
                 />
               </>
             )}

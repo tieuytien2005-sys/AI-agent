@@ -49,6 +49,57 @@ export const TOOL_STEPS: ToolStepMeta[] = [
   },
 ]
 
+export const LOOKUP_TOOL_LABELS: Record<string, string> = {
+  search_contract_clauses: 'Tra cứu điều khoản hợp đồng',
+  query_purchase_requests: 'Tra cứu phiếu đề xuất',
+  get_purchase_request_audit: 'Lịch sử kiểm toán phiếu',
+  get_supplier_compliance: 'Tuân thủ hợp đồng của NCC',
+}
+
+const TOOL_STEP_BY_NAME = new Map(TOOL_STEPS.map((s) => [s.name, s]))
+
+export function getToolLabel(toolName: string): string {
+  return TOOL_STEP_BY_NAME.get(toolName)?.title ?? LOOKUP_TOOL_LABELS[toolName] ?? toolName
+}
+
+export type ToolRunKind = 'pr_flow' | 'lookup' | 'none'
+
+export interface ToolRunClassification {
+  kind: ToolRunKind
+  prCallsByName: Map<string, AgentToolCall>
+  prStepCount: number
+  lookupCalls: AgentToolCall[]
+  totalCalls: number
+}
+
+export function classifyToolCalls(toolCalls: AgentToolCall[] = []): ToolRunClassification {
+  const prCallsByName = new Map<string, AgentToolCall>()
+  const lookupCalls: AgentToolCall[] = []
+
+  for (const tc of toolCalls) {
+    if (!tc) continue
+    if (TOOL_STEP_BY_NAME.has(tc.tool_name)) {
+      if (!prCallsByName.has(tc.tool_name)) {
+        prCallsByName.set(tc.tool_name, tc)
+      }
+    } else {
+      lookupCalls.push(tc)
+    }
+  }
+
+  const prStepCount = TOOL_STEPS.filter((s) => prCallsByName.has(s.name)).length
+  const kind: ToolRunKind =
+    prStepCount > 0 ? 'pr_flow' : lookupCalls.length > 0 ? 'lookup' : 'none'
+
+  return {
+    kind,
+    prCallsByName,
+    prStepCount,
+    lookupCalls,
+    totalCalls: toolCalls.length,
+  }
+}
+
 export interface ToolTimelineProps {
   mode: 'idle' | 'pending' | 'done'
   toolCalls?: AgentToolCall[]
@@ -165,17 +216,71 @@ export const ToolTimeline: React.FC<ToolTimelineProps> = ({
   }
 
   // mode === 'done'
-  const callsByName = new Map<string, AgentToolCall>()
-  toolCalls.forEach((tc) => {
-    if (tc.tool_name && !callsByName.has(tc.tool_name)) {
-      callsByName.set(tc.tool_name, tc)
-    }
-  })
+  const { kind, prCallsByName, lookupCalls } = classifyToolCalls(toolCalls)
+
+  if (kind === 'none') {
+    return (
+      <div className="px-3.5 py-2.5 border border-rule rounded-sm bg-card font-mono text-xs text-ink-3">
+        Phiên này không gọi công cụ nào.
+      </div>
+    )
+  }
+
+  const renderLookupRow = (tc: AgentToolCall, idx: number) => {
+    const toolName = tc.tool_name || '(không rõ)'
+    const label = getToolLabel(toolName)
+    const hasError = Boolean(tc.error)
+    const hasDuration = tc.duration_ms !== undefined && tc.duration_ms !== null
+
+    return (
+      <li key={`lookup-${tc.seq ?? idx}-${idx}`} className="px-3.5 py-2.5 space-y-1.5">
+        <div className="grid grid-cols-[2rem_1.25rem_1fr_auto] items-center gap-2">
+          <span className="font-mono text-xs font-semibold text-ink-3">T{idx + 1}</span>
+          {hasError ? (
+            <AlertCircle className="w-4 h-4 text-high" />
+          ) : (
+            <CheckCircle2 className="w-4 h-4 text-low" />
+          )}
+          <div className="min-w-0 break-words">
+            <span className="text-xs font-semibold text-ink mr-2">{label}</span>
+            {label !== toolName && (
+              <code className="font-mono text-[11px] text-ink-3 break-all">{toolName}</code>
+            )}
+          </div>
+          <div className="font-mono text-xs tabular-nums whitespace-nowrap text-right">
+            {hasError ? (
+              <span className="text-high font-semibold">
+                Lỗi{hasDuration ? ` · ${formatStepDuration(tc.duration_ms)}` : ''}
+              </span>
+            ) : (
+              <span className="text-ink-2 font-medium">
+                Thành công{hasDuration ? ` · ${formatStepDuration(tc.duration_ms)}` : ''}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {hasError && tc.error && (
+          <div className="ml-8 p-2 bg-high-soft/70 border border-high/30 rounded-sm font-mono text-[11px] text-high">
+            Lỗi: {tc.error}
+          </div>
+        )}
+      </li>
+    )
+  }
+
+  if (kind === 'lookup') {
+    return (
+      <ol className="divide-y divide-rule border border-rule rounded-sm bg-card">
+        {lookupCalls.map(renderLookupRow)}
+      </ol>
+    )
+  }
 
   return (
     <ol className="divide-y divide-rule border border-rule rounded-sm bg-card">
       {TOOL_STEPS.map((s) => {
-        const matched = callsByName.get(s.name)
+        const matched = prCallsByName.get(s.name)
         const hasError = Boolean(matched?.error)
         const wasCalled = Boolean(matched)
         const fcSummaryLine =
@@ -229,6 +334,7 @@ export const ToolTimeline: React.FC<ToolTimelineProps> = ({
           </li>
         )
       })}
+      {lookupCalls.map(renderLookupRow)}
     </ol>
   )
 }

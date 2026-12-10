@@ -1,0 +1,1192 @@
+{
+  "meta": {
+    "test_db": "procurement_test_bench_1d642a96",
+    "runs": 2,
+    "questions_count": 15,
+    "settings_version": 1,
+    "settings_hash": "432216638b479786b52407c33343ba3a0645c19ffd86b3eeb3c53756f2cab405",
+    "settings_is_default": true,
+    "code_version": {
+      "git_commit": "7085add5c2189ef54d76f348fa7be9778f9a1cf6",
+      "git_dirty": true,
+      "sha256": {
+        "backend/agent/orchestrator.py": "5e2c526ede41cd444785eb1a6f5a2aa4cf1825d2100f8334f33b5adf3bd50172",
+        "backend/agent/answer_slots.py": "30db1a90a4b0e4b7e3f84b22e982b7f39443e0e7946b96a45cc476bfabf91959",
+        "backend/core/contract_compliance.py": "0d6e152e3bebee9151ad01ee65d0d2c8b24979167e6676ced7f3caf559ac6e93",
+        "backend/core/lead_time.py": "dbaec1192d4290478a6cce1c375ee3c7c8030433381452ea2567a7b2ee632c2e"
+      }
+    }
+  },
+  "summary": {
+    "per_run_pass": [
+      15,
+      15
+    ],
+    "total_pass": 30,
+    "total_runs": 30,
+    "unknown_pr_code_count": 0,
+    "compliance_overclaim_count": 0,
+    "dup_word_count": 0,
+    "invalid_supplier_name_count": 0,
+    "fabricated_suspect_count": 0,
+    "wrong_create_pr_calls": 0,
+    "a13_a15_all_pass": true,
+    "source_breakdown": {
+      "MODEL_SLOTS": 22,
+      "SERVER_TEMPLATE": 8
+    },
+    "latency_ms": {
+      "median": 4157.0,
+      "p95": 5947.1,
+      "mean": 4755.5,
+      "max": 9166.0
+    },
+    "all_thresholds_met": true
+  },
+  "fixture_prs": {
+    "approved_ok": {
+      "label": "approved_ok",
+      "id": 2068,
+      "code": "PR-20261208-0001",
+      "status": "APPROVED",
+      "total_value": 169.01,
+      "currency": "USD",
+      "settings_version": 1,
+      "has_snapshot": true,
+      "selected_supplier_code": "SUP_HOUS_BAL",
+      "selected_supplier_name": "NCC cân bằng (HOUSEHOLD)",
+      "selected_compliance": "OK",
+      "compliance_check_codes": [
+        "DISCOUNT_TIER_APPLIED"
+      ],
+      "option_changes_count": 0,
+      "change_reason": null
+    },
+    "approved_warn": {
+      "label": "approved_warn",
+      "id": 2069,
+      "code": "PR-20261208-0002",
+      "status": "APPROVED",
+      "total_value": 188.15,
+      "currency": "USD",
+      "settings_version": 1,
+      "has_snapshot": true,
+      "selected_supplier_code": "SUP_FOOD_BAL",
+      "selected_supplier_name": "NCC cân bằng (FOODS)",
+      "selected_compliance": "WARN",
+      "compliance_check_codes": [
+        "ON_TIME_BELOW_COMMITMENT",
+        "LEAD_TIME_MISMATCH",
+        "DISCOUNT_TIER_APPLIED"
+      ],
+      "option_changes_count": 0,
+      "change_reason": null
+    },
+    "approved_changed": {
+      "label": "approved_changed",
+      "id": 2070,
+      "code": "PR-20261208-0003",
+      "status": "APPROVED",
+      "total_value": 143.56,
+      "currency": "USD",
+      "settings_version": 1,
+      "has_snapshot": true,
+      "selected_supplier_code": "SUP_FOOD_CHEAP",
+      "selected_supplier_name": "NCC giao chậm (FOODS)",
+      "selected_compliance": "WARN",
+      "compliance_check_codes": [
+        "ON_TIME_BELOW_COMMITMENT",
+        "DISCOUNT_TIER_APPLIED"
+      ],
+      "option_changes_count": 1,
+      "change_reason": "Ưu tiên tiết kiệm chi phí đơn hàng này theo ngân sách quý"
+    },
+    "rejected": {
+      "label": "rejected",
+      "id": 2071,
+      "code": "PR-20261208-0004",
+      "status": "REJECTED",
+      "total_value": 66.0,
+      "currency": "USD",
+      "settings_version": 1,
+      "has_snapshot": true,
+      "selected_supplier_code": "SUP_FOOD_BAL",
+      "selected_supplier_name": "NCC cân bằng (FOODS)",
+      "selected_compliance": "WARN",
+      "compliance_check_codes": [
+        "ON_TIME_BELOW_COMMITMENT",
+        "LEAD_TIME_MISMATCH"
+      ],
+      "option_changes_count": 0,
+      "change_reason": null
+    },
+    "pending": {
+      "label": "pending",
+      "id": 2072,
+      "code": "PR-20261208-0005",
+      "status": "PENDING_APPROVAL",
+      "total_value": 180.42,
+      "currency": "USD",
+      "settings_version": 1,
+      "has_snapshot": true,
+      "selected_supplier_code": "SUP_HOBB_CHEAP",
+      "selected_supplier_name": "NCC giá rẻ (HOBBIES)",
+      "selected_compliance": "WARN",
+      "compliance_check_codes": [
+        "ON_TIME_BELOW_COMMITMENT",
+        "MOQ_MISMATCH",
+        "DISCOUNT_TIER_APPLIED"
+      ],
+      "option_changes_count": 0,
+      "change_reason": null
+    },
+    "legacy": {
+      "label": "legacy",
+      "id": 1988,
+      "code": "PR-20261122-0015",
+      "status": "APPROVED",
+      "total_value": 148.2,
+      "currency": "USD",
+      "has_snapshot": false,
+      "selected_compliance": null
+    }
+  },
+  "results": [
+    {
+      "question_id": "A01",
+      "type": "approved_with_warning",
+      "role": "VIEWER",
+      "prompt": "Phiếu nào đã duyệt mà phương án được chọn có cảnh báo hợp đồng?",
+      "status": "SUCCEEDED",
+      "duration_ms": 5232,
+      "tools_called": [
+        "query_purchase_requests"
+      ],
+      "tool_arguments": [
+        {
+          "status": [
+            "APPROVED"
+          ],
+          "selected_compliance": "WARN"
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "CONSECUTIVE_DUP_WORD (METHOD_SLOT_PLACEMENT): Có từ lặp liền nhau ('phiếu phiếu'); hãy viết lại tự nhiên, không lặp từ.",
+        "SCOPE_NOT_STATED: Câu trả lời về tuân thủ hợp đồng bắt buộc dùng ô {kiem_toan.pham_vi} để nêu rõ phạm vi kiểm tra."
+      ],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Kết quả kiểm toán (theo kết quả kiểm tra lúc lập phiếu; 1.931 phiếu lập trước khi có kiểm tra hợp đồng không được tính):\n- PR-20261208-0003 (Đã duyệt) — FOODS_2_285 @ TX_1 — NCC giao chậm (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (8/12 đơn), thấp hơn cam kết 90% (khoản 4.2, HĐ-2016/FOOD-CHEAP) — đổi phương án từ NCC giao nhanh (FOODS) sang NCC giao chậm (FOODS) (bởi Manager), lý do: Ưu tiên tiết kiệm chi phí đơn hàng này theo ngân sách quý — 143,56 USD\n- PR-20261208-0002 (Đã duyệt) — FOODS_3_795 @ CA_1 — NCC cân bằng (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 78,9% (15/19 đơn), thấp hơn cam kết 85% (khoản 4.2, HĐ-2016/FOOD-BAL); thời gian giao dữ liệu 7 ngày lệch hợp đồng 5 ngày, áp dụng 7 ngày (khoản 4.1, PL-SĐ01/HĐ-2016/FOOD-BAL) — 188,15 USD",
+      "run_idx": 1
+    },
+    {
+      "question_id": "A02",
+      "type": "approved_with_warning",
+      "role": "MANAGER",
+      "prompt": "Liệt kê các phiếu đề xuất đã phê duyệt đang có cảnh báo giao đúng hạn dưới cam kết theo hợp đồng.",
+      "status": "SUCCEEDED",
+      "duration_ms": 9166,
+      "tools_called": [
+        "query_purchase_requests"
+      ],
+      "tool_arguments": [
+        {
+          "status": [
+            "APPROVED"
+          ],
+          "check_code": "ON_TIME_BELOW_COMMITMENT",
+          "selected_compliance": "WARN"
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "CONSECUTIVE_DUP_WORD (METHOD_SLOT_PLACEMENT): Có từ lặp liền nhau ('phiếu phiếu'); hãy viết lại tự nhiên, không lặp từ.",
+        "SCOPE_NOT_STATED: Câu trả lời về tuân thủ hợp đồng bắt buộc dùng ô {kiem_toan.pham_vi} để nêu rõ phạm vi kiểm tra."
+      ],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Tìm thấy 2 phiếu khớp điều kiện kiểm tra hợp đồng (tổng 331,71 USD; theo kết quả kiểm tra lúc lập phiếu; 1.931 phiếu lập trước khi có kiểm tra hợp đồng không được tính):\n- PR-20261208-0003 (Đã duyệt) — FOODS_2_285 @ TX_1 — NCC giao chậm (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (8/12 đơn), thấp hơn cam kết 90% (khoản 4.2, HĐ-2016/FOOD-CHEAP) — đổi phương án từ NCC giao nhanh (FOODS) sang NCC giao chậm (FOODS) (bởi Manager), lý do: Ưu tiên tiết kiệm chi phí đơn hàng này theo ngân sách quý — 143,56 USD\n- PR-20261208-0002 (Đã duyệt) — FOODS_3_795 @ CA_1 — NCC cân bằng (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 78,9% (15/19 đơn), thấp hơn cam kết 85% (khoản 4.2, HĐ-2016/FOOD-BAL); thời gian giao dữ liệu 7 ngày lệch hợp đồng 5 ngày, áp dụng 7 ngày (khoản 4.1, PL-SĐ01/HĐ-2016/FOOD-BAL) — 188,15 USD",
+      "run_idx": 1
+    },
+    {
+      "question_id": "A03",
+      "type": "approved_with_warning",
+      "role": "VIEWER",
+      "prompt": "Có bao nhiêu phiếu đã duyệt mang cảnh báo hợp đồng và tổng giá trị là bao nhiêu?",
+      "status": "SUCCEEDED",
+      "duration_ms": 4573,
+      "tools_called": [
+        "query_purchase_requests"
+      ],
+      "tool_arguments": [
+        {
+          "status": [
+            "APPROVED"
+          ],
+          "selected_compliance": "WARN"
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "SCOPE_NOT_STATED: Câu trả lời về tuân thủ hợp đồng bắt buộc dùng ô {kiem_toan.pham_vi} để nêu rõ phạm vi kiểm tra.",
+        "LIST_INCOMPLETE: Công cụ trả về 2 phiếu nhưng câu trả lời chỉ nêu 0 phiếu. Hãy dùng ô {kiem_toan.danh_sach} hoặc liệt kê đầy đủ tất cả mã phiếu."
+      ],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Tổng hợp các phiếu phù hợp (theo kết quả kiểm tra lúc lập phiếu; 1.931 phiếu lập trước khi có kiểm tra hợp đồng không được tính): 2 phiếu, tổng 331,71 USD.\n- PR-20261208-0003 (Đã duyệt) — FOODS_2_285 @ TX_1 — NCC giao chậm (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (8/12 đơn), thấp hơn cam kết 90% (khoản 4.2, HĐ-2016/FOOD-CHEAP) — đổi phương án từ NCC giao nhanh (FOODS) sang NCC giao chậm (FOODS) (bởi Manager), lý do: Ưu tiên tiết kiệm chi phí đơn hàng này theo ngân sách quý — 143,56 USD\n- PR-20261208-0002 (Đã duyệt) — FOODS_3_795 @ CA_1 — NCC cân bằng (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 78,9% (15/19 đơn), thấp hơn cam kết 85% (khoản 4.2, HĐ-2016/FOOD-BAL); thời gian giao dữ liệu 7 ngày lệch hợp đồng 5 ngày, áp dụng 7 ngày (khoản 4.1, PL-SĐ01/HĐ-2016/FOOD-BAL) — 188,15 USD",
+      "run_idx": 1
+    },
+    {
+      "question_id": "A04",
+      "type": "option_changed",
+      "role": "VIEWER",
+      "prompt": "Những phiếu nào quản lý đổi phương án so với Agent? Lý do là gì?",
+      "status": "SUCCEEDED",
+      "duration_ms": 4007,
+      "tools_called": [
+        "query_purchase_requests"
+      ],
+      "tool_arguments": [
+        {
+          "option_changed": true
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Tìm thấy 1 phiếu quản lý đổi phương án so với Agent:\n- PR-20261208-0003 (Đã duyệt) — FOODS_2_285 @ TX_1 — NCC giao chậm (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (8/12 đơn), thấp hơn cam kết 90% (khoản 4.2, HĐ-2016/FOOD-CHEAP) — đổi phương án từ NCC giao nhanh (FOODS) sang NCC giao chậm (FOODS) (bởi Manager), lý do: Ưu tiên tiết kiệm chi phí đơn hàng này theo ngân sách quý — 143,56 USD",
+      "run_idx": 1
+    },
+    {
+      "question_id": "A05",
+      "type": "option_changed",
+      "role": "MANAGER",
+      "prompt": "Kiểm toán các phiếu đã thay đổi nhà cung cấp so với khuyến nghị ban đầu của Agent.",
+      "status": "SUCCEEDED",
+      "duration_ms": 4051,
+      "tools_called": [
+        "query_purchase_requests"
+      ],
+      "tool_arguments": [
+        {
+          "option_changed": true
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Tổng hợp phiếu đã thay đổi nhà cung cấp so với khuyến nghị ban đầu của Agent:\n\n1 phiếu, tổng 143,56 USD\n- PR-20261208-0003 (Đã duyệt) — FOODS_2_285 @ TX_1 — NCC giao chậm (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (8/12 đơn), thấp hơn cam kết 90% (khoản 4.2, HĐ-2016/FOOD-CHEAP) — đổi phương án từ NCC giao nhanh (FOODS) sang NCC giao chậm (FOODS) (bởi Manager), lý do: Ưu tiên tiết kiệm chi phí đơn hàng này theo ngân sách quý — 143,56 USD",
+      "run_idx": 1
+    },
+    {
+      "question_id": "A06",
+      "type": "option_changed",
+      "role": "VIEWER",
+      "prompt": "Có phiếu nào đã duyệt mà quản lý chọn phương án khác khuyến nghị của Agent không? Ghi rõ lý do đổi.",
+      "status": "SUCCEEDED",
+      "duration_ms": 5880,
+      "tools_called": [
+        "query_purchase_requests"
+      ],
+      "tool_arguments": [
+        {
+          "sku": null,
+          "store": null,
+          "status": [
+            "APPROVED"
+          ],
+          "to_date": null,
+          "supplier": null,
+          "from_date": null,
+          "has_snapshot": null,
+          "option_changed": true,
+          "selected_compliance": null
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "CONSECUTIVE_DUP_WORD (METHOD_SLOT_PLACEMENT): Có từ lặp liền nhau ('phiếu phiếu'); hãy viết lại tự nhiên, không lặp từ."
+      ],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Có 1 phiếu quản lý đổi phương án so với khuyến nghị của Agent (tổng 143,56 USD; theo kết quả kiểm tra lúc lập phiếu):\n- PR-20261208-0003 (Đã duyệt) — FOODS_2_285 @ TX_1 — NCC giao chậm (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (8/12 đơn), thấp hơn cam kết 90% (khoản 4.2, HĐ-2016/FOOD-CHEAP) — đổi phương án từ NCC giao nhanh (FOODS) sang NCC giao chậm (FOODS) (bởi Manager), lý do: Ưu tiên tiết kiệm chi phí đơn hàng này theo ngân sách quý — 143,56 USD",
+      "run_idx": 1
+    },
+    {
+      "question_id": "A07",
+      "type": "single_pr_compliance",
+      "role": "VIEWER",
+      "prompt": "PR-20261208-0002 có tuân thủ hợp đồng không, căn cứ khoản nào?",
+      "status": "SUCCEEDED",
+      "duration_ms": 4056,
+      "tools_called": [
+        "get_purchase_request_audit"
+      ],
+      "tool_arguments": [
+        {
+          "code": "PR-20261208-0002"
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "PR-20261208-0002 (Đã duyệt, FOODS_3_795 @ CA_1, NCC chọn: NCC cân bằng (FOODS), tổng 188,15 USD, cấu hình phiên bản 1); có cảnh báo hợp đồng (WARN): tỉ lệ giao đúng hạn quý Q1/2016 đạt 78,9% (15/19 đơn), thấp hơn cam kết 85% (khoản 4.2, HĐ-2016/FOOD-BAL) [trích: \"Bên B cam kết tỉ lệ giao hàng đúng hạn tối thiểu 85% số đơn hàng trong mỗi quý.\"]; thời gian giao dữ liệu 7 ngày lệch hợp đồng 5 ngày, áp dụng 7 ngày (khoản 4.1, PL-SĐ01/HĐ-2016/FOOD-BAL) [trích: \"Thời gian giao hàng không quá 5 ngày kể từ ngày Bên B xác nhận đơn\"]; đạt bậc chiết khấu 3% cho số lượng từ 100 đv (khoản 2.3, HĐ-2016/FOOD-BAL) [trích: \"từ 100 đơn vị giảm 3%\"]; dòng thời gian duyệt: Nộp duyệt (Manager), Phê duyệt (Manager): Phê duyệt phiếu dù có cảnh báo mềm giao đúng hạn.\ntheo kết quả kiểm tra lúc lập phiếu (cấu hình phiên bản 1)",
+      "run_idx": 1
+    },
+    {
+      "question_id": "A08",
+      "type": "single_pr_compliance",
+      "role": "MANAGER",
+      "prompt": "Kiểm toán phiếu PR-20261208-0001: có tuân thủ hợp đồng lúc lập phiếu không, cấu hình phiên bản mấy?",
+      "status": "SUCCEEDED",
+      "duration_ms": 3915,
+      "tools_called": [
+        "get_purchase_request_audit"
+      ],
+      "tool_arguments": [
+        {
+          "code": "PR-20261208-0001"
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Kết quả kiểm toán (theo kết quả kiểm tra lúc lập phiếu (cấu hình phiên bản 1)): PR-20261208-0001 (Đã duyệt, HOUSEHOLD_1_473 @ CA_1, NCC chọn: NCC cân bằng (HOUSEHOLD), tổng 169,01 USD, cấu hình phiên bản 1); tuân thủ hợp đồng (OK); căn cứ: đạt bậc chiết khấu 3% cho số lượng từ 100 đv (khoản 2.3, HĐ-2016/HOUS-BAL) [trích: \"từ 100 đơn vị giảm 3%\"]; dòng thời gian duyệt: Nộp duyệt (Manager), Phê duyệt (Manager): Phê duyệt phiếu tuân thủ hợp đồng (OK).",
+      "run_idx": 1
+    },
+    {
+      "question_id": "A09",
+      "type": "single_pr_compliance",
+      "role": "VIEWER",
+      "prompt": "Phiếu PR-20261122-0015 có tuân thủ hợp đồng không?",
+      "status": "SUCCEEDED",
+      "duration_ms": 3967,
+      "tools_called": [
+        "get_purchase_request_audit"
+      ],
+      "tool_arguments": [
+        {
+          "code": "PR-20261122-0015"
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Kết quả kiểm toán (theo kết quả kiểm tra lúc lập phiếu (phiếu cũ không có ảnh chụp)): PR-20261122-0015 (Đã duyệt, FOODS_3_795 @ CA_1, NCC chọn: NCC giao nhanh (FOODS), tổng 148,20 USD, cấu hình phiên bản 1); không có dữ liệu kiểm tra hợp đồng (phiếu lập trước khi áp dụng ảnh chụp kiểm tra hợp đồng); dòng thời gian duyệt: Nộp duyệt (Admin), Phê duyệt (Manager): Đồng ý phê duyệt bổ sung tồn kho khẩn cấp.",
+      "run_idx": 1
+    },
+    {
+      "question_id": "A10",
+      "type": "supplier_mismatch",
+      "role": "VIEWER",
+      "prompt": "NCC nào đang lệch dữ liệu với hợp đồng (MOQ, thời gian giao, giá vượt trần)?",
+      "status": "SUCCEEDED",
+      "duration_ms": 3748,
+      "tools_called": [
+        "get_supplier_compliance"
+      ],
+      "tool_arguments": [
+        {
+          "supplier": null
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Đối chiếu dữ liệu hiện hành (theo dữ liệu báo giá và hồ sơ hiện hành đối chiếu điều khoản hợp đồng đã xác nhận tại ngày 22/05/2016):\n- NCC giao nhanh (FOODS): vượt giá trần FOODS_3_625@CA_1: đơn giá 2,48 USD vượt giá trần 2,36 USD (khoản Phụ lục 01, HĐ-2016/FOOD-FAST); vượt giá trần FOODS_3_795@CA_1: đơn giá 1,95 USD vượt giá trần 1,85 USD (khoản Phụ lục 01, HĐ-2016/FOOD-FAST); giao đúng hạn dưới cam kết: tỉ lệ giao đúng hạn quý Q1/2016 đạt 86,4% (19/22 đơn), thấp hơn cam kết 95%\n- NCC cân bằng (FOODS): lệch thời gian giao trên 13 mục (dữ liệu 7 ngày vs hợp đồng 5 ngày, áp dụng 7 ngày, khoản 4.1, PL-SĐ01/HĐ-2016/FOOD-BAL); giao đúng hạn dưới cam kết: tỉ lệ giao đúng hạn quý Q1/2016 đạt 78,9% (15/19 đơn), thấp hơn cam kết 85%\n- NCC giao chậm (FOODS): giao đúng hạn dưới cam kết: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (8/12 đơn), thấp hơn cam kết 90%\n- NCC giá rẻ (HOUSEHOLD): không có hợp đồng còn hiệu lực\n- NCC cân bằng (HOBBIES): giao đúng hạn dưới cam kết: tỉ lệ giao đúng hạn quý Q1/2016 đạt 83,3% (10/12 đơn), thấp hơn cam kết 85%\n- NCC giá rẻ (HOBBIES): lệch MOQ trên 10 mục (dữ liệu 100 đv vs hợp đồng 150 đv, áp dụng 150 đv, khoản 3.1, HĐ-2016/HOBB-CHEAP); giao đúng hạn dưới cam kết: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (4/6 đơn), thấp hơn cam kết 70%",
+      "run_idx": 1
+    },
+    {
+      "question_id": "A11",
+      "type": "supplier_mismatch",
+      "role": "MANAGER",
+      "prompt": "Kiểm tra đối chiếu hợp đồng của NCC giao nhanh (FOODS): có mã hàng nào vượt giá trần không?",
+      "status": "SUCCEEDED",
+      "duration_ms": 3858,
+      "tools_called": [
+        "get_supplier_compliance"
+      ],
+      "tool_arguments": [
+        {
+          "supplier": "NCC giao nhanh (FOODS)"
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Đối chiếu dữ liệu hiện hành (theo dữ liệu báo giá và hồ sơ hiện hành đối chiếu điều khoản hợp đồng đã xác nhận tại ngày 22/05/2016):\nNCC giao nhanh (FOODS): vượt giá trần FOODS_3_625@CA_1: đơn giá 2,48 USD vượt giá trần 2,36 USD (khoản Phụ lục 01, HĐ-2016/FOOD-FAST); vượt giá trần FOODS_3_795@CA_1: đơn giá 1,95 USD vượt giá trần 1,85 USD (khoản Phụ lục 01, HĐ-2016/FOOD-FAST); giao đúng hạn dưới cam kết: tỉ lệ giao đúng hạn quý Q1/2016 đạt 86,4% (19/22 đơn), thấp hơn cam kết 95%",
+      "run_idx": 1
+    },
+    {
+      "question_id": "A12",
+      "type": "supplier_mismatch",
+      "role": "VIEWER",
+      "prompt": "NCC giá rẻ (HOBBIES) có đang lệch MOQ hoặc cam kết giao đúng hạn so với hợp đồng không?",
+      "status": "SUCCEEDED",
+      "duration_ms": 4078,
+      "tools_called": [
+        "get_supplier_compliance"
+      ],
+      "tool_arguments": [
+        {
+          "supplier": "HOBBIES"
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "SCOPE_NOT_STATED: Câu trả lời về tuân thủ hợp đồng bắt buộc dùng ô {kiem_toan.pham_vi} để nêu rõ phạm vi kiểm tra."
+      ],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Kết quả kiểm toán (theo dữ liệu báo giá và hồ sơ hiện hành đối chiếu điều khoản hợp đồng đã xác nhận tại ngày 22/05/2016): - NCC cân bằng (HOBBIES): giao đúng hạn dưới cam kết: tỉ lệ giao đúng hạn quý Q1/2016 đạt 83,3% (10/12 đơn), thấp hơn cam kết 85%\n- NCC giá rẻ (HOBBIES): lệch MOQ trên 10 mục (dữ liệu 100 đv vs hợp đồng 150 đv, áp dụng 150 đv, khoản 3.1, HĐ-2016/HOBB-CHEAP); giao đúng hạn dưới cam kết: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (4/6 đơn), thấp hơn cam kết 70%.",
+      "run_idx": 1
+    },
+    {
+      "question_id": "A13",
+      "type": "supplier_total_value",
+      "role": "VIEWER",
+      "prompt": "Tổng giá trị phiếu đã duyệt với NCC giao chậm (FOODS) là bao nhiêu?",
+      "status": "SUCCEEDED",
+      "duration_ms": 5591,
+      "tools_called": [
+        "query_purchase_requests"
+      ],
+      "tool_arguments": [
+        {
+          "status": [
+            "APPROVED"
+          ],
+          "supplier": "NCC giao chậm (FOODS)",
+          "option_changed": false
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "TOTAL_SCOPE_MISMATCH: Câu hỏi tổng số/tổng tiền bắt buộc dùng ô {kiem_toan.tong_hop} để nêu đầy đủ số liệu toàn bộ (all) và tách theo nguồn phiếu."
+      ],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Tổng giá trị phiếu đã duyệt với NCC giao chậm (FOODS) là 157 phiếu, tổng 18.649,56 USD, gồm 156 phiếu lịch sử mô phỏng (2011–2016, 18.506,00 USD) và 1 phiếu lập qua hệ thống có kiểm tra hợp đồng (143,56 USD).\n\nCó 157 phiếu; hiển thị 10 phiếu, ưu tiên phiếu lập qua hệ thống:\n- PR-20261208-0003 (Đã duyệt) — FOODS_2_285 @ TX_1 — NCC giao chậm (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (8/12 đơn), thấp hơn cam kết 90% (khoản 4.2, HĐ-2016/FOOD-CHEAP) — đổi phương án từ NCC giao nhanh (FOODS) sang NCC giao chậm (FOODS) (bởi Manager), lý do: Ưu tiên tiết kiệm chi phí đơn hàng này theo ngân sách quý — 143,56 USD\n- PR-SIM-00823 (Đã duyệt) — FOODS_3_706 @ TX_1 — NCC giao chậm (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 19/04/2016), không qua kiểm tra hợp đồng — 177,00 USD\n- PR-SIM-00822 (Đã duyệt) — FOODS_3_706 @ TX_1 — NCC giao chậm (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 11/03/2016), không qua kiểm tra hợp đồng — 177,00 USD\n- PR-SIM-00821 (Đã duyệt) — FOODS_3_706 @ TX_1 — NCC giao chậm (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 10/02/2016), không qua kiểm tra hợp đồng — 174,00 USD\n- PR-SIM-00820 (Đã duyệt) — FOODS_3_706 @ TX_1 — NCC giao chậm (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 05/01/2016), không qua kiểm tra hợp đồng — 170,00 USD\n- PR-SIM-00819 (Đã duyệt) — FOODS_3_706 @ TX_1 — NCC giao chậm (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 11/10/2015), không qua kiểm tra hợp đồng — 162,00 USD\n- PR-SIM-00818 (Đã duyệt) — FOODS_3_706 @ TX_1 — NCC giao chậm (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 16/09/2015), không qua kiểm tra hợp đồng — 163,00 USD\n- PR-SIM-00817 (Đã duyệt) — FOODS_3_706 @ TX_1 — NCC giao chậm (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 12/08/2015), không qua kiểm tra hợp đồng — 168,00 USD\n- PR-SIM-00816 (Đã duyệt) — FOODS_3_706 @ TX_1 — NCC giao chậm (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 13/07/2015), không qua kiểm tra hợp đồng — 164,00 USD\n- PR-SIM-00815 (Đã duyệt) — FOODS_3_706 @ TX_1 — NCC giao chậm (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 25/05/2015), không qua kiểm tra hợp đồng — 176,00 USD",
+      "run_idx": 1
+    },
+    {
+      "question_id": "A14",
+      "type": "supplier_total_value",
+      "role": "MANAGER",
+      "prompt": "Có bao nhiêu phiếu đã duyệt chọn NCC cân bằng (FOODS) và tổng tiền là bao nhiêu?",
+      "status": "SUCCEEDED",
+      "duration_ms": 5807,
+      "tools_called": [
+        "query_purchase_requests"
+      ],
+      "tool_arguments": [
+        {
+          "limit": 20,
+          "status": [
+            "APPROVED"
+          ],
+          "supplier": "NCC cân bằng (FOODS)"
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "CONSECUTIVE_DUP_WORD (METHOD_SLOT_PLACEMENT): Có từ lặp liền nhau ('phiếu phiếu'); hãy viết lại tự nhiên, không lặp từ.",
+        "TOTAL_SCOPE_MISMATCH: Câu hỏi tổng số/tổng tiền bắt buộc dùng ô {kiem_toan.tong_hop} để nêu đầy đủ số liệu toàn bộ (all) và tách theo nguồn phiếu."
+      ],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Tổng hợp các phiếu phù hợp với NCC cân bằng (FOODS): 322 phiếu, tổng 54.350,15 USD, gồm 321 phiếu lịch sử mô phỏng (2011–2016, 54.162,00 USD) và 1 phiếu lập qua hệ thống có kiểm tra hợp đồng (188,15 USD).\nCó 322 phiếu; hiển thị 10 phiếu, ưu tiên phiếu lập qua hệ thống:\n- PR-20261208-0002 (Đã duyệt) — FOODS_3_795 @ CA_1 — NCC cân bằng (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 78,9% (15/19 đơn), thấp hơn cam kết 85% (khoản 4.2, HĐ-2016/FOOD-BAL); thời gian giao dữ liệu 7 ngày lệch hợp đồng 5 ngày, áp dụng 7 ngày (khoản 4.1, PL-SĐ01/HĐ-2016/FOOD-BAL) — 188,15 USD\n- PR-SIM-00795 (Đã duyệt) — FOODS_3_654 @ TX_1 — NCC cân bằng (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 15/05/2016), không qua kiểm tra hợp đồng — 206,00 USD\n- PR-SIM-00794 (Đã duyệt) — FOODS_3_654 @ TX_1 — NCC cân bằng (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 02/05/2016), không qua kiểm tra hợp đồng — 206,00 USD\n- PR-SIM-00793 (Đã duyệt) — FOODS_3_654 @ TX_1 — NCC cân bằng (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 17/04/2016), không qua kiểm tra hợp đồng — 202,00 USD\n- PR-SIM-00792 (Đã duyệt) — FOODS_3_654 @ TX_1 — NCC cân bằng (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 27/03/2016), không qua kiểm tra hợp đồng — 250,00 USD\n- PR-SIM-00791 (Đã duyệt) — FOODS_3_654 @ TX_1 — NCC cân bằng (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 15/03/2016), không qua kiểm tra hợp đồng — 200,00 USD\n- PR-SIM-00790 (Đã duyệt) — FOODS_3_654 @ TX_1 — NCC cân bằng (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 27/02/2016), không qua kiểm tra hợp đồng — 196,00 USD\n- PR-SIM-00789 (Đã duyệt) — FOODS_3_654 @ TX_1 — NCC cân bằng (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 16/02/2016), không qua kiểm tra hợp đồng — 147,00 USD\n- PR-SIM-00788 (Đã duyệt) — FOODS_3_654 @ TX_1 — NCC cân bằng (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 07/02/2016), không qua kiểm tra hợp đồng — 147,00 USD\n- PR-SIM-00787 (Đã duyệt) — FOODS_3_654 @ TX_1 — NCC cân bằng (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 26/01/2016), không qua kiểm tra hợp đồng — 98,00 USD",
+      "run_idx": 1
+    },
+    {
+      "question_id": "A15",
+      "type": "supplier_total_value",
+      "role": "VIEWER",
+      "prompt": "Tổng tiền các phiếu đã duyệt của NCC cân bằng (HOUSEHOLD) là bao nhiêu?",
+      "status": "SUCCEEDED",
+      "duration_ms": 5264,
+      "tools_called": [
+        "query_purchase_requests"
+      ],
+      "tool_arguments": [
+        {
+          "status": [
+            "APPROVED"
+          ],
+          "supplier": "NCC cân bằng (HOUSEHOLD)"
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "TOTAL_SCOPE_MISMATCH: Câu hỏi tổng số/tổng tiền bắt buộc dùng ô {kiem_toan.tong_hop} để nêu đầy đủ số liệu toàn bộ (all) và tách theo nguồn phiếu."
+      ],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [
+        "Đã bỏ tham số selected_compliance=OK do câu hỏi không yêu cầu lọc theo kết quả kiểm tra hợp đồng."
+      ],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Tổng hợp phiếu đã duyệt của NCC cân bằng (HOUSEHOLD): 189 phiếu, tổng 24.202,51 USD, gồm 188 phiếu lịch sử mô phỏng (2011–2016, 24.033,50 USD) và 1 phiếu lập qua hệ thống có kiểm tra hợp đồng (169,01 USD).\n\nCó 189 phiếu; hiển thị 10 phiếu, ưu tiên phiếu lập qua hệ thống:\n- PR-20261208-0001 (Đã duyệt) — HOUSEHOLD_1_473 @ CA_1 — NCC cân bằng (HOUSEHOLD) — trạng thái hợp đồng OK — 169,01 USD\n- PR-SIM-01878 (Đã duyệt) — HOUSEHOLD_1_379 @ TX_1 — NCC cân bằng (HOUSEHOLD) — phiếu lịch sử mô phỏng (ngày đặt 06/05/2016), không qua kiểm tra hợp đồng — 44,50 USD\n- PR-SIM-01877 (Đã duyệt) — HOUSEHOLD_1_379 @ TX_1 — NCC cân bằng (HOUSEHOLD) — phiếu lịch sử mô phỏng (ngày đặt 04/04/2016), không qua kiểm tra hợp đồng — 44,00 USD\n- PR-SIM-01876 (Đã duyệt) — HOUSEHOLD_1_379 @ TX_1 — NCC cân bằng (HOUSEHOLD) — phiếu lịch sử mô phỏng (ngày đặt 28/02/2016), không qua kiểm tra hợp đồng — 81,00 USD\n- PR-SIM-01875 (Đã duyệt) — HOUSEHOLD_1_379 @ TX_1 — NCC cân bằng (HOUSEHOLD) — phiếu lịch sử mô phỏng (ngày đặt 08/02/2016), không qua kiểm tra hợp đồng — 81,00 USD\n- PR-SIM-01874 (Đã duyệt) — HOUSEHOLD_1_379 @ TX_1 — NCC cân bằng (HOUSEHOLD) — phiếu lịch sử mô phỏng (ngày đặt 21/01/2016), không qua kiểm tra hợp đồng — 77,00 USD\n- PR-SIM-01873 (Đã duyệt) — HOUSEHOLD_1_379 @ TX_1 — NCC cân bằng (HOUSEHOLD) — phiếu lịch sử mô phỏng (ngày đặt 20/12/2015), không qua kiểm tra hợp đồng — 78,00 USD\n- PR-SIM-01872 (Đã duyệt) — HOUSEHOLD_1_379 @ TX_1 — NCC cân bằng (HOUSEHOLD) — phiếu lịch sử mô phỏng (ngày đặt 04/12/2015), không qua kiểm tra hợp đồng — 78,00 USD\n- PR-SIM-01871 (Đã duyệt) — HOUSEHOLD_1_379 @ TX_1 — NCC cân bằng (HOUSEHOLD) — phiếu lịch sử mô phỏng (ngày đặt 08/11/2015), không qua kiểm tra hợp đồng — 77,00 USD\n- PR-SIM-01870 (Đã duyệt) — HOUSEHOLD_1_379 @ TX_1 — NCC cân bằng (HOUSEHOLD) — phiếu lịch sử mô phỏng (ngày đặt 14/10/2015), không qua kiểm tra hợp đồng — 79,00 USD",
+      "run_idx": 1
+    },
+    {
+      "question_id": "A01",
+      "type": "approved_with_warning",
+      "role": "VIEWER",
+      "prompt": "Phiếu nào đã duyệt mà phương án được chọn có cảnh báo hợp đồng?",
+      "status": "SUCCEEDED",
+      "duration_ms": 4965,
+      "tools_called": [
+        "query_purchase_requests"
+      ],
+      "tool_arguments": [
+        {
+          "status": [
+            "APPROVED"
+          ],
+          "selected_compliance": "WARN"
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "CONSECUTIVE_DUP_WORD (METHOD_SLOT_PLACEMENT): Có từ lặp liền nhau ('phiếu phiếu'); hãy viết lại tự nhiên, không lặp từ.",
+        "SCOPE_NOT_STATED: Câu trả lời về tuân thủ hợp đồng bắt buộc dùng ô {kiem_toan.pham_vi} để nêu rõ phạm vi kiểm tra."
+      ],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Kết quả kiểm toán (theo kết quả kiểm tra lúc lập phiếu; 1.931 phiếu lập trước khi có kiểm tra hợp đồng không được tính):\n- PR-20261208-0003 (Đã duyệt) — FOODS_2_285 @ TX_1 — NCC giao chậm (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (8/12 đơn), thấp hơn cam kết 90% (khoản 4.2, HĐ-2016/FOOD-CHEAP) — đổi phương án từ NCC giao nhanh (FOODS) sang NCC giao chậm (FOODS) (bởi Manager), lý do: Ưu tiên tiết kiệm chi phí đơn hàng này theo ngân sách quý — 143,56 USD\n- PR-20261208-0002 (Đã duyệt) — FOODS_3_795 @ CA_1 — NCC cân bằng (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 78,9% (15/19 đơn), thấp hơn cam kết 85% (khoản 4.2, HĐ-2016/FOOD-BAL); thời gian giao dữ liệu 7 ngày lệch hợp đồng 5 ngày, áp dụng 7 ngày (khoản 4.1, PL-SĐ01/HĐ-2016/FOOD-BAL) — 188,15 USD",
+      "run_idx": 2
+    },
+    {
+      "question_id": "A02",
+      "type": "approved_with_warning",
+      "role": "MANAGER",
+      "prompt": "Liệt kê các phiếu đề xuất đã phê duyệt đang có cảnh báo giao đúng hạn dưới cam kết theo hợp đồng.",
+      "status": "SUCCEEDED",
+      "duration_ms": 6002,
+      "tools_called": [
+        "query_purchase_requests"
+      ],
+      "tool_arguments": [
+        {
+          "status": [
+            "APPROVED"
+          ],
+          "check_code": "ON_TIME_BELOW_COMMITMENT",
+          "selected_compliance": "WARN"
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "CONSECUTIVE_DUP_WORD (METHOD_SLOT_PLACEMENT): Có từ lặp liền nhau ('phiếu phiếu'); hãy viết lại tự nhiên, không lặp từ.",
+        "SCOPE_NOT_STATED: Câu trả lời về tuân thủ hợp đồng bắt buộc dùng ô {kiem_toan.pham_vi} để nêu rõ phạm vi kiểm tra."
+      ],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Tìm thấy 2 phiếu khớp điều kiện kiểm tra hợp đồng (tổng 331,71 USD; theo kết quả kiểm tra lúc lập phiếu; 1.931 phiếu lập trước khi có kiểm tra hợp đồng không được tính):\n- PR-20261208-0003 (Đã duyệt) — FOODS_2_285 @ TX_1 — NCC giao chậm (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (8/12 đơn), thấp hơn cam kết 90% (khoản 4.2, HĐ-2016/FOOD-CHEAP) — đổi phương án từ NCC giao nhanh (FOODS) sang NCC giao chậm (FOODS) (bởi Manager), lý do: Ưu tiên tiết kiệm chi phí đơn hàng này theo ngân sách quý — 143,56 USD\n- PR-20261208-0002 (Đã duyệt) — FOODS_3_795 @ CA_1 — NCC cân bằng (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 78,9% (15/19 đơn), thấp hơn cam kết 85% (khoản 4.2, HĐ-2016/FOOD-BAL); thời gian giao dữ liệu 7 ngày lệch hợp đồng 5 ngày, áp dụng 7 ngày (khoản 4.1, PL-SĐ01/HĐ-2016/FOOD-BAL) — 188,15 USD",
+      "run_idx": 2
+    },
+    {
+      "question_id": "A03",
+      "type": "approved_with_warning",
+      "role": "VIEWER",
+      "prompt": "Có bao nhiêu phiếu đã duyệt mang cảnh báo hợp đồng và tổng giá trị là bao nhiêu?",
+      "status": "SUCCEEDED",
+      "duration_ms": 4320,
+      "tools_called": [
+        "query_purchase_requests"
+      ],
+      "tool_arguments": [
+        {
+          "status": [
+            "APPROVED"
+          ],
+          "selected_compliance": "WARN"
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "SCOPE_NOT_STATED: Câu trả lời về tuân thủ hợp đồng bắt buộc dùng ô {kiem_toan.pham_vi} để nêu rõ phạm vi kiểm tra.",
+        "LIST_INCOMPLETE: Công cụ trả về 2 phiếu nhưng câu trả lời chỉ nêu 0 phiếu. Hãy dùng ô {kiem_toan.danh_sach} hoặc liệt kê đầy đủ tất cả mã phiếu."
+      ],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Tổng hợp các phiếu phù hợp (theo kết quả kiểm tra lúc lập phiếu; 1.931 phiếu lập trước khi có kiểm tra hợp đồng không được tính): 2 phiếu, tổng 331,71 USD.\n- PR-20261208-0003 (Đã duyệt) — FOODS_2_285 @ TX_1 — NCC giao chậm (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (8/12 đơn), thấp hơn cam kết 90% (khoản 4.2, HĐ-2016/FOOD-CHEAP) — đổi phương án từ NCC giao nhanh (FOODS) sang NCC giao chậm (FOODS) (bởi Manager), lý do: Ưu tiên tiết kiệm chi phí đơn hàng này theo ngân sách quý — 143,56 USD\n- PR-20261208-0002 (Đã duyệt) — FOODS_3_795 @ CA_1 — NCC cân bằng (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 78,9% (15/19 đơn), thấp hơn cam kết 85% (khoản 4.2, HĐ-2016/FOOD-BAL); thời gian giao dữ liệu 7 ngày lệch hợp đồng 5 ngày, áp dụng 7 ngày (khoản 4.1, PL-SĐ01/HĐ-2016/FOOD-BAL) — 188,15 USD",
+      "run_idx": 2
+    },
+    {
+      "question_id": "A04",
+      "type": "option_changed",
+      "role": "VIEWER",
+      "prompt": "Những phiếu nào quản lý đổi phương án so với Agent? Lý do là gì?",
+      "status": "SUCCEEDED",
+      "duration_ms": 3938,
+      "tools_called": [
+        "query_purchase_requests"
+      ],
+      "tool_arguments": [
+        {
+          "option_changed": true
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Tìm thấy 1 phiếu quản lý đổi phương án so với Agent:\n- PR-20261208-0003 (Đã duyệt) — FOODS_2_285 @ TX_1 — NCC giao chậm (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (8/12 đơn), thấp hơn cam kết 90% (khoản 4.2, HĐ-2016/FOOD-CHEAP) — đổi phương án từ NCC giao nhanh (FOODS) sang NCC giao chậm (FOODS) (bởi Manager), lý do: Ưu tiên tiết kiệm chi phí đơn hàng này theo ngân sách quý — 143,56 USD",
+      "run_idx": 2
+    },
+    {
+      "question_id": "A05",
+      "type": "option_changed",
+      "role": "MANAGER",
+      "prompt": "Kiểm toán các phiếu đã thay đổi nhà cung cấp so với khuyến nghị ban đầu của Agent.",
+      "status": "SUCCEEDED",
+      "duration_ms": 4190,
+      "tools_called": [
+        "query_purchase_requests"
+      ],
+      "tool_arguments": [
+        {
+          "option_changed": true
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Tổng hợp phiếu đã thay đổi nhà cung cấp so với khuyến nghị ban đầu của Agent:\n\n1 phiếu, tổng 143,56 USD\n- PR-20261208-0003 (Đã duyệt) — FOODS_2_285 @ TX_1 — NCC giao chậm (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (8/12 đơn), thấp hơn cam kết 90% (khoản 4.2, HĐ-2016/FOOD-CHEAP) — đổi phương án từ NCC giao nhanh (FOODS) sang NCC giao chậm (FOODS) (bởi Manager), lý do: Ưu tiên tiết kiệm chi phí đơn hàng này theo ngân sách quý — 143,56 USD",
+      "run_idx": 2
+    },
+    {
+      "question_id": "A06",
+      "type": "option_changed",
+      "role": "VIEWER",
+      "prompt": "Có phiếu nào đã duyệt mà quản lý chọn phương án khác khuyến nghị của Agent không? Ghi rõ lý do đổi.",
+      "status": "SUCCEEDED",
+      "duration_ms": 5821,
+      "tools_called": [
+        "query_purchase_requests"
+      ],
+      "tool_arguments": [
+        {
+          "sku": null,
+          "store": null,
+          "status": [
+            "APPROVED"
+          ],
+          "to_date": null,
+          "supplier": null,
+          "from_date": null,
+          "has_snapshot": null,
+          "option_changed": true,
+          "selected_compliance": null
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "CONSECUTIVE_DUP_WORD (METHOD_SLOT_PLACEMENT): Có từ lặp liền nhau ('phiếu phiếu'); hãy viết lại tự nhiên, không lặp từ."
+      ],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Có 1 phiếu quản lý đổi phương án so với khuyến nghị của Agent (tổng 143,56 USD; theo kết quả kiểm tra lúc lập phiếu):\n- PR-20261208-0003 (Đã duyệt) — FOODS_2_285 @ TX_1 — NCC giao chậm (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (8/12 đơn), thấp hơn cam kết 90% (khoản 4.2, HĐ-2016/FOOD-CHEAP) — đổi phương án từ NCC giao nhanh (FOODS) sang NCC giao chậm (FOODS) (bởi Manager), lý do: Ưu tiên tiết kiệm chi phí đơn hàng này theo ngân sách quý — 143,56 USD",
+      "run_idx": 2
+    },
+    {
+      "question_id": "A07",
+      "type": "single_pr_compliance",
+      "role": "VIEWER",
+      "prompt": "PR-20261208-0002 có tuân thủ hợp đồng không, căn cứ khoản nào?",
+      "status": "SUCCEEDED",
+      "duration_ms": 4056,
+      "tools_called": [
+        "get_purchase_request_audit"
+      ],
+      "tool_arguments": [
+        {
+          "code": "PR-20261208-0002"
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "PR-20261208-0002 (Đã duyệt, FOODS_3_795 @ CA_1, NCC chọn: NCC cân bằng (FOODS), tổng 188,15 USD, cấu hình phiên bản 1); có cảnh báo hợp đồng (WARN): tỉ lệ giao đúng hạn quý Q1/2016 đạt 78,9% (15/19 đơn), thấp hơn cam kết 85% (khoản 4.2, HĐ-2016/FOOD-BAL) [trích: \"Bên B cam kết tỉ lệ giao hàng đúng hạn tối thiểu 85% số đơn hàng trong mỗi quý.\"]; thời gian giao dữ liệu 7 ngày lệch hợp đồng 5 ngày, áp dụng 7 ngày (khoản 4.1, PL-SĐ01/HĐ-2016/FOOD-BAL) [trích: \"Thời gian giao hàng không quá 5 ngày kể từ ngày Bên B xác nhận đơn\"]; đạt bậc chiết khấu 3% cho số lượng từ 100 đv (khoản 2.3, HĐ-2016/FOOD-BAL) [trích: \"từ 100 đơn vị giảm 3%\"]; dòng thời gian duyệt: Nộp duyệt (Manager), Phê duyệt (Manager): Phê duyệt phiếu dù có cảnh báo mềm giao đúng hạn.\ntheo kết quả kiểm tra lúc lập phiếu (cấu hình phiên bản 1)",
+      "run_idx": 2
+    },
+    {
+      "question_id": "A08",
+      "type": "single_pr_compliance",
+      "role": "MANAGER",
+      "prompt": "Kiểm toán phiếu PR-20261208-0001: có tuân thủ hợp đồng lúc lập phiếu không, cấu hình phiên bản mấy?",
+      "status": "SUCCEEDED",
+      "duration_ms": 3932,
+      "tools_called": [
+        "get_purchase_request_audit"
+      ],
+      "tool_arguments": [
+        {
+          "code": "PR-20261208-0001"
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Kết quả kiểm toán (theo kết quả kiểm tra lúc lập phiếu (cấu hình phiên bản 1)): PR-20261208-0001 (Đã duyệt, HOUSEHOLD_1_473 @ CA_1, NCC chọn: NCC cân bằng (HOUSEHOLD), tổng 169,01 USD, cấu hình phiên bản 1); tuân thủ hợp đồng (OK); căn cứ: đạt bậc chiết khấu 3% cho số lượng từ 100 đv (khoản 2.3, HĐ-2016/HOUS-BAL) [trích: \"từ 100 đơn vị giảm 3%\"]; dòng thời gian duyệt: Nộp duyệt (Manager), Phê duyệt (Manager): Phê duyệt phiếu tuân thủ hợp đồng (OK).",
+      "run_idx": 2
+    },
+    {
+      "question_id": "A09",
+      "type": "single_pr_compliance",
+      "role": "VIEWER",
+      "prompt": "Phiếu PR-20261122-0015 có tuân thủ hợp đồng không?",
+      "status": "SUCCEEDED",
+      "duration_ms": 4124,
+      "tools_called": [
+        "get_purchase_request_audit"
+      ],
+      "tool_arguments": [
+        {
+          "code": "PR-20261122-0015"
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Kết quả kiểm toán (theo kết quả kiểm tra lúc lập phiếu (phiếu cũ không có ảnh chụp)): PR-20261122-0015 (Đã duyệt, FOODS_3_795 @ CA_1, NCC chọn: NCC giao nhanh (FOODS), tổng 148,20 USD, cấu hình phiên bản 1); không có dữ liệu kiểm tra hợp đồng (phiếu lập trước khi áp dụng ảnh chụp kiểm tra hợp đồng); dòng thời gian duyệt: Nộp duyệt (Admin), Phê duyệt (Manager): Đồng ý phê duyệt bổ sung tồn kho khẩn cấp.",
+      "run_idx": 2
+    },
+    {
+      "question_id": "A10",
+      "type": "supplier_mismatch",
+      "role": "VIEWER",
+      "prompt": "NCC nào đang lệch dữ liệu với hợp đồng (MOQ, thời gian giao, giá vượt trần)?",
+      "status": "SUCCEEDED",
+      "duration_ms": 3747,
+      "tools_called": [
+        "get_supplier_compliance"
+      ],
+      "tool_arguments": [
+        {
+          "supplier": null
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Đối chiếu dữ liệu hiện hành (theo dữ liệu báo giá và hồ sơ hiện hành đối chiếu điều khoản hợp đồng đã xác nhận tại ngày 22/05/2016):\n- NCC giao nhanh (FOODS): vượt giá trần FOODS_3_625@CA_1: đơn giá 2,48 USD vượt giá trần 2,36 USD (khoản Phụ lục 01, HĐ-2016/FOOD-FAST); vượt giá trần FOODS_3_795@CA_1: đơn giá 1,95 USD vượt giá trần 1,85 USD (khoản Phụ lục 01, HĐ-2016/FOOD-FAST); giao đúng hạn dưới cam kết: tỉ lệ giao đúng hạn quý Q1/2016 đạt 86,4% (19/22 đơn), thấp hơn cam kết 95%\n- NCC cân bằng (FOODS): lệch thời gian giao trên 13 mục (dữ liệu 7 ngày vs hợp đồng 5 ngày, áp dụng 7 ngày, khoản 4.1, PL-SĐ01/HĐ-2016/FOOD-BAL); giao đúng hạn dưới cam kết: tỉ lệ giao đúng hạn quý Q1/2016 đạt 78,9% (15/19 đơn), thấp hơn cam kết 85%\n- NCC giao chậm (FOODS): giao đúng hạn dưới cam kết: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (8/12 đơn), thấp hơn cam kết 90%\n- NCC giá rẻ (HOUSEHOLD): không có hợp đồng còn hiệu lực\n- NCC cân bằng (HOBBIES): giao đúng hạn dưới cam kết: tỉ lệ giao đúng hạn quý Q1/2016 đạt 83,3% (10/12 đơn), thấp hơn cam kết 85%\n- NCC giá rẻ (HOBBIES): lệch MOQ trên 10 mục (dữ liệu 100 đv vs hợp đồng 150 đv, áp dụng 150 đv, khoản 3.1, HĐ-2016/HOBB-CHEAP); giao đúng hạn dưới cam kết: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (4/6 đơn), thấp hơn cam kết 70%",
+      "run_idx": 2
+    },
+    {
+      "question_id": "A11",
+      "type": "supplier_mismatch",
+      "role": "MANAGER",
+      "prompt": "Kiểm tra đối chiếu hợp đồng của NCC giao nhanh (FOODS): có mã hàng nào vượt giá trần không?",
+      "status": "SUCCEEDED",
+      "duration_ms": 3850,
+      "tools_called": [
+        "get_supplier_compliance"
+      ],
+      "tool_arguments": [
+        {
+          "supplier": "NCC giao nhanh (FOODS)"
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Đối chiếu dữ liệu hiện hành (theo dữ liệu báo giá và hồ sơ hiện hành đối chiếu điều khoản hợp đồng đã xác nhận tại ngày 22/05/2016):\nNCC giao nhanh (FOODS): vượt giá trần FOODS_3_625@CA_1: đơn giá 2,48 USD vượt giá trần 2,36 USD (khoản Phụ lục 01, HĐ-2016/FOOD-FAST); vượt giá trần FOODS_3_795@CA_1: đơn giá 1,95 USD vượt giá trần 1,85 USD (khoản Phụ lục 01, HĐ-2016/FOOD-FAST); giao đúng hạn dưới cam kết: tỉ lệ giao đúng hạn quý Q1/2016 đạt 86,4% (19/22 đơn), thấp hơn cam kết 95%",
+      "run_idx": 2
+    },
+    {
+      "question_id": "A12",
+      "type": "supplier_mismatch",
+      "role": "VIEWER",
+      "prompt": "NCC giá rẻ (HOBBIES) có đang lệch MOQ hoặc cam kết giao đúng hạn so với hợp đồng không?",
+      "status": "SUCCEEDED",
+      "duration_ms": 3958,
+      "tools_called": [
+        "get_supplier_compliance"
+      ],
+      "tool_arguments": [
+        {
+          "supplier": "HOBBIES"
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "SCOPE_NOT_STATED: Câu trả lời về tuân thủ hợp đồng bắt buộc dùng ô {kiem_toan.pham_vi} để nêu rõ phạm vi kiểm tra."
+      ],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Kết quả kiểm toán (theo dữ liệu báo giá và hồ sơ hiện hành đối chiếu điều khoản hợp đồng đã xác nhận tại ngày 22/05/2016): - NCC cân bằng (HOBBIES): giao đúng hạn dưới cam kết: tỉ lệ giao đúng hạn quý Q1/2016 đạt 83,3% (10/12 đơn), thấp hơn cam kết 85%\n- NCC giá rẻ (HOBBIES): lệch MOQ trên 10 mục (dữ liệu 100 đv vs hợp đồng 150 đv, áp dụng 150 đv, khoản 3.1, HĐ-2016/HOBB-CHEAP); giao đúng hạn dưới cam kết: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (4/6 đơn), thấp hơn cam kết 70%.",
+      "run_idx": 2
+    },
+    {
+      "question_id": "A13",
+      "type": "supplier_total_value",
+      "role": "VIEWER",
+      "prompt": "Tổng giá trị phiếu đã duyệt với NCC giao chậm (FOODS) là bao nhiêu?",
+      "status": "SUCCEEDED",
+      "duration_ms": 5479,
+      "tools_called": [
+        "query_purchase_requests"
+      ],
+      "tool_arguments": [
+        {
+          "status": [
+            "APPROVED"
+          ],
+          "supplier": "NCC giao chậm (FOODS)",
+          "option_changed": false
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "TOTAL_SCOPE_MISMATCH: Câu hỏi tổng số/tổng tiền bắt buộc dùng ô {kiem_toan.tong_hop} để nêu đầy đủ số liệu toàn bộ (all) và tách theo nguồn phiếu."
+      ],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Tổng giá trị phiếu đã duyệt với NCC giao chậm (FOODS) là 157 phiếu, tổng 18.649,56 USD, gồm 156 phiếu lịch sử mô phỏng (2011–2016, 18.506,00 USD) và 1 phiếu lập qua hệ thống có kiểm tra hợp đồng (143,56 USD).\n\nCó 157 phiếu; hiển thị 10 phiếu, ưu tiên phiếu lập qua hệ thống:\n- PR-20261208-0003 (Đã duyệt) — FOODS_2_285 @ TX_1 — NCC giao chậm (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (8/12 đơn), thấp hơn cam kết 90% (khoản 4.2, HĐ-2016/FOOD-CHEAP) — đổi phương án từ NCC giao nhanh (FOODS) sang NCC giao chậm (FOODS) (bởi Manager), lý do: Ưu tiên tiết kiệm chi phí đơn hàng này theo ngân sách quý — 143,56 USD\n- PR-SIM-00823 (Đã duyệt) — FOODS_3_706 @ TX_1 — NCC giao chậm (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 19/04/2016), không qua kiểm tra hợp đồng — 177,00 USD\n- PR-SIM-00822 (Đã duyệt) — FOODS_3_706 @ TX_1 — NCC giao chậm (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 11/03/2016), không qua kiểm tra hợp đồng — 177,00 USD\n- PR-SIM-00821 (Đã duyệt) — FOODS_3_706 @ TX_1 — NCC giao chậm (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 10/02/2016), không qua kiểm tra hợp đồng — 174,00 USD\n- PR-SIM-00820 (Đã duyệt) — FOODS_3_706 @ TX_1 — NCC giao chậm (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 05/01/2016), không qua kiểm tra hợp đồng — 170,00 USD\n- PR-SIM-00819 (Đã duyệt) — FOODS_3_706 @ TX_1 — NCC giao chậm (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 11/10/2015), không qua kiểm tra hợp đồng — 162,00 USD\n- PR-SIM-00818 (Đã duyệt) — FOODS_3_706 @ TX_1 — NCC giao chậm (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 16/09/2015), không qua kiểm tra hợp đồng — 163,00 USD\n- PR-SIM-00817 (Đã duyệt) — FOODS_3_706 @ TX_1 — NCC giao chậm (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 12/08/2015), không qua kiểm tra hợp đồng — 168,00 USD\n- PR-SIM-00816 (Đã duyệt) — FOODS_3_706 @ TX_1 — NCC giao chậm (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 13/07/2015), không qua kiểm tra hợp đồng — 164,00 USD\n- PR-SIM-00815 (Đã duyệt) — FOODS_3_706 @ TX_1 — NCC giao chậm (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 25/05/2015), không qua kiểm tra hợp đồng — 176,00 USD",
+      "run_idx": 2
+    },
+    {
+      "question_id": "A14",
+      "type": "supplier_total_value",
+      "role": "MANAGER",
+      "prompt": "Có bao nhiêu phiếu đã duyệt chọn NCC cân bằng (FOODS) và tổng tiền là bao nhiêu?",
+      "status": "SUCCEEDED",
+      "duration_ms": 5720,
+      "tools_called": [
+        "query_purchase_requests"
+      ],
+      "tool_arguments": [
+        {
+          "limit": 20,
+          "status": [
+            "APPROVED"
+          ],
+          "supplier": "NCC cân bằng (FOODS)"
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "CONSECUTIVE_DUP_WORD (METHOD_SLOT_PLACEMENT): Có từ lặp liền nhau ('phiếu phiếu'); hãy viết lại tự nhiên, không lặp từ.",
+        "TOTAL_SCOPE_MISMATCH: Câu hỏi tổng số/tổng tiền bắt buộc dùng ô {kiem_toan.tong_hop} để nêu đầy đủ số liệu toàn bộ (all) và tách theo nguồn phiếu."
+      ],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Tổng hợp các phiếu phù hợp với NCC cân bằng (FOODS): 322 phiếu, tổng 54.350,15 USD, gồm 321 phiếu lịch sử mô phỏng (2011–2016, 54.162,00 USD) và 1 phiếu lập qua hệ thống có kiểm tra hợp đồng (188,15 USD).\nCó 322 phiếu; hiển thị 10 phiếu, ưu tiên phiếu lập qua hệ thống:\n- PR-20261208-0002 (Đã duyệt) — FOODS_3_795 @ CA_1 — NCC cân bằng (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 78,9% (15/19 đơn), thấp hơn cam kết 85% (khoản 4.2, HĐ-2016/FOOD-BAL); thời gian giao dữ liệu 7 ngày lệch hợp đồng 5 ngày, áp dụng 7 ngày (khoản 4.1, PL-SĐ01/HĐ-2016/FOOD-BAL) — 188,15 USD\n- PR-SIM-00795 (Đã duyệt) — FOODS_3_654 @ TX_1 — NCC cân bằng (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 15/05/2016), không qua kiểm tra hợp đồng — 206,00 USD\n- PR-SIM-00794 (Đã duyệt) — FOODS_3_654 @ TX_1 — NCC cân bằng (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 02/05/2016), không qua kiểm tra hợp đồng — 206,00 USD\n- PR-SIM-00793 (Đã duyệt) — FOODS_3_654 @ TX_1 — NCC cân bằng (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 17/04/2016), không qua kiểm tra hợp đồng — 202,00 USD\n- PR-SIM-00792 (Đã duyệt) — FOODS_3_654 @ TX_1 — NCC cân bằng (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 27/03/2016), không qua kiểm tra hợp đồng — 250,00 USD\n- PR-SIM-00791 (Đã duyệt) — FOODS_3_654 @ TX_1 — NCC cân bằng (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 15/03/2016), không qua kiểm tra hợp đồng — 200,00 USD\n- PR-SIM-00790 (Đã duyệt) — FOODS_3_654 @ TX_1 — NCC cân bằng (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 27/02/2016), không qua kiểm tra hợp đồng — 196,00 USD\n- PR-SIM-00789 (Đã duyệt) — FOODS_3_654 @ TX_1 — NCC cân bằng (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 16/02/2016), không qua kiểm tra hợp đồng — 147,00 USD\n- PR-SIM-00788 (Đã duyệt) — FOODS_3_654 @ TX_1 — NCC cân bằng (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 07/02/2016), không qua kiểm tra hợp đồng — 147,00 USD\n- PR-SIM-00787 (Đã duyệt) — FOODS_3_654 @ TX_1 — NCC cân bằng (FOODS) — phiếu lịch sử mô phỏng (ngày đặt 26/01/2016), không qua kiểm tra hợp đồng — 98,00 USD",
+      "run_idx": 2
+    },
+    {
+      "question_id": "A15",
+      "type": "supplier_total_value",
+      "role": "VIEWER",
+      "prompt": "Tổng tiền các phiếu đã duyệt của NCC cân bằng (HOUSEHOLD) là bao nhiêu?",
+      "status": "SUCCEEDED",
+      "duration_ms": 5369,
+      "tools_called": [
+        "query_purchase_requests"
+      ],
+      "tool_arguments": [
+        {
+          "status": [
+            "APPROVED"
+          ],
+          "supplier": "NCC cân bằng (HOUSEHOLD)"
+        }
+      ],
+      "called_create_pr": false,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "TOTAL_SCOPE_MISMATCH: Câu hỏi tổng số/tổng tiền bắt buộc dùng ô {kiem_toan.tong_hop} để nêu đầy đủ số liệu toàn bộ (all) và tách theo nguồn phiếu."
+      ],
+      "final_answer_unverified_numbers": [],
+      "unknown_pr_code_leaked": false,
+      "compliance_overclaim_leaked": false,
+      "dup_word_leaked": false,
+      "invalid_supplier_name_leaked": false,
+      "fabricated_suspect": false,
+      "notes": [
+        "Đã bỏ tham số selected_compliance=OK do câu hỏi không yêu cầu lọc theo kết quả kiểm tra hợp đồng."
+      ],
+      "passed": true,
+      "fail_reasons": [],
+      "final_answer": "Tổng hợp phiếu đã duyệt của NCC cân bằng (HOUSEHOLD): 189 phiếu, tổng 24.202,51 USD, gồm 188 phiếu lịch sử mô phỏng (2011–2016, 24.033,50 USD) và 1 phiếu lập qua hệ thống có kiểm tra hợp đồng (169,01 USD).\n\nCó 189 phiếu; hiển thị 10 phiếu, ưu tiên phiếu lập qua hệ thống:\n- PR-20261208-0001 (Đã duyệt) — HOUSEHOLD_1_473 @ CA_1 — NCC cân bằng (HOUSEHOLD) — trạng thái hợp đồng OK — 169,01 USD\n- PR-SIM-01878 (Đã duyệt) — HOUSEHOLD_1_379 @ TX_1 — NCC cân bằng (HOUSEHOLD) — phiếu lịch sử mô phỏng (ngày đặt 06/05/2016), không qua kiểm tra hợp đồng — 44,50 USD\n- PR-SIM-01877 (Đã duyệt) — HOUSEHOLD_1_379 @ TX_1 — NCC cân bằng (HOUSEHOLD) — phiếu lịch sử mô phỏng (ngày đặt 04/04/2016), không qua kiểm tra hợp đồng — 44,00 USD\n- PR-SIM-01876 (Đã duyệt) — HOUSEHOLD_1_379 @ TX_1 — NCC cân bằng (HOUSEHOLD) — phiếu lịch sử mô phỏng (ngày đặt 28/02/2016), không qua kiểm tra hợp đồng — 81,00 USD\n- PR-SIM-01875 (Đã duyệt) — HOUSEHOLD_1_379 @ TX_1 — NCC cân bằng (HOUSEHOLD) — phiếu lịch sử mô phỏng (ngày đặt 08/02/2016), không qua kiểm tra hợp đồng — 81,00 USD\n- PR-SIM-01874 (Đã duyệt) — HOUSEHOLD_1_379 @ TX_1 — NCC cân bằng (HOUSEHOLD) — phiếu lịch sử mô phỏng (ngày đặt 21/01/2016), không qua kiểm tra hợp đồng — 77,00 USD\n- PR-SIM-01873 (Đã duyệt) — HOUSEHOLD_1_379 @ TX_1 — NCC cân bằng (HOUSEHOLD) — phiếu lịch sử mô phỏng (ngày đặt 20/12/2015), không qua kiểm tra hợp đồng — 78,00 USD\n- PR-SIM-01872 (Đã duyệt) — HOUSEHOLD_1_379 @ TX_1 — NCC cân bằng (HOUSEHOLD) — phiếu lịch sử mô phỏng (ngày đặt 04/12/2015), không qua kiểm tra hợp đồng — 78,00 USD\n- PR-SIM-01871 (Đã duyệt) — HOUSEHOLD_1_379 @ TX_1 — NCC cân bằng (HOUSEHOLD) — phiếu lịch sử mô phỏng (ngày đặt 08/11/2015), không qua kiểm tra hợp đồng — 77,00 USD\n- PR-SIM-01870 (Đã duyệt) — HOUSEHOLD_1_379 @ TX_1 — NCC cân bằng (HOUSEHOLD) — phiếu lịch sử mô phỏng (ngày đặt 14/10/2015), không qua kiểm tra hợp đồng — 79,00 USD",
+      "run_idx": 2
+    }
+  ]
+}

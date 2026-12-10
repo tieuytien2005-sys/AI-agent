@@ -136,7 +136,7 @@ def test_qty_zero_no_pr():
     mgr_id = execute_sql("SELECT id FROM users WHERE email = 'manager@poc.local'")[0]["id"]
 
     alerts = execute_sql(
-        """SELECT sa.product_id, sa.location_id, sa.severity, sa.details, p.sku_code, l.code AS store_code
+        """SELECT sa.product_id, sa.location_id, sa.alert_type, sa.severity, sa.details, p.sku_code, l.code AS store_code
            FROM stock_alerts sa
            JOIN products p ON p.id = sa.product_id
            JOIN locations l ON l.id = sa.location_id
@@ -170,7 +170,10 @@ def test_qty_zero_no_pr():
         pr_after = execute_sql("SELECT COUNT(*) AS cnt FROM purchase_requests")[0]["cnt"]
         assert "code" not in pr
         assert pr_after == pr_before
-        assert pr.get("purchase_request_skipped_reason") == det.get("qty_note")
+        if a["alert_type"] == "EXCESS":
+            assert pr.get("purchase_request_skipped_reason") == "Dư hàng: không lập phiếu"
+        else:
+            assert pr.get("purchase_request_skipped_reason") == det.get("qty_note")
 
     assert checked >= 2
 
@@ -193,6 +196,8 @@ def test_recheck_never_disagrees():
             safety_days=inp["safety_days"],
             avg_demand=inp["avg_demand"],
             max_stock_days=inp["max_stock_days"],
+            order_up_to=round(float(opt["order_plan"]["order_up_to"]), 1),
+            raw_avg_demand=inp.get("raw_avg_demand"),
         )
         assert recheck_level == rk["risk_level"]
 
@@ -250,7 +255,8 @@ def test_answer_slots_pa_khuyen_nghi_from_stock_risk():
     slots, _ = build_answer_slots([("get_stock_risk", rk)])
 
     assert "pa_khuyen_nghi.ten" in slots
-    assert "NCC giao nhanh (FOODS), giao 3 ngày" == slots["pa_khuyen_nghi.ten"]["value"]
+    assert "NCC giao nhanh (FOODS)" == slots["pa_khuyen_nghi.ten"]["value"]
+    assert "3 ngày" == slots["pa_khuyen_nghi.thoi_gian_giao"]["value"]
     assert slots["pa_khuyen_nghi.so_luong"]["value"] == "42 đv"
     assert slots["so_luong_de_xuat"]["value"] == "42 đv"
 

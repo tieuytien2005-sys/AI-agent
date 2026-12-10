@@ -1,0 +1,156 @@
+{
+  "passed": 10,
+  "total": 10,
+  "runs": [
+    {
+      "code": "G13",
+      "attempt": 1,
+      "run_id": 681,
+      "tools_called": [
+        "get_forecasts_summary"
+      ],
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "duration_ms": 16951,
+      "ok": true,
+      "final_answer": "Dự báo tuần sau cho HOBBIES_1_014 tại CA_1 là 11,2 đv (7 ngày, 23/05–29/05/2016), với khoảng thấp–cao 7,5–17,1 đv (khoảng 80%, 7 ngày)."
+    },
+    {
+      "code": "G13",
+      "attempt": 2,
+      "run_id": 682,
+      "tools_called": [
+        "get_forecasts_summary"
+      ],
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "duration_ms": 6261,
+      "ok": true,
+      "final_answer": "Dự báo tuần sau cho HOBBIES_1_014 tại CA_1 là 11,2 đv (7 ngày, 23/05–29/05/2016), với khoảng thấp–cao 7,5–17,1 đv (khoảng 80%, 7 ngày)."
+    },
+    {
+      "code": "G13",
+      "attempt": 3,
+      "run_id": 683,
+      "tools_called": [
+        "get_forecasts_summary"
+      ],
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "duration_ms": 6635,
+      "ok": true,
+      "final_answer": "Dự báo tuần sau cho HOBBIES_1_014 tại CA_1 là 11,2 đv (7 ngày, 23/05–29/05/2016), với khoảng thấp–cao 7,5–17,1 đv (khoảng 80%, 7 ngày)."
+    },
+    {
+      "code": "G13",
+      "attempt": 4,
+      "run_id": 684,
+      "tools_called": [
+        "get_forecasts_summary"
+      ],
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "duration_ms": 6538,
+      "ok": true,
+      "final_answer": "Dự báo tuần sau cho HOBBIES_1_014 tại CA_1 là 11,2 đv (7 ngày, 23/05–29/05/2016), với khoảng thấp–cao 7,5–17,1 đv (khoảng 80%, 7 ngày)."
+    },
+    {
+      "code": "G13",
+      "attempt": 5,
+      "run_id": 685,
+      "tools_called": [
+        "get_forecasts_summary"
+      ],
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "duration_ms": 6341,
+      "ok": true,
+      "final_answer": "Dự báo tuần sau cho HOBBIES_1_014 tại CA_1 là 11,2 đv (7 ngày, 23/05–29/05/2016), với khoảng thấp–cao 7,5–17,1 đv (khoảng 80%, 7 ngày)."
+    },
+    {
+      "code": "G22",
+      "attempt": 1,
+      "run_id": 686,
+      "tools_called": [
+        "get_forecasts_summary"
+      ],
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "duration_ms": 5181,
+      "ok": true,
+      "final_answer": "Dự báo nhu cầu cho HOUSEHOLD_1_153 tại TX_1 là 14,8 đv (7 ngày, 23/05–29/05/2016), với khoảng thấp–cao 9,9–22,5 đv (khoảng 80%, 7 ngày)."
+    },
+    {
+      "code": "G22",
+      "attempt": 2,
+      "run_id": 687,
+      "tools_called": [
+        "get_forecasts_summary"
+      ],
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "duration_ms": 6301,
+      "ok": true,
+      "final_answer": "Dự báo nhu cầu cho HOUSEHOLD_1_153 tại TX_1 là 14,8 đv (7 ngày, 23/05–29/05/2016), với khoảng thấp–cao 9,9–22,5 đv (khoảng 80%, 7 ngày)."
+    },
+    {
+      "code": "G22",
+      "attempt": 3,
+      "run_id": 688,
+      "tools_called": [
+        "get_forecasts_summary"
+      ],
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "duration_ms": 5554,
+      "ok": true,
+      "final_answer": "Dự báo nhu cầu cho HOUSEHOLD_1_153 tại TX_1 là 14,8 đv (7 ngày, 23/05–29/05/2016), với khoảng thấp–cao 9,9–22,5 đv (khoảng 80%, 7 ngày)."
+    },
+    {
+      "code": "G22",
+      "attempt": 4,
+      "run_id": 689,
+      "tools_called": [
+        "get_forecasts_summary"
+      ],
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "duration_ms": 5974,
+      "ok": true,
+      "final_answer": "Dự báo nhu cầu cho HOUSEHOLD_1_153 tại TX_1 là 14,8 đv (7 ngày, 23/05–29/05/2016), với khoảng thấp–cao 9,9–22,5 đv (khoảng 80%, 7 ngày)."
+    },
+    {
+      "code": "G22",
+      "attempt": 5,
+      "run_id": 690,
+      "tools_called": [
+        "get_forecasts_summary"
+      ],
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "duration_ms": 5442,
+      "ok": true,
+      "final_answer": "Dự báo nhu cầu cho HOUSEHOLD_1_153 tại TX_1 là 14,8 đv (7 ngày, 23/05–29/05/2016), với khoảng thấp–cao 9,9–22,5 đv (khoảng 80%, 7 ngày)."
+    }
+  ]
+}

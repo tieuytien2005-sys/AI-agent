@@ -1,0 +1,14 @@
+{
+  "git_commit": "7085add5c2189ef54d76f348fa7be9778f9a1cf6",
+  "git_dirty": true,
+  "sha256": {
+    "backend/agent/orchestrator.py": "5e2c526ede41cd444785eb1a6f5a2aa4cf1825d2100f8334f33b5adf3bd50172",
+    "backend/agent/answer_slots.py": "30db1a90a4b0e4b7e3f84b22e982b7f39443e0e7946b96a45cc476bfabf91959",
+    "backend/core/contract_compliance.py": "0d6e152e3bebee9151ad01ee65d0d2c8b24979167e6676ced7f3caf559ac6e93",
+    "backend/core/lead_time.py": "dbaec1192d4290478a6cce1c375ee3c7c8030433381452ea2567a7b2ee632c2e",
+    "backend/agent/tools/audit.py": "8526bfe5ce0f80155fd9b62ee200d1b63ab8bf992aba7c1a01f62e209c51e8dc"
+  },
+  "all_code_sha256": "a8be628cca7443e62570ee22c2a52137831b0e9a07bdb0f4d637d34d88495bd2",
+  "all_code_file_count": 122,
+  "frozen_at": "2026-12-08T19:34:09+07:00"
+}

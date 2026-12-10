@@ -7,8 +7,21 @@ ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 load_dotenv(ROOT_DIR / ".env")
 
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:7b-instruct")
+LLM_MODEL = os.getenv("LLM_MODEL") or os.getenv("OLLAMA_MODEL") or "qwen2.5-7b-8k"
+OLLAMA_MODEL = LLM_MODEL
 OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "ollama")
+EMBED_MODEL = os.getenv("EMBED_MODEL", "bge-m3")
+EMBED_URL = os.getenv("EMBED_URL", "http://localhost:11434/api/embed")
+RAG_TOP_K = int(os.getenv("RAG_TOP_K", "5"))
+RAG_MIN_SCORE = float(os.getenv("RAG_MIN_SCORE", "0.52"))
+CONTRACT_STORAGE_DIR = Path(
+    os.getenv("CONTRACT_STORAGE_DIR", str(ROOT_DIR / "backend" / "storage" / "contracts"))
+)
+
+
+def get_contract_storage_dir() -> Path:
+    raw = os.getenv("CONTRACT_STORAGE_DIR")
+    return Path(raw) if raw else CONTRACT_STORAGE_DIR
 
 # Đọc cấu hình kết nối DB
 def get_database_url() -> str:
@@ -28,6 +41,12 @@ def get_database_url() -> str:
 def reload_database_url() -> str:
     global DATABASE_URL
     DATABASE_URL = get_database_url()
+    try:
+        from backend.core.settings import invalidate_settings_cache
+
+        invalidate_settings_cache()
+    except Exception:
+        pass
     return DATABASE_URL
 
 
@@ -47,4 +66,8 @@ JWT_EXPIRE_HOURS = int(os.getenv("JWT_EXPIRE_HOURS", "8"))
 BUSINESS_DATE_MODE = os.getenv("BUSINESS_DATE_MODE", "simulation").strip().lower()
 SIMULATION_TODAY_OVERRIDE = (os.getenv("SIMULATION_TODAY_OVERRIDE") or "").strip() or None
 DATA_SOURCE_NAME = (os.getenv("DATA_SOURCE_NAME") or "Walmart M5").strip() or "Walmart M5"
+
+# Ngưỡng cảnh báo dư hàng (inventory_policies chỉ có 1 cột max_stock_days=60 nên tách 2 mức ở config)
+EXCESS_DAYS_MEDIUM = float(os.getenv("EXCESS_DAYS_MEDIUM", "56"))
+EXCESS_DAYS_HIGH = float(os.getenv("EXCESS_DAYS_HIGH", "90"))
 

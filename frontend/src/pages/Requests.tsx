@@ -1,14 +1,19 @@
 import React, { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { AlertTriangle, Bot, Eye, FileStack, LayoutDashboard, Send } from 'lucide-react'
-import { getRequests, submitRequest } from '../api/requests'
+import {
+  getRecommendationAcceptanceStats,
+  getRequests,
+  submitRequest,
+} from '../api/requests'
 import Badge from '../components/Badge'
+import Modal from '../components/Modal'
 import Money from '../components/Money.tsx'
 import PageHeader from '../components/PageHeader'
 import Spinner from '../components/Spinner'
-import { fmtAuditTime } from '../components/format'
+import { fmtAuditTime, fmtCleanPercent } from '../components/format'
 import { useAuthStore } from '../store/authStore'
 import type { PurchaseRequest } from '../types'
 
@@ -74,6 +79,15 @@ export const Requests: React.FC = () => {
   const [activeTab, setActiveTab] = useState<string>('ALL')
   const [page, setPage] = useState<number>(1)
   const [submittingId, setSubmittingId] = useState<number | null>(null)
+  const [reasonsModalOpen, setReasonsModalOpen] = useState<boolean>(false)
+
+  const canViewAcceptanceStats = user?.role === 'ADMIN' || user?.role === 'MANAGER'
+
+  const { data: acceptanceStats } = useQuery({
+    queryKey: ['recommendation-acceptance'],
+    queryFn: getRecommendationAcceptanceStats,
+    enabled: canViewAcceptanceStats,
+  })
 
   const { data: allRequests = [] } = useQuery({
     queryKey: ['requests', 'ALL'],
@@ -153,6 +167,38 @@ export const Requests: React.FC = () => {
         title="Hồ sơ phiếu đề xuất mua hàng"
         description="Quản lý vòng đời phê duyệt phiếu từ trạng thái Nháp do AI tạo đến khi Quản lý đóng dấu Đã duyệt."
       />
+
+      {/* F5: Tỉ lệ giữ khuyến nghị của Agent (chỉ ADMIN / MANAGER) */}
+      {canViewAcceptanceStats && acceptanceStats && (
+        <div className="px-4 py-2.5 card text-xs font-mono flex flex-wrap items-center justify-between gap-2">
+          {acceptanceStats.total_approved_with_snapshot > 0 ? (
+            <button
+              type="button"
+              onClick={() => setReasonsModalOpen(true)}
+              className="text-left text-ink hover:text-brand underline underline-offset-2 tabular-nums"
+            >
+              Phiếu đã duyệt giữ khuyến nghị của Agent:{' '}
+              <strong>
+                {acceptanceStats.kept_count}/{acceptanceStats.total_approved_with_snapshot} (
+                {fmtCleanPercent((acceptanceStats.acceptance_rate ?? 0) * 100)})
+              </strong>
+            </button>
+          ) : (
+            <span className="text-ink-2">
+              Chưa có phiếu đã duyệt có ảnh chụp phương án
+            </span>
+          )}
+          {acceptanceStats.total_approved_with_snapshot > 0 && (
+            <button
+              type="button"
+              onClick={() => setReasonsModalOpen(true)}
+              className="text-[11px] text-brand hover:underline"
+            >
+              Xem lý do đổi ({acceptanceStats.change_reasons.length})
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Folder-style Tabs + Ledger Card */}
       <div>
@@ -555,6 +601,52 @@ export const Requests: React.FC = () => {
           )}
         </section>
       </div>
+
+      {/* F5: Modal danh sách lý do đổi phương án trên phiếu đã duyệt */}
+      <Modal
+        isOpen={reasonsModalOpen}
+        onClose={() => setReasonsModalOpen(false)}
+        title="Lý do đổi phương án trên các phiếu đã duyệt"
+        maxWidthClass="max-w-2xl"
+      >
+        {!acceptanceStats || acceptanceStats.change_reasons.length === 0 ? (
+          <p className="text-xs text-ink-2">
+            Chưa có lần đổi phương án nào trên các phiếu đã duyệt.
+          </p>
+        ) : (
+          <div className="divide-y divide-rule border border-rule rounded-sm">
+            {acceptanceStats.change_reasons.map((chg) => (
+              <div key={chg.id} className="p-3.5 space-y-1 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      to={`/requests/${chg.purchase_request_id}`}
+                      onClick={() => setReasonsModalOpen(false)}
+                      className="font-mono font-bold text-brand underline underline-offset-2"
+                    >
+                      {chg.request_code || `PR-#${chg.purchase_request_id}`}
+                    </Link>
+                    <span className="text-ink-2">
+                      {chg.from_supplier_name} →{' '}
+                      <strong className="text-ink">{chg.to_supplier_name}</strong>
+                    </span>
+                  </div>
+                  <span className="font-mono text-[11px] text-ink-3 tabular-nums">
+                    {fmtAuditTime(chg.changed_at)}
+                  </span>
+                </div>
+                <div className="text-ink-2">
+                  Người đổi:{' '}
+                  <span className="font-mono text-ink">{chg.changed_by_email}</span>
+                </div>
+                <div className="text-ink-2 break-words">
+                  Lý do: <span className="text-ink">{chg.reason}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Modal>
     </div>
   )
 }

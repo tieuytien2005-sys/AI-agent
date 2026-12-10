@@ -8,6 +8,7 @@ from backend.agent.tools.supplier_quotes import reprice_quote_for_qty
 from backend.core.business_date import compute_total_interval, get_active_forecast_run, q_ratio, resolve_business_date
 from backend.core.database import get_db, execute_sql, text
 from backend.core.lead_time import resolve_lead_time, resolve_order_option
+from backend.core.settings import get_current_settings_version, get_setting
 from backend.core.validators import resolve_sku_and_location
 from backend.core.vn_format import fmt_date, fmt_money, fmt_number, format_vn_number
 
@@ -50,6 +51,7 @@ def _ensure_schema_migrations() -> None:
             session.execute(text("ALTER TABLE purchase_requests ADD COLUMN IF NOT EXISTS recommendation_basis VARCHAR(20);"))
             session.execute(text("ALTER TABLE purchase_requests ADD COLUMN IF NOT EXISTS recommendation_reason TEXT;"))
             session.execute(text("ALTER TABLE purchase_requests ADD COLUMN IF NOT EXISTS order_plan JSONB;"))
+            session.execute(text("ALTER TABLE purchase_requests ADD COLUMN IF NOT EXISTS settings_version INTEGER NOT NULL DEFAULT 1;"))
 
         rows = execute_sql(
             """SELECT conname, pg_get_constraintdef(oid) AS condef
@@ -294,8 +296,24 @@ def load_order_plan_inputs(
         "SELECT on_hand, on_order FROM inventory_levels WHERE product_id = %(p)s AND location_id = %(l)s",
         {"p": p_id, "l": l_id},
     )
-    on_hand = int(inv_rows[0]["on_hand"]) if inv_rows else 0
-    on_order = int(inv_rows[0]["on_order"]) if inv_rows else 0
+    if not inv_rows:
+        meta = execute_sql(
+            "SELECT p.sku_code, l.code AS store_code FROM products p, locations l WHERE p.id = %(p)s AND l.id = %(l)s LIMIT 1",
+            {"p": p_id, "l": l_id},
+        )
+        sc = str(meta[0]["sku_code"]) if meta else str(p_id)
+        st = str(meta[0]["store_code"]) if meta else str(l_id)
+        return {
+            "error": "NO_INVENTORY",
+            "sku_code": sc,
+            "store_code": st,
+            "message": (
+                f"Chưa có dữ liệu tồn kho của {sc} tại {st}. "
+                "Vui lòng nạp file tồn kho (inventory) trước khi kiểm tra rủi ro hoặc lập phiếu."
+            ),
+        }
+    on_hand = int(inv_rows[0]["on_hand"])
+    on_order = int(inv_rows[0]["on_order"])
     net_inventory = on_hand + on_order
 
     policy_rows = execute_sql(
@@ -331,28 +349,40 @@ def load_order_plan_inputs(
                LIMIT 28""",
             {"rid": target_run_id, "p": p_id, "l": l_id, "start_date": biz_date + dt.timedelta(days=1)},
         )
+        if not forecast_rows:
+            forecast_rows = execute_sql(
+                """SELECT df.p50, df.mean
+                   FROM demand_forecasts df
+                   WHERE df.run_id = %(rid)s AND df.product_id = %(p)s AND df.location_id = %(l)s
+                   ORDER BY df.forecast_date ASC
+                   LIMIT 28""",
+                {"rid": target_run_id, "p": p_id, "l": l_id},
+            )
+
+    if not forecast_rows:
+        meta = execute_sql(
+            "SELECT p.sku_code, l.code AS store_code FROM products p, locations l WHERE p.id = %(p)s AND l.id = %(l)s LIMIT 1",
+            {"p": p_id, "l": l_id},
+        )
+        sc = str(meta[0]["sku_code"]) if meta else str(p_id)
+        st = str(meta[0]["store_code"]) if meta else str(l_id)
+        return {
+            "error": "NO_FORECAST",
+            "sku_code": sc,
+            "store_code": st,
+            "message": (
+                f"Chưa có dữ liệu dự báo cho {sc} tại {st}. "
+                "Vui lòng nạp dữ liệu bán hàng và chạy dự báo bổ sung trước khi kiểm tra rủi ro hoặc lập phiếu."
+            ),
+        }
 
     use_mean = False
     daily_demand: List[float] = []
-    if forecast_rows:
-        if all(r.get("mean") is not None for r in forecast_rows):
-            daily_demand = [float(r["mean"]) for r in forecast_rows]
-            use_mean = True
-        else:
-            daily_demand = [float(r["p50"]) for r in forecast_rows]
+    if all(r.get("mean") is not None for r in forecast_rows):
+        daily_demand = [float(r["mean"]) for r in forecast_rows]
+        use_mean = True
     else:
-        hist_rows = execute_sql(
-            """SELECT AVG(qty_sold) AS avg_qty
-               FROM (
-                   SELECT qty_sold FROM demand_history
-                   WHERE product_id = %(p)s AND location_id = %(l)s AND sale_date <= %(ref_date)s
-                   ORDER BY sale_date DESC LIMIT 28
-               ) t""",
-            {"p": p_id, "l": l_id, "ref_date": biz_date},
-        )
-        avg_d = float(hist_rows[0]["avg_qty"]) if hist_rows and hist_rows[0]["avg_qty"] is not None else 0.05
-        daily_demand = [avg_d] * 28
-        target_run_id = None
+        daily_demand = [float(r["p50"]) for r in forecast_rows]
 
     basis = "MEAN" if (use_mean and interval_calibration) else "P50"
     return {
@@ -606,6 +636,14 @@ def create_purchase_request(
         }
 
     rt_entry = _get_risk_target_entry(risk_targets, p_id, l_id, sku_code, store_code)
+    # Fix 14 A3: Từ chối lập phiếu với SKU dư hàng (EXCESS)
+    if isinstance(rt_entry, dict) and str(rt_entry.get("risk_type") or "").upper() == "EXCESS":
+        skip_note = "Dư hàng: không lập phiếu"
+        lims = ctx.setdefault("limitations_and_skipped_checks", {})
+        if isinstance(lims, dict):
+            lims["purchase_request_skipped"] = f"Không lập phiếu: {skip_note}"
+        return {"error": skip_note, "purchase_request_skipped_reason": skip_note}
+
     # A8.2: Khi recommended_qty = 0 thì không lập phiếu
     if isinstance(rt_entry, dict) and rt_entry.get("recommended_qty") == 0:
         skip_note = rt_entry.get("qty_note") or (
@@ -647,14 +685,63 @@ def create_purchase_request(
         forecast_run_id=f_run_id,
         allow_stale_fallback=True,
     )
+    if isinstance(resolved_opt, dict) and "error" in resolved_opt:
+        return resolved_opt
+    # Q8 & S2.5: Từ chối lập phiếu khi mọi phương án đều vi phạm cứng
+    if resolved_opt.get("all_blocked") or resolved_opt.get("option_type") is None:
+        reason_blocked = resolved_opt.get("no_valid_option_reason") or (
+            f"Mọi phương án nhà cung cấp cho {sku_code} tại {store_code} đều vi phạm hợp đồng."
+        )
+        lims = ctx.setdefault("limitations_and_skipped_checks", {})
+        if isinstance(lims, dict):
+            lims["purchase_request_skipped"] = f"Không lập phiếu: {reason_blocked}"
+        return {
+            "error": "ALL_OPTIONS_BLOCKED",
+            "status_code": 422,
+            "message": reason_blocked,
+            "no_valid_option_reason": reason_blocked,
+            "purchase_request_skipped_reason": reason_blocked,
+            "all_ranked_suppliers": resolved_opt.get("all_ranked_suppliers") or [],
+            "sku_code": sku_code,
+            "store_code": store_code,
+        }
+
     if resolved_opt["option_type"] == "DEFAULT_FALLBACK" or not resolved_opt.get("options_map"):
         return {
             "error": f"Không có báo giá hiệu lực nào để lập phiếu cho {sku_code} tại {store_code}.",
             "purchase_request_skipped_reason": f"Không có báo giá hiệu lực nào cho {sku_code} tại {store_code}.",
         }
 
+    # S2.5: Chốt chặn trong code nếu caller truyền thẳng supplier_id thuộc phương án BLOCKED
+    explicit_sup_id = kwargs.get("supplier_id")
+    if explicit_sup_id is not None:
+        exp_sid = _resolve_sid(explicit_sup_id)
+        matched_sup = next(
+            (s for s in (resolved_opt.get("all_ranked_suppliers") or []) if int(s["supplier_id"]) == int(exp_sid)),
+            None,
+        )
+        if matched_sup is not None and matched_sup.get("compliance_status") == "BLOCKED":
+            hard_msgs = [
+                c["message_vi"]
+                for c in (matched_sup.get("compliance_checks") or [])
+                if c.get("severity") == "HARD"
+            ]
+            return {
+                "error": "OPTION_BLOCKED",
+                "status_code": 422,
+                "message": f"Phương án của {matched_sup.get('supplier_name')} bị chặn do vi phạm hợp đồng: {'; '.join(hard_msgs)}",
+                "compliance_checks": matched_sup.get("compliance_checks") or [],
+            }
+
     options_map = resolved_opt["options_map"]
     server_rec_opt = resolved_opt["option_type"]
+    if options_map[server_rec_opt].get("compliance_status") == "BLOCKED":
+        return {
+            "error": "OPTION_BLOCKED",
+            "status_code": 422,
+            "message": "Phương án khuyến nghị bị chặn do vi phạm hợp đồng.",
+            "compliance_checks": options_map[server_rec_opt].get("compliance_checks") or [],
+        }
     recommendation_basis = resolved_opt["recommendation_basis"]
     recommendation_reason = resolved_opt["recommendation_reason"]
     stockout_date_estimate = resolved_opt["stockout_date_estimate"]
@@ -670,13 +757,8 @@ def create_purchase_request(
                 lims["recommendation_override"] = override_note
 
     # Dựng snapshot kế hoạch đặt hàng từ chính order_plan của resolve_order_option()
-    option_snaps: Dict[str, Dict[str, Any]] = {}
-    for opt_key in ("FASTEST", "BALANCED", "CHEAPEST"):
-        opt_data = options_map.get(opt_key)
-        if not opt_data:
-            continue
-        p_plan = opt_data["order_plan"]
-        option_snaps[opt_key] = {
+    def _build_plan_snap(p_plan: Dict[str, Any]) -> Dict[str, Any]:
+        return {
             "forecast_run_id": plan_inputs["target_run_id"],
             "basis": plan_inputs["basis"],
             "lead_time_days": p_plan["lead_days"],
@@ -695,6 +777,13 @@ def create_purchase_request(
             "q90_cover": p_plan["q90_cover"],
         }
 
+    option_snaps: Dict[str, Dict[str, Any]] = {}
+    for opt_key in ("FASTEST", "BALANCED", "CHEAPEST"):
+        opt_data = options_map.get(opt_key)
+        if not opt_data:
+            continue
+        option_snaps[opt_key] = _build_plan_snap(opt_data["order_plan"])
+
     rec_snap = option_snaps.get(server_rec_opt)
     # A2.3: Giữ nguyên bước kiểm tra lại mức rủi ro làm lưới an toàn; nếu lệch với cảnh báo thì ghi log ERROR
     from backend.agent.tools.stock_risk import classify_stock_risk
@@ -706,7 +795,7 @@ def create_purchase_request(
         days_of_cover = float(plan_inputs["days_of_cover"])
         rec_lt = int(rec_snap["lead_time_days"])
         recheck_rop_1d = round(float(rec_snap["reorder_point"]), 1)
-        recheck_level, _ = classify_stock_risk(
+        recheck_level, recheck_type = classify_stock_risk(
             net_inventory=plan_inputs["net_inventory"],
             on_hand=plan_inputs["on_hand"],
             reorder_point=recheck_rop_1d,
@@ -714,6 +803,8 @@ def create_purchase_request(
             safety_days=plan_inputs["safety_days"],
             avg_demand=avg_d,
             max_stock_days=plan_inputs.get("max_stock_days", 60.0),
+            order_up_to=round(float(rec_snap["order_up_to"]), 1),
+            raw_avg_demand=plan_inputs.get("raw_avg_demand"),
         )
         risk_recheck = {
             "alert_level": alert_level,
@@ -721,6 +812,16 @@ def create_purchase_request(
             "lead_time_days": rec_lt,
             "reorder_point": recheck_rop_1d,
         }
+        if recheck_type == "EXCESS":
+            skip_reason = "Dư hàng: không lập phiếu"
+            lims = ctx.setdefault("limitations_and_skipped_checks", {})
+            if isinstance(lims, dict):
+                lims["purchase_request_skipped"] = f"Không lập phiếu: {skip_reason}"
+            return {
+                "error": skip_reason,
+                "purchase_request_skipped_reason": skip_reason,
+                "risk_recheck": risk_recheck,
+            }
         if alert_level is not None and recheck_level != alert_level:
             logger.error(
                 "risk_recheck lệch mức với cảnh báo cho %s@%s: alert_level=%s, recheck_level=%s "
@@ -741,11 +842,13 @@ def create_purchase_request(
                 or rec_opt_info.get("supplier_code")
                 or OPTION_VI_LABELS.get(server_rec_opt, server_rec_opt)
             )
-            rop_15_txt = format_vn_number(round(float(rec_snap["reorder_point"]) * 1.5, 1), 1)
+            warn_mult = float(get_setting("alerts.warning_rop_multiplier"))
+            rop_w_txt = format_vn_number(round(float(rec_snap["reorder_point"]) * warn_mult, 1), 1)
+            mult_txt = format_vn_number(warn_mult, 1) or str(warn_mult)
             skip_reason = (
                 f"Chưa cần đặt: với {sup_label_rec} ({rec_lt} ngày), "
                 f"ROP = {format_vn_number(recheck_rop_1d, 1)}; "
-                f"tổng tồn {plan_inputs['net_inventory']} vẫn trên 1,5 × ROP ({rop_15_txt})."
+                f"tổng tồn {plan_inputs['net_inventory']} vẫn trên {mult_txt} × ROP ({rop_w_txt})."
             )
             lims = ctx.setdefault("limitations_and_skipped_checks", {})
             if isinstance(lims, dict):
@@ -857,12 +960,13 @@ def create_purchase_request(
             "option_type": opt_key,
             "qty": l_qty,
             "unit_price": l_unit_price,
+            "total_after_discount": round(float(opt_data.get("total_after_discount", round(l_qty * l_unit_price, 2))), 2),
             "lead_time_days": lead_time_days,
             "on_time_rate": on_time_rate,
             "score": score,
             "needed_by_date": expected_delivery,
             "is_recommended": is_rec,
-            "is_selected": False,
+            "is_selected": is_rec,
             "confidence": confidence,
             "reason": reason,
             "forecast_run_id": f_run_id,
@@ -883,7 +987,50 @@ def create_purchase_request(
     if risk_recheck is not None:
         order_plan["risk_recheck"] = risk_recheck
 
-    total_val = round(rec_line["qty"] * rec_line["unit_price"], 2)
+    # S3.1: Chuẩn bị ảnh chụp TẤT CẢ phương án (kể cả BLOCKED)
+    role_key_to_label = {"FASTEST": "nhanh_nhat", "BALANCED": "can_bang", "CHEAPEST": "re_nhat"}
+    rec_supplier_id = int(rec_line["supplier_id"])
+    snapshot_options: List[Dict[str, Any]] = []
+    for sup_item in resolved_opt.get("all_ranked_suppliers") or []:
+        sid = int(sup_item["supplier_id"])
+        is_blocked = sup_item.get("compliance_status") == "BLOCKED"
+        roles: List[str] = []
+        if not is_blocked:
+            for rk, rlabel in role_key_to_label.items():
+                if rk in options_map and int(options_map[rk]["supplier_id"]) == sid:
+                    roles.append(rlabel)
+            if sid == rec_supplier_id:
+                roles.append("khuyen_nghi")
+        is_rec_opt = (not is_blocked) and (sid == rec_supplier_id)
+        snapshot_options.append({
+            "supplier_id": sid,
+            "role_labels": roles,
+            "base_unit_price": round(float(sup_item["base_unit_price"]), 2),
+            "unit_price": round(float(sup_item["applicable_unit_price"]), 2),
+            "net_unit_price": round(float(sup_item.get("net_unit_price", sup_item["applicable_unit_price"])), 2),
+            "qty": int(sup_item["qty"]),
+            "moq_used": int(sup_item["moq_used"]) if sup_item.get("moq_used") is not None else None,
+            "lead_time_used": int(sup_item["lead_time_used"]) if sup_item.get("lead_time_used") is not None else None,
+            "eta_date": sup_item.get("expected_delivery_date"),
+            "discount_source": sup_item.get("discount_source") or "NONE",
+            "discount_pct": float(sup_item.get("discount_pct", 0) or 0),
+            "discount_clause": sup_item.get("discount_clause"),
+            "total_before_discount": round(float(sup_item.get("total_before_discount", 0) or 0), 2),
+            "total_after_discount": round(float(sup_item.get("total_after_discount", 0) or 0), 2),
+            "score": round(float(sup_item["composite_score"]), 2) if sup_item.get("composite_score") is not None else None,
+            "compliance_status": sup_item.get("compliance_status") or "OK",
+            "compliance_checks": sup_item.get("compliance_checks") or [],
+            "order_plan": (
+                _build_plan_snap(sup_item["order_plan"])
+                if isinstance(sup_item.get("order_plan"), dict)
+                else None
+            ),
+            "no_history": bool(sup_item.get("no_history", False)),
+            "is_recommended": is_rec_opt,
+            "is_selected": is_rec_opt,
+        })
+
+    total_val = round(float(rec_line.get("total_after_discount", round(rec_line["qty"] * rec_line["unit_price"], 2))), 2)
     currency = _lookup_quote_currency(rec_line["quote_id"], p_id, l_id, rec_line.get("currency"))
 
     rec_opt_vi = OPTION_VI_LABELS.get(rec_line["option_type"], rec_line["option_type"])
@@ -906,7 +1053,7 @@ def create_purchase_request(
         ctx=ctx,
     )
 
-    return _insert_pr_and_lines(
+    pr_res = _insert_pr_and_lines(
         built_lines=built_lines,
         total_val=total_val,
         currency=currency,
@@ -917,10 +1064,17 @@ def create_purchase_request(
         recommendation_basis=recommendation_basis,
         recommendation_reason=recommendation_reason,
         order_plan=order_plan,
+        snapshot_options=snapshot_options,
         run_id=run_id,
         actor_id=actor_id,
         audit_today=audit_today,
     )
+    # Đính kèm dữ liệu đánh giá phương án & hợp đồng để build_answer_slots/verify_answer_numbers luôn có đủ ngay cả khi LLM gọi thẳng create_purchase_request
+    pr_res["options"] = options_map
+    pr_res["all_ranked_suppliers"] = resolved_opt.get("all_ranked_suppliers") or []
+    pr_res["sku_code"] = sku_code
+    pr_res["store_code"] = store_code
+    return pr_res
 
 
 def _insert_pr_and_lines(
@@ -937,6 +1091,7 @@ def _insert_pr_and_lines(
     recommendation_basis: Optional[str] = None,
     recommendation_reason: Optional[str] = None,
     order_plan: Optional[Dict[str, Any]] = None,
+    snapshot_options: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     prefix = f"PR-{audit_today:%Y%m%d}-"
     seq_rows = execute_sql(
@@ -952,18 +1107,20 @@ def _insert_pr_and_lines(
         user_rows = execute_sql("SELECT id FROM users ORDER BY id ASC LIMIT 1")
         actor_id = user_rows[0]["id"] if user_rows else None
 
+    pr_settings_version = get_current_settings_version()
+
     with get_db() as session:
         ins_req_sql = """
             INSERT INTO purchase_requests (
                 code, status, total_value, currency, summary,
                 agent_note, business_date, stockout_date_estimate,
                 recommendation_basis, recommendation_reason, order_plan,
-                created_by_run_id, created_by_user, created_at
+                settings_version, created_by_run_id, created_by_user, created_at
             ) VALUES (
                 %(code)s, 'DRAFT', %(total_value)s, %(currency)s, %(summary)s,
                 %(agent_note)s, %(business_date)s, %(stockout_date_estimate)s,
                 %(recommendation_basis)s, %(recommendation_reason)s, %(order_plan)s::jsonb,
-                %(run_id)s, %(actor_id)s, now()
+                %(settings_version)s, %(run_id)s, %(actor_id)s, now()
             ) RETURNING id;
         """
         result = session.execute(
@@ -979,6 +1136,7 @@ def _insert_pr_and_lines(
                 "recommendation_basis": recommendation_basis,
                 "recommendation_reason": recommendation_reason,
                 "order_plan": json.dumps(order_plan, ensure_ascii=False) if order_plan is not None else None,
+                "settings_version": pr_settings_version,
                 "run_id": run_id,
                 "actor_id": actor_id,
             }
@@ -1024,6 +1182,59 @@ def _insert_pr_and_lines(
             )
             inserted_lines.append(line_res.fetchone()[0])
 
+        if snapshot_options:
+            ins_opt_sql = """
+                INSERT INTO purchase_request_options (
+                    purchase_request_id, supplier_id, role_labels,
+                    base_unit_price, unit_price, net_unit_price, qty,
+                    moq_used, lead_time_used, eta_date,
+                    discount_source, discount_pct, discount_clause,
+                    total_before_discount, total_after_discount, score,
+                    compliance_status, compliance_checks, order_plan, no_history,
+                    is_recommended, is_selected
+                ) VALUES (
+                    %(pr_id)s, %(supplier_id)s, %(role_labels)s,
+                    %(base_unit_price)s, %(unit_price)s, %(net_unit_price)s, %(qty)s,
+                    %(moq_used)s, %(lead_time_used)s, %(eta_date)s,
+                    %(discount_source)s, %(discount_pct)s, %(discount_clause)s,
+                    %(total_before_discount)s, %(total_after_discount)s, %(score)s,
+                    %(compliance_status)s, %(compliance_checks)s::jsonb, %(order_plan)s::jsonb, %(no_history)s,
+                    %(is_recommended)s, %(is_selected)s
+                )
+            """
+            for opt in snapshot_options:
+                session.execute(
+                    text(ins_opt_sql),
+                    {
+                        "pr_id": request_id,
+                        "supplier_id": opt["supplier_id"],
+                        "role_labels": opt["role_labels"],
+                        "base_unit_price": opt["base_unit_price"],
+                        "unit_price": opt["unit_price"],
+                        "net_unit_price": opt["net_unit_price"],
+                        "qty": opt["qty"],
+                        "moq_used": opt["moq_used"],
+                        "lead_time_used": opt["lead_time_used"],
+                        "eta_date": opt["eta_date"],
+                        "discount_source": opt["discount_source"],
+                        "discount_pct": opt["discount_pct"],
+                        "discount_clause": opt["discount_clause"],
+                        "total_before_discount": opt["total_before_discount"],
+                        "total_after_discount": opt["total_after_discount"],
+                        "score": opt["score"],
+                        "compliance_status": opt["compliance_status"],
+                        "compliance_checks": json.dumps(opt["compliance_checks"], ensure_ascii=False),
+                        "order_plan": (
+                            json.dumps(opt["order_plan"], ensure_ascii=False)
+                            if opt.get("order_plan") is not None
+                            else None
+                        ),
+                        "no_history": opt["no_history"],
+                        "is_recommended": opt["is_recommended"],
+                        "is_selected": opt["is_selected"],
+                    },
+                )
+
     rec_line = next((l for l in built_lines if l["is_recommended"]), built_lines[0])
     return {
         "request_id": request_id,
@@ -1042,6 +1253,7 @@ def _insert_pr_and_lines(
         "recommendation_reason": recommendation_reason,
         "order_plan": order_plan,
         "business_date": business_date,
+        "settings_version": pr_settings_version,
         "summary": final_summary,
         "agent_note": agent_note,
         "stockout_date_estimate": stockout_date_estimate,
@@ -1056,6 +1268,8 @@ def _legacy_create_from_lines(
     actor_id: Optional[int] = None,
     **kwargs
 ) -> Dict[str, Any]:
+    from backend.core.contract_compliance import check_option_compliance
+
     _ensure_schema_migrations()
     biz_date = resolve_business_date(None)
     audit_today = dt.date.today()
@@ -1063,6 +1277,38 @@ def _legacy_create_from_lines(
     recommended_line = next((line for line in lines if line.get("is_recommended")), lines[0])
     unit_p = round(float(recommended_line.get("unit_price") or 1.89), 2)
     qty = int(recommended_line.get("qty") or recommended_line.get("quantity") or 100)
+
+    # S2.5: Chốt chặn trong code không cho lập phiếu với phương án BLOCKED kể cả đường legacy
+    rec_pid, rec_sku = _resolve_product(recommended_line.get("product_id") or 1)
+    rec_lid, rec_store = _resolve_location(recommended_line.get("location_id") or 1)
+    rec_sid = _resolve_sid(recommended_line.get("supplier_id") or 1)
+    if rec_sku and rec_store:
+        sup_meta = execute_sql(
+            "SELECT moq, lead_time_days FROM suppliers WHERE id = %(sid)s LIMIT 1",
+            {"sid": rec_sid},
+        )
+        s_moq = int(sup_meta[0]["moq"]) if sup_meta else 1
+        s_lt = int(sup_meta[0]["lead_time_days"]) if sup_meta else 7
+        comp = check_option_compliance(
+            None,
+            supplier_id=rec_sid,
+            sku_code=rec_sku,
+            store_code=rec_store,
+            unit_price=unit_p,
+            qty=qty,
+            data_moq=s_moq,
+            data_lead_time_days=s_lt,
+            as_of=biz_date,
+        )
+        if comp["status"] == "BLOCKED":
+            hard_msgs = [c["message_vi"] for c in comp["checks"] if c.get("severity") == "HARD"]
+            return {
+                "error": "OPTION_BLOCKED",
+                "status_code": 422,
+                "message": f"Phương án bị chặn do vi phạm hợp đồng: {'; '.join(hard_msgs)}",
+                "compliance_checks": comp["checks"],
+            }
+
     total_val = round(qty * unit_p, 2)
 
     p_id0 = _resolve_pid(recommended_line.get("product_id") or 1)

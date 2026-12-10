@@ -5,27 +5,42 @@ import time
 from typing import Any, Dict, List
 import pandas as pd
 
-from backend.core.database import execute_sql
+from backend.core.business_date import resolve_business_date
+from backend.core.contract_compliance import (
+    _no_active_contract_check,
+    check_option_compliance,
+)
+from backend.core.contract_terms import get_supplier_effective_terms
+from backend.core.database import execute_sql, get_db
+from backend.core.forecaster import _get_latest_valid_trained_until, get_core_series_pairs
+from backend.core.series_state import refresh_series_state
+from backend.core.vn_format import fmt_date
 
 
 @dataclass
 class ImportResult:
-    rows_total:    int = 0
-    rows_inserted: int = 0
-    rows_updated:  int = 0
-    rows_skipped:  int = 0
-    errors:        list = field(default_factory=list)
-    duration_ms:   int = 0
+    rows_total:       int = 0
+    rows_inserted:    int = 0
+    rows_updated:     int = 0
+    rows_skipped:     int = 0
+    errors:           list = field(default_factory=list)
+    warnings:         list = field(default_factory=list)
+    created_policies: list = field(default_factory=list)
+    duration_ms:      int = 0
 
     def to_dict(self) -> dict:
-        return {
+        out = {
             "rows_total":    self.rows_total,
             "rows_inserted": self.rows_inserted,
             "rows_updated":  self.rows_updated,
             "rows_skipped":  self.rows_skipped,
             "errors":        self.errors,
+            "warnings":      self.warnings,
             "duration_ms":   self.duration_ms,
         }
+        if self.created_policies:
+            out["created_policies"] = self.created_policies
+        return out
 
 
 def _get_product_map() -> dict:
@@ -94,6 +109,9 @@ def import_products(data: List[Dict[str, Any]], user_id: int) -> ImportResult:
         else:
             result.rows_updated += 1
 
+    if result.rows_inserted + result.rows_updated > 0:
+        refresh_series_state()
+
     result.duration_ms = int((time.perf_counter() - t0) * 1000)
     _write_audit_log(
         user_id,
@@ -150,13 +168,39 @@ def import_locations(data: List[Dict[str, Any]], user_id: int) -> ImportResult:
 def import_suppliers(df: pd.DataFrame, user_id: int) -> ImportResult:
     t0 = time.perf_counter()
     result = ImportResult(rows_total=len(df))
-    _get_supplier_map()
+    existing_sup_rows = execute_sql(
+        "SELECT code, lead_time_days, moq FROM suppliers", {}
+    )
+    existing_sups = {
+        r["code"]: (int(r["lead_time_days"]), int(r["moq"]))
+        for r in existing_sup_rows
+    }
+    ref_date = resolve_business_date()
+    imported_rows: List[tuple[int, int, str, int, int]] = []
 
-    for _, row in df.iterrows():
+    for i, row in df.iterrows():
         code = str(row["supplier_code"]).strip()
         name = str(row["name"]).strip()
         lead_time_days = int(float(row["lead_time_days"]))
         moq = int(float(row["moq"]))
+
+        # S7: Cảnh báo ghi đè khi NCC đã có mà lead_time_days hoặc moq thay đổi
+        if code in existing_sups:
+            old_lt, old_moq = existing_sups[code]
+            diff_parts: List[str] = []
+            if old_lt != lead_time_days:
+                diff_parts.append(f"thời gian giao {old_lt} → {lead_time_days} ngày")
+            if old_moq != moq:
+                diff_parts.append(f"MOQ {old_moq} → {moq}")
+            if diff_parts:
+                result.warnings.append(
+                    {
+                        "row": int(i) + 2,
+                        "supplier_code": code,
+                        "code": "SUPPLIER_OVERWRITE",
+                        "message_vi": f"Ghi đè NCC {code}: " + ", ".join(diff_parts),
+                    }
+                )
 
         category = None
         if "category" in df.columns and not pd.isna(row["category"]) and str(row["category"]).strip() != "":
@@ -182,7 +226,7 @@ def import_suppliers(df: pd.DataFrame, user_id: int) -> ImportResult:
                           lead_time_days = EXCLUDED.lead_time_days,
                           moq = EXCLUDED.moq,
                           payment_terms_days = EXCLUDED.payment_terms_days
-            RETURNING (xmax = 0) AS inserted
+            RETURNING id, (xmax = 0) AS inserted
             """,
             {
                 "code": code,
@@ -197,6 +241,67 @@ def import_suppliers(df: pd.DataFrame, user_id: int) -> ImportResult:
             result.rows_inserted += 1
         else:
             result.rows_updated += 1
+        if rows:
+            imported_rows.append((int(i) + 2, int(rows[0]["id"]), code, moq, lead_time_days))
+
+    # S4.3: Cảnh báo lệch hợp đồng sau khi nhập (không chặn import)
+    with get_db() as session:
+        for row_no, sid, code, moq, lt in imported_rows:
+            eff = get_supplier_effective_terms(sid, as_of=ref_date, conn=session)
+            if not (eff.get("active_contracts") or []):
+                chk = _no_active_contract_check(session, sid, ref_date)
+                result.warnings.append(
+                    {
+                        "row": row_no,
+                        "supplier_code": code,
+                        "code": "NO_ACTIVE_CONTRACT",
+                        "message_vi": chk["message_vi"],
+                    }
+                )
+                continue
+            terms = eff.get("terms") or []
+            moq_t = next((t for t in terms if t["term_type"] == "MOQ"), None)
+            if moq_t is None:
+                result.warnings.append(
+                    {
+                        "row": row_no,
+                        "supplier_code": code,
+                        "code": "TERMS_UNCONFIRMED",
+                        "message_vi": "chưa kiểm tra được MOQ do điều khoản chưa được xác nhận",
+                    }
+                )
+            else:
+                c_moq = int(round(float(moq_t["value_num"])))
+                if moq != c_moq:
+                    result.warnings.append(
+                        {
+                            "row": row_no,
+                            "supplier_code": code,
+                            "code": "MOQ_MISMATCH",
+                            "message_vi": f"số lượng tối thiểu (MOQ) nhập {moq} đv lệch hợp đồng {c_moq} đv",
+                        }
+                    )
+            lt_t = next((t for t in terms if t["term_type"] == "LEAD_TIME_DAYS"), None)
+            if lt_t is None:
+                result.warnings.append(
+                    {
+                        "row": row_no,
+                        "supplier_code": code,
+                        "code": "TERMS_UNCONFIRMED",
+                        "message_vi": "chưa kiểm tra được thời gian giao hàng do điều khoản chưa được xác nhận",
+                    }
+                )
+            else:
+                c_lt = int(round(float(lt_t["value_num"])))
+                if lt != c_lt:
+                    result.warnings.append(
+                        {
+                            "row": row_no,
+                            "supplier_code": code,
+                            "code": "LEAD_TIME_MISMATCH",
+                            "message_vi": f"thời gian giao nhập {lt} ngày lệch hợp đồng {c_lt} ngày",
+                        }
+                    )
 
     result.duration_ms = int((time.perf_counter() - t0) * 1000)
     _write_audit_log(
@@ -219,6 +324,7 @@ def import_sales(df: pd.DataFrame, user_id: int) -> ImportResult:
     location_map = _get_location_map()
 
     dates_imported: List[str] = []
+    first_row_by_date: Dict[str, int] = {}
 
     for i, row in df.iterrows():
         item_id = "" if pd.isna(row["item_id"]) else str(row["item_id"]).strip()
@@ -272,6 +378,47 @@ def import_sales(df: pd.DataFrame, user_id: int) -> ImportResult:
         else:
             result.rows_updated += 1
         dates_imported.append(sale_date)
+        first_row_by_date.setdefault(sale_date, int(i) + 2)
+
+    if dates_imported:
+        refresh_series_state()
+        # S3.2: Cảnh báo khi ngày mới (> trained_until) chỉ có một phần chuỗi lõi
+        trained_until = _get_latest_valid_trained_until()
+        core_pairs = get_core_series_pairs()
+        if trained_until and core_pairs:
+            new_dates = sorted({d for d in dates_imported if d > trained_until})
+            if new_dates:
+                c_pids = [p for p, _ in core_pairs]
+                c_lids = [l for _, l in core_pairs]
+                total_core = len(core_pairs)
+                for nd in new_dates:
+                    pres = execute_sql(
+                        """
+                        WITH core_pairs AS (
+                            SELECT * FROM unnest(%(pids)s::bigint[], %(lids)s::bigint[]) AS t(product_id, location_id)
+                        )
+                        SELECT COUNT(*) AS cnt
+                        FROM core_pairs cp
+                        JOIN demand_history dh
+                          ON dh.product_id = cp.product_id
+                         AND dh.location_id = cp.location_id
+                         AND dh.sale_date = %(d)s::date
+                        """,
+                        {"pids": c_pids, "lids": c_lids, "d": nd},
+                    )
+                    present = int(pres[0]["cnt"]) if pres else 0
+                    if present < total_core:
+                        result.warnings.append(
+                            {
+                                "row": first_row_by_date.get(nd, 2),
+                                "date": nd,
+                                "code": "PARTIAL_CORE_DATE",
+                                "message_vi": (
+                                    f"Ngày {fmt_date(nd)} có {present}/{total_core} chuỗi lõi; "
+                                    "dự báo toàn hệ thống chưa chạy lại cho tới khi đủ."
+                                ),
+                            }
+                        )
 
     result.duration_ms = int((time.perf_counter() - t0) * 1000)
     min_date = min(dates_imported) if dates_imported else None
@@ -288,19 +435,84 @@ def import_sales(df: pd.DataFrame, user_id: int) -> ImportResult:
     return result
 
 
+def _resolve_default_policy_values(category: str, location_id: int, store_code: str) -> Dict[str, Any]:
+    """S2: Tính chính sách tồn kho mặc định theo trung vị: (nhóm, cửa hàng) -> nhóm -> toàn hệ thống."""
+    tiers = [
+        (
+            """
+            SELECT COUNT(*) AS n,
+                   PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY ip.safety_days) AS safety_days,
+                   PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY ip.target_cover_days) AS target_cover_days,
+                   PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY ip.max_stock_days) AS max_stock_days,
+                   PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY ip.lead_time_days) AS lead_time_days
+            FROM inventory_policies ip
+            JOIN products p ON p.id = ip.product_id
+            WHERE p.category = %(cat)s AND ip.location_id = %(lid)s
+            """,
+            {"cat": category, "lid": location_id},
+            f"trung vị nhóm {category} tại {store_code}",
+        ),
+        (
+            """
+            SELECT COUNT(*) AS n,
+                   PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY ip.safety_days) AS safety_days,
+                   PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY ip.target_cover_days) AS target_cover_days,
+                   PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY ip.max_stock_days) AS max_stock_days,
+                   PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY ip.lead_time_days) AS lead_time_days
+            FROM inventory_policies ip
+            JOIN products p ON p.id = ip.product_id
+            WHERE p.category = %(cat)s
+            """,
+            {"cat": category},
+            f"trung vị nhóm {category}",
+        ),
+        (
+            """
+            SELECT COUNT(*) AS n,
+                   PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY safety_days) AS safety_days,
+                   PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY target_cover_days) AS target_cover_days,
+                   PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY max_stock_days) AS max_stock_days,
+                   PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY lead_time_days) AS lead_time_days
+            FROM inventory_policies
+            """,
+            {},
+            "trung vị toàn hệ thống",
+        ),
+    ]
+    for sql, params, source_label in tiers:
+        rows = execute_sql(sql, params)
+        if rows and int(rows[0]["n"] or 0) > 0:
+            r = rows[0]
+            return {
+                "safety_days": round(float(r["safety_days"]), 2) if r["safety_days"] is not None else 7.0,
+                "target_cover_days": round(float(r["target_cover_days"]), 2) if r["target_cover_days"] is not None else 21.0,
+                "max_stock_days": round(float(r["max_stock_days"]), 2) if r["max_stock_days"] is not None else 60.0,
+                "lead_time_days": int(round(float(r["lead_time_days"]))) if r["lead_time_days"] is not None else 5,
+                "median_source": source_label,
+            }
+    return {
+        "safety_days": 7.0,
+        "target_cover_days": 21.0,
+        "max_stock_days": 60.0,
+        "lead_time_days": 5,
+        "median_source": "mặc định hệ thống",
+    }
+
+
 def import_inventory(df: pd.DataFrame, user_id: int) -> ImportResult:
     t0 = time.perf_counter()
     result = ImportResult(rows_total=len(df))
-    product_map = _get_product_map()
+    prod_rows = execute_sql("SELECT id, sku_code, category FROM products", {})
+    product_map = {r["sku_code"]: (int(r["id"]), str(r["category"])) for r in prod_rows}
     location_map = _get_location_map()
 
     for i, row in df.iterrows():
         item_id = "" if pd.isna(row["item_id"]) else str(row["item_id"]).strip()
         store_id = "" if pd.isna(row["store_id"]) else str(row["store_id"]).strip()
-        pid = product_map.get(item_id)
+        pinfo = product_map.get(item_id)
         lid = location_map.get(store_id)
 
-        if pid is None or lid is None:
+        if pinfo is None or lid is None:
             result.rows_skipped += 1
             result.errors.append(
                 {
@@ -308,23 +520,25 @@ def import_inventory(df: pd.DataFrame, user_id: int) -> ImportResult:
                     "column": "item_id,store_id",
                     "value": f"{item_id},{store_id}",
                     "message": "Chưa có bản ghi tồn kho, bỏ qua",
-                    "hint": "inventory_levels chỉ cập nhật SKU đã có",
+                    "hint": "Gọi POST /api/import/products hoặc /api/import/locations trước",
                 }
             )
             continue
 
+        pid, category = pinfo
         on_hand = int(float(row["on_hand"]))
         on_order = int(float(row["on_order"]))
 
-        updated = execute_sql(
+        # S2: UPSERT vào bảng tồn kho thật inventory_levels
+        upserted = execute_sql(
             """
-            UPDATE inventory_levels
-            SET on_hand    = %(on_hand)s,
-                on_order   = %(on_order)s,
+            INSERT INTO inventory_levels (product_id, location_id, on_hand, on_order, updated_at)
+            VALUES (%(pid)s, %(lid)s, %(on_hand)s, %(on_order)s, now())
+            ON CONFLICT (product_id, location_id) DO UPDATE
+            SET on_hand    = EXCLUDED.on_hand,
+                on_order   = EXCLUDED.on_order,
                 updated_at = now()
-            WHERE product_id  = %(pid)s
-              AND location_id = %(lid)s
-            RETURNING 1 AS updated
+            RETURNING (xmax = 0) AS inserted
             """,
             {
                 "on_hand": on_hand,
@@ -333,19 +547,49 @@ def import_inventory(df: pd.DataFrame, user_id: int) -> ImportResult:
                 "lid": lid,
             },
         )
-        if not updated:
-            result.rows_skipped += 1
-            result.errors.append(
-                {
-                    "row": int(i) + 2,
-                    "column": "item_id,store_id",
-                    "value": f"{row['item_id']},{row['store_id']}",
-                    "message": "Chưa có bản ghi tồn kho, bỏ qua",
-                    "hint": "inventory_levels chỉ cập nhật SKU đã có",
-                }
+        if upserted and upserted[0]["inserted"]:
+            result.rows_inserted += 1
+            existing_pol = execute_sql(
+                "SELECT 1 FROM inventory_policies WHERE product_id = %(pid)s AND location_id = %(lid)s LIMIT 1",
+                {"pid": pid, "lid": lid},
             )
+            if not existing_pol:
+                pol = _resolve_default_policy_values(category, lid, store_id)
+                execute_sql(
+                    """
+                    INSERT INTO inventory_policies
+                      (product_id, location_id, safety_days, target_cover_days, max_stock_days,
+                       default_supplier_id, lead_time_days)
+                    VALUES (%(pid)s, %(lid)s, %(sd)s, %(tc)s, %(ms)s, NULL, %(lt)s)
+                    ON CONFLICT (product_id, location_id) DO NOTHING
+                    """,
+                    {
+                        "pid": pid,
+                        "lid": lid,
+                        "sd": pol["safety_days"],
+                        "tc": pol["target_cover_days"],
+                        "ms": pol["max_stock_days"],
+                        "lt": pol["lead_time_days"],
+                    },
+                )
+                result.created_policies.append(
+                    {
+                        "sku_code": item_id,
+                        "store_code": store_id,
+                        "category": category,
+                        "safety_days": pol["safety_days"],
+                        "target_cover_days": pol["target_cover_days"],
+                        "max_stock_days": pol["max_stock_days"],
+                        "lead_time_days": pol["lead_time_days"],
+                        "default_supplier_id": None,
+                        "median_source": pol["median_source"],
+                    }
+                )
         else:
             result.rows_updated += 1
+
+    if result.rows_inserted + result.rows_updated > 0:
+        refresh_series_state()
 
     result.duration_ms = int((time.perf_counter() - t0) * 1000)
     _write_audit_log(
@@ -353,9 +597,11 @@ def import_inventory(df: pd.DataFrame, user_id: int) -> ImportResult:
         "IMPORT_INVENTORY",
         "inventory_levels",
         {
-            "rows": result.rows_updated,
+            "rows": result.rows_inserted + result.rows_updated,
+            "rows_inserted": result.rows_inserted,
             "rows_updated": result.rows_updated,
             "rows_skipped": result.rows_skipped,
+            "created_policies": len(result.created_policies),
         },
     )
     return result
@@ -512,6 +758,38 @@ def import_quotes(df: pd.DataFrame, user_id: int) -> ImportResult:
             )
 
         result.rows_inserted += 1
+
+        # S4.3: Cảnh báo lệch điều khoản hợp đồng đã xác nhận (không chặn import)
+        comp = check_option_compliance(
+            None,
+            supplier_id=int(sid),
+            sku_code=item_id,
+            store_code=store_id,
+            unit_price=unit_cost,
+            qty=moq,
+            data_moq=moq,
+            data_lead_time_days=lead_time_days,
+            as_of=valid_from,
+        )
+        allowed_warn_codes = {
+            "NO_ACTIVE_CONTRACT",
+            "PRICE_ABOVE_CEILING",
+            "MOQ_MISMATCH",
+            "LEAD_TIME_MISMATCH",
+            "TERMS_UNCONFIRMED",
+        }
+        for chk in comp.get("checks") or []:
+            if chk.get("code") in allowed_warn_codes:
+                result.warnings.append(
+                    {
+                        "row": int(i) + 2,
+                        "supplier_code": sup_code,
+                        "sku_code": item_id,
+                        "store_code": store_id,
+                        "code": chk["code"],
+                        "message_vi": chk["message_vi"],
+                    }
+                )
 
     result.duration_ms = int((time.perf_counter() - t0) * 1000)
     _write_audit_log(

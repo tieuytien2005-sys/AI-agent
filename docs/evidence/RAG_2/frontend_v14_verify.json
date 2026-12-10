@@ -1,0 +1,83 @@
+{
+  "checks": {
+    "contracts_list_1440": {
+      "scrollWidth": 1425,
+      "clientWidth": 1425,
+      "overflowX": false,
+      "tableClipped": false,
+      "tableWidth": 1095,
+      "cardWidth": 1095,
+      "has_terms_column": true
+    },
+    "contracts_list_1024": {
+      "scrollWidth": 1009,
+      "clientWidth": 1009,
+      "overflowX": false,
+      "tableClipped": true,
+      "tableWidth": 681,
+      "cardWidth": 679
+    },
+    "food_fast_before_1440": {
+      "scrollWidth": 1425,
+      "clientWidth": 1425,
+      "overflowX": false,
+      "tableClipped": false,
+      "tableWidth": 1095,
+      "cardWidth": 1095,
+      "has_heading": true,
+      "has_12_items_group": true,
+      "has_confirm_all_btn": true,
+      "pending_text": "Điều khoản đã rút\n23 chờ xác nhận · 0 đã xác nhận\nXác nhận tất cả (23)"
+    },
+    "food_fast_before_1024": {
+      "scrollWidth": 1009,
+      "clientWidth": 1009,
+      "overflowX": false,
+      "tableClipped": true,
+      "tableWidth": 695,
+      "cardWidth": 679
+    },
+    "source_quote_highlight": {
+      "clicked": true,
+      "highlightedCount": 1
+    },
+    "food_fast_after_1440": {
+      "scrollWidth": 1425,
+      "clientWidth": 1425,
+      "overflowX": false,
+      "tableClipped": false,
+      "tableWidth": 1095,
+      "cardWidth": 1095,
+      "header_text": "Điều khoản đã rút\n0 chờ xác nhận · 23 đã xác nhận",
+      "confirmed_badges": 11
+    },
+    "amendment_food_bal_1440": {
+      "scrollWidth": 1425,
+      "clientWidth": 1425,
+      "overflowX": false,
+      "tableClipped": false,
+      "tableWidth": 1095,
+      "cardWidth": 1095,
+      "has_replaces_4_1": true,
+      "has_replaces_7_1": true
+    },
+    "viewer_no_buttons_1440": {
+      "scrollWidth": 1425,
+      "clientWidth": 1425,
+      "overflowX": false,
+      "tableClipped": false,
+      "tableWidth": 1095,
+      "cardWidth": 1095,
+      "action_buttons_in_terms_section": []
+    }
+  },
+  "screenshots": [
+    "docs/screenshots/v14/contracts-list-1440.png",
+    "docs/screenshots/v14/contracts-list-1024.png",
+    "docs/screenshots/v14/food-fast-terms-before-1440.png",
+    "docs/screenshots/v14/food-fast-terms-before-1024.png",
+    "docs/screenshots/v14/food-fast-terms-after-1440.png",
+    "docs/screenshots/v14/amendment-food-bal-1440.png",
+    "docs/screenshots/v14/viewer-no-buttons-1440.png"
+  ]
+}

@@ -1,0 +1,242 @@
+{
+  "dry_run": {
+    "csv_received_rows": 1908,
+    "db_simulated_rows": 1921,
+    "to_update": 1908,
+    "updated": 0,
+    "already_up_to_date": 0,
+    "skipped": 13,
+    "dry_run": true
+  },
+  "run1": {
+    "csv_received_rows": 1908,
+    "db_simulated_rows": 1921,
+    "to_update": 1908,
+    "updated": 1908,
+    "already_up_to_date": 0,
+    "skipped": 13,
+    "dry_run": false
+  },
+  "run2_idempotent": {
+    "csv_received_rows": 1908,
+    "db_simulated_rows": 1921,
+    "to_update": 0,
+    "updated": 0,
+    "already_up_to_date": 1908,
+    "skipped": 13,
+    "dry_run": false
+  },
+  "before": {
+    "SUP_FOOD_FAST": {
+      "name": "NCC giao nhanh (FOODS)",
+      "available": true,
+      "quarter": "Q1/2016",
+      "period_start": "2011-01-29",
+      "period_end": "2016-05-22",
+      "rate_pct": 94.2,
+      "on_time_orders": null,
+      "total_orders": 22,
+      "source": "supplier_evaluations_aggregate"
+    },
+    "SUP_FOOD_BAL": {
+      "name": "NCC cân bằng (FOODS)",
+      "available": true,
+      "quarter": "Q1/2016",
+      "period_start": "2011-01-29",
+      "period_end": "2016-05-22",
+      "rate_pct": 85.9,
+      "on_time_orders": null,
+      "total_orders": 19,
+      "source": "supplier_evaluations_aggregate"
+    },
+    "SUP_FOOD_CHEAP": {
+      "name": "NCC giao chậm (FOODS)",
+      "available": true,
+      "quarter": "Q1/2016",
+      "period_start": "2011-01-29",
+      "period_end": "2016-05-22",
+      "rate_pct": 70.8,
+      "on_time_orders": null,
+      "total_orders": 13,
+      "source": "supplier_evaluations_aggregate"
+    },
+    "SUP_HOUS_FAST": {
+      "name": "NCC giao nhanh (HOUSEHOLD)",
+      "available": true,
+      "quarter": "Q1/2016",
+      "period_start": "2011-01-29",
+      "period_end": "2016-05-22",
+      "rate_pct": 90.7,
+      "on_time_orders": null,
+      "total_orders": 18,
+      "source": "supplier_evaluations_aggregate"
+    },
+    "SUP_HOUS_BAL": {
+      "name": "NCC cân bằng (HOUSEHOLD)",
+      "available": true,
+      "quarter": "Q1/2016",
+      "period_start": "2011-01-29",
+      "period_end": "2016-05-22",
+      "rate_pct": 84.0,
+      "on_time_orders": null,
+      "total_orders": 11,
+      "source": "supplier_evaluations_aggregate"
+    },
+    "SUP_HOUS_CHEAP": {
+      "name": "NCC giá rẻ (HOUSEHOLD)",
+      "available": true,
+      "quarter": "Q1/2016",
+      "period_start": "2011-01-29",
+      "period_end": "2016-05-22",
+      "rate_pct": 69.4,
+      "on_time_orders": null,
+      "total_orders": 8,
+      "source": "supplier_evaluations_aggregate"
+    },
+    "SUP_HOBB_FAST": {
+      "name": "NCC giao nhanh (HOBBIES)",
+      "available": true,
+      "quarter": "Q1/2016",
+      "period_start": "2011-01-29",
+      "period_end": "2016-05-22",
+      "rate_pct": 96.4,
+      "on_time_orders": null,
+      "total_orders": 15,
+      "source": "supplier_evaluations_aggregate"
+    },
+    "SUP_HOBB_BAL": {
+      "name": "NCC cân bằng (HOBBIES)",
+      "available": true,
+      "quarter": "Q1/2016",
+      "period_start": "2011-01-29",
+      "period_end": "2016-05-22",
+      "rate_pct": 88.5,
+      "on_time_orders": null,
+      "total_orders": 12,
+      "source": "supplier_evaluations_aggregate"
+    },
+    "SUP_HOBB_CHEAP": {
+      "name": "NCC giá rẻ (HOBBIES)",
+      "available": true,
+      "quarter": "Q1/2016",
+      "period_start": "2011-01-29",
+      "period_end": "2016-05-22",
+      "rate_pct": 66.7,
+      "on_time_orders": null,
+      "total_orders": 7,
+      "source": "supplier_evaluations_aggregate"
+    }
+  },
+  "after": {
+    "SUP_FOOD_FAST": {
+      "name": "NCC giao nhanh (FOODS)",
+      "available": true,
+      "quarter": "Q1/2016",
+      "period_start": "2016-01-01",
+      "period_end": "2016-03-31",
+      "rate_pct": 86.4,
+      "on_time_orders": 19,
+      "total_orders": 22,
+      "source": "purchase_orders"
+    },
+    "SUP_FOOD_BAL": {
+      "name": "NCC cân bằng (FOODS)",
+      "available": true,
+      "quarter": "Q1/2016",
+      "period_start": "2016-01-01",
+      "period_end": "2016-03-31",
+      "rate_pct": 78.9,
+      "on_time_orders": 15,
+      "total_orders": 19,
+      "source": "purchase_orders"
+    },
+    "SUP_FOOD_CHEAP": {
+      "name": "NCC giao chậm (FOODS)",
+      "available": true,
+      "quarter": "Q1/2016",
+      "period_start": "2016-01-01",
+      "period_end": "2016-03-31",
+      "rate_pct": 66.7,
+      "on_time_orders": 8,
+      "total_orders": 12,
+      "source": "purchase_orders"
+    },
+    "SUP_HOUS_FAST": {
+      "name": "NCC giao nhanh (HOUSEHOLD)",
+      "available": true,
+      "quarter": "Q1/2016",
+      "period_start": "2016-01-01",
+      "period_end": "2016-03-31",
+      "rate_pct": 100.0,
+      "on_time_orders": 17,
+      "total_orders": 17,
+      "source": "purchase_orders"
+    },
+    "SUP_HOUS_BAL": {
+      "name": "NCC cân bằng (HOUSEHOLD)",
+      "available": true,
+      "quarter": "Q1/2016",
+      "period_start": "2016-01-01",
+      "period_end": "2016-03-31",
+      "rate_pct": 100.0,
+      "on_time_orders": 11,
+      "total_orders": 11,
+      "source": "purchase_orders"
+    },
+    "SUP_HOUS_CHEAP": {
+      "name": "NCC giá rẻ (HOUSEHOLD)",
+      "available": true,
+      "quarter": "Q1/2016",
+      "period_start": "2016-01-01",
+      "period_end": "2016-03-31",
+      "rate_pct": 75.0,
+      "on_time_orders": 6,
+      "total_orders": 8,
+      "source": "purchase_orders"
+    },
+    "SUP_HOBB_FAST": {
+      "name": "NCC giao nhanh (HOBBIES)",
+      "available": true,
+      "quarter": "Q1/2016",
+      "period_start": "2016-01-01",
+      "period_end": "2016-03-31",
+      "rate_pct": 100.0,
+      "on_time_orders": 15,
+      "total_orders": 15,
+      "source": "purchase_orders"
+    },
+    "SUP_HOBB_BAL": {
+      "name": "NCC cân bằng (HOBBIES)",
+      "available": true,
+      "quarter": "Q1/2016",
+      "period_start": "2016-01-01",
+      "period_end": "2016-03-31",
+      "rate_pct": 83.3,
+      "on_time_orders": 10,
+      "total_orders": 12,
+      "source": "purchase_orders"
+    },
+    "SUP_HOBB_CHEAP": {
+      "name": "NCC giá rẻ (HOBBIES)",
+      "available": true,
+      "quarter": "Q1/2016",
+      "period_start": "2016-01-01",
+      "period_end": "2016-03-31",
+      "rate_pct": 66.7,
+      "on_time_orders": 4,
+      "total_orders": 6,
+      "source": "purchase_orders"
+    }
+  },
+  "terms": [
+    {
+      "status": "PENDING",
+      "cnt": 193
+    },
+    {
+      "status": "CONFIRMED",
+      "cnt": 23
+    }
+  ],
+  "pr_count": 2029
+}

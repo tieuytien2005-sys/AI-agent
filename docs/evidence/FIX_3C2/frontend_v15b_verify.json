@@ -1,0 +1,128 @@
+{
+  "database": "procurement_test_fix3c2",
+  "pr_main_id": 2068,
+  "pr_revert_id": 2069,
+  "V0": {
+    "reject_modal": {
+      "value": "Không đồng ý vì giá cao",
+      "activeTag": "TEXTAREA",
+      "activeId": "decision-reason",
+      "stillFocused": true,
+      "expected": "Không đồng ý vì giá cao",
+      "exactMatch": true,
+      "closedByEscape": true
+    },
+    "revise_modal": {
+      "value": "Không đồng ý vì giá cao",
+      "activeTag": "TEXTAREA",
+      "activeId": "decision-reason",
+      "stillFocused": true,
+      "expected": "Không đồng ý vì giá cao",
+      "exactMatch": true,
+      "closedByEscape": true
+    },
+    "select_option_modal": {
+      "value": "Không đồng ý vì giá cao",
+      "activeTag": "TEXTAREA",
+      "activeId": "select-option-reason",
+      "stillFocused": true,
+      "expected": "Không đồng ý vì giá cao",
+      "exactMatch": true,
+      "closedByEscape": true
+    },
+    "edit_term_modal": {
+      "value": "Không đồng ý vì giá cao",
+      "activeTag": "INPUT",
+      "activeId": "edit-term-note",
+      "stillFocused": true,
+      "expected": "Không đồng ý vì giá cao",
+      "exactMatch": true,
+      "closedByEscape": true
+    }
+  },
+  "V1": {
+    "hasAgentProposal": true,
+    "hasCurrentSelection": true
+  },
+  "V2": {
+    "has14DaysAndLater": true,
+    "noFalseEarliestMsg": true
+  },
+  "V3": {
+    "planHasSlow14And149": true
+  },
+  "V4": {
+    "beforeSwitchPathCount": 5,
+    "afterSwitchPathCount": 5,
+    "afterReloadPathCount": 5
+  },
+  "V5": {
+    "hasDelayDiff": true,
+    "hasLaterWarn": true,
+    "hasNetPriceLabel": true
+  },
+  "V6": {
+    "itemCount": 3,
+    "idxSubmit": 0,
+    "idxSwitch": 1,
+    "idxApprove": 2,
+    "inOrder": true
+  },
+  "V7": {
+    "before_switch": {
+      "hasEarliestMsg": true,
+      "hasAgentRecHeader": true,
+      "hasNoSeparateCurrentLine": true,
+      "hasOrderPlanBal": true
+    },
+    "after_revert_to_recommended": {
+      "noSeparateCurrentLine": true,
+      "hasEarliestMsg": true
+    }
+  },
+  "V8": {
+    "before_switch_1440": {
+      "scrollWidth": 1425,
+      "clientWidth": 1425,
+      "overflowX": false,
+      "tableCount": 1,
+      "tableWidth": 429,
+      "cardWidth": 431,
+      "tableClipped": false
+    },
+    "before_switch_1024": {
+      "scrollWidth": 1009,
+      "clientWidth": 1009,
+      "overflowX": false,
+      "tableCount": 1,
+      "tableWidth": 679,
+      "cardWidth": 681,
+      "tableClipped": false
+    },
+    "after_switch_1440": {
+      "scrollWidth": 1425,
+      "clientWidth": 1425,
+      "overflowX": false,
+      "tableCount": 1,
+      "tableWidth": 429,
+      "cardWidth": 431,
+      "tableClipped": false
+    },
+    "after_switch_1024": {
+      "scrollWidth": 1009,
+      "clientWidth": 1009,
+      "overflowX": false,
+      "tableCount": 1,
+      "tableWidth": 679,
+      "cardWidth": 681,
+      "tableClipped": false
+    }
+  },
+  "screenshots": [
+    "docs/screenshots/v15b/01-before-switch-1440.png",
+    "docs/screenshots/v15b/02-switch-modal-1440.png",
+    "docs/screenshots/v15b/03-after-switch-1440.png",
+    "docs/screenshots/v15b/03b-after-switch-1024.png",
+    "docs/screenshots/v15b/04-after-approve-audit-1440.png"
+  ]
+}

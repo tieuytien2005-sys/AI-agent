@@ -16,7 +16,9 @@ export const Modal: React.FC<ModalProps> = ({
   children,
   maxWidthClass = 'max-w-lg',
 }) => {
-  const dialogRef = useRef<HTMLDivElement | null>(null)
+  const bodyRef = useRef<HTMLDivElement | null>(null)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
 
   useEffect(() => {
     if (!isOpen) return
@@ -24,15 +26,23 @@ export const Modal: React.FC<ModalProps> = ({
     document.body.style.overflow = 'hidden'
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') onCloseRef.current()
     }
     window.addEventListener('keydown', handleKeyDown)
 
     const timer = window.setTimeout(() => {
-      const firstInput = dialogRef.current?.querySelector<HTMLElement>(
-        'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled])'
+      const container = bodyRef.current
+      if (!container) return
+      // Ưu tiên focus vào ô nhập trong thân modal, không bao giờ nhảy lên nút X tiêu đề
+      const firstField = container.querySelector<HTMLElement>(
+        'textarea:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled])'
       )
-      firstInput?.focus()
+      if (firstField) {
+        firstField.focus()
+        return
+      }
+      const firstBtn = container.querySelector<HTMLElement>('button:not([disabled])')
+      firstBtn?.focus()
     }, 30)
 
     return () => {
@@ -40,7 +50,7 @@ export const Modal: React.FC<ModalProps> = ({
       window.removeEventListener('keydown', handleKeyDown)
       window.clearTimeout(timer)
     }
-  }, [isOpen, onClose])
+  }, [isOpen])
 
   if (!isOpen) return null
 
@@ -51,11 +61,10 @@ export const Modal: React.FC<ModalProps> = ({
       aria-modal="true"
       aria-labelledby="modal-title"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
+        if (e.target === e.currentTarget) onCloseRef.current()
       }}
     >
       <div
-        ref={dialogRef}
         className={`relative w-full ${maxWidthClass} bg-card border-2 border-ink rounded-sm shadow-stamp overflow-hidden`}
       >
         <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-rule bg-sunk/80">
@@ -64,14 +73,16 @@ export const Modal: React.FC<ModalProps> = ({
           </h3>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => onCloseRef.current()}
             className="p-1 text-ink-2 hover:text-ink hover:bg-paper rounded-sm border border-transparent hover:border-rule"
             aria-label="Đóng hộp thoại"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="p-4 sm:p-5 max-h-[82vh] overflow-y-auto">{children}</div>
+        <div ref={bodyRef} className="p-4 sm:p-5 max-h-[82vh] overflow-y-auto">
+          {children}
+        </div>
       </div>
     </div>
   )

@@ -1,0 +1,29 @@
+{
+  "db": "procurement",
+  "purchase_requests": {
+    "total_pr": 2030,
+    "with_snapshot": 1,
+    "without_snapshot": 2029
+  },
+  "contract_terms": {
+    "total": 216,
+    "confirmed": 101,
+    "pending": 115
+  },
+  "system_settings_rows": 18,
+  "settings_versions": [
+    {
+      "version": 1,
+      "reason": "Khởi tạo mặc định"
+    }
+  ],
+  "current_settings_version": 1,
+  "settings_hash": "432216638b479786b52407c33343ba3a0645c19ffd86b3eeb3c53756f2cab405",
+  "is_default": true,
+  "nondefault_diffs": [],
+  "open_stock_alerts": {
+    "open_cnt": 8,
+    "min_v": 1,
+    "max_v": 1
+  }
+}

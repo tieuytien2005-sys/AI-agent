@@ -1,0 +1,59 @@
+{
+  "recorded_at": "2026-12-07T04:11:25.128Z",
+  "screenshots": [
+    "d:\\filter\\docs\\screenshots\\v18\\01-agent-viewer-suggestions-1440.png",
+    "d:\\filter\\docs\\screenshots\\v18\\02-agent-viewer-audit-answer-1440.png",
+    "d:\\filter\\docs\\screenshots\\v18\\03-agent-viewer-audit-answer-1024.png",
+    "d:\\filter\\docs\\screenshots\\v18\\04-request-detail-from-link-1440.png",
+    "d:\\filter\\docs\\screenshots\\v18\\05-agent-manager-suggestions-1440.png"
+  ],
+  "checks": {
+    "viewer_suggestions": {
+      "count": 5,
+      "iconCount": 0,
+      "texts": [
+        "Phiếu nào đã duyệt mà phương án được chọn có cảnh báo hợp đồng?",
+        "Những phiếu nào quản lý đổi phương án so với Agent? Lý do là gì?",
+        "Phiếu PR-20261205-0001 có tuân thủ hợp đồng không, căn cứ khoản nào?",
+        "NCC nào đang lệch dữ liệu với hợp đồng (MOQ, thời gian giao, giá vượt trần)?",
+        "Tổng giá trị phiếu đã duyệt với NCC giao chậm (FOODS) là bao nhiêu?"
+      ]
+    },
+    "click_fills_without_submit": {
+      "value": "Những phiếu nào quản lý đổi phương án so với Agent? Lý do là gì?",
+      "disabled": false,
+      "sending": false,
+      "focused": true
+    },
+    "typing_key_by_key": {
+      "typed_chars": 16,
+      "jumps": 0,
+      "final_pos": 80
+    },
+    "viewer_audit_answer": {
+      "text": "PR-20261207-0003",
+      "href": "/requests/2070",
+      "answerText": "Tìm thấy 1 phiếu phiếu có cảnh báo đổi phương án:\n- PR-20261207-0003 (Đã duyệt) — FOODS_2_285 @ TX_1 — NCC giao chậm (FOODS) — cảnh báo: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (8/12 đơn), thấp hơn cam kết 90% (khoản 4.2, HĐ-2016/FOOD-CHEAP) — đổi từ NCC giao nhanh (FOODS) (bởi Manager), lý do: Ưu tiên tiết kiệm chi phí đơn hàng này theo ngân sách quý — 143,56 USD",
+      "layout1440": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "overflowX": false
+      }
+    },
+    "layout_1024": {
+      "scrollWidth": 1024,
+      "clientWidth": 1024,
+      "overflowX": false
+    },
+    "pr_link_navigation": {
+      "pathname": "/requests/2070",
+      "hasCode": true
+    },
+    "role_suggestion_counts": {
+      "MANAGER": 5,
+      "ADMIN": 5,
+      "PURCHASER": 0
+    }
+  },
+  "all_passed": true
+}

@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:16
+    image: pgvector/pgvector:pg16
     container_name: procurement_db
     restart: unless-stopped
     environment:
@@ -34,11 +34,19 @@ services:
       DB_HOST: db
       DB_PORT: 5432
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b-instruct}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5-7b-8k}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5-7b-8k}
+      EMBED_MODEL: ${EMBED_MODEL:-bge-m3}
+      EMBED_URL: ${EMBED_URL:-http://host.docker.internal:11434/api/embed}
+      RAG_TOP_K: ${RAG_TOP_K:-5}
+      RAG_MIN_SCORE: ${RAG_MIN_SCORE:-0.52}
+      CONTRACT_STORAGE_DIR: /app/backend/storage/contracts
       LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-60}
       AGENT_RUN_TIMEOUT_SECONDS: ${AGENT_RUN_TIMEOUT_SECONDS:-150}
       BUSINESS_DATE_MODE: ${BUSINESS_DATE_MODE:-simulation}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev_secret_change_in_prod}
+    volumes:
+      - ./backend/storage:/app/backend/storage
     ports:
       - "8000:8000"
     extra_hosts:

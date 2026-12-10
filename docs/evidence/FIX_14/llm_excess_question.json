@@ -1,0 +1,16 @@
+{
+  "prompt": "FOODS_2_130 ở CA_1 có bị dư hàng không?",
+  "expected_dos": 104.6,
+  "expected_dos_display": "104,6",
+  "expected_action": "không đặt thêm; cân nhắc khuyến mãi hoặc điều chuyển",
+  "final_answer": "FOODS_2_130 tại CA_1 đang ở trạng thái dư hàng: mức Cao, số ngày đủ bán 104,6 ngày (chỉ tính tồn tại kho), lý do Dư: tổng tồn 180 đv đủ bán 104,6 ngày (> 90 ngày), vượt mức cần có 56,0 đv. Gợi ý: không đặt thêm; cân nhắc khuyến mãi hoặc điều chuyển; không lập phiếu đề xuất mua hàng.",
+  "final_answer_source": "MODEL_SLOTS",
+  "final_answer_slots_used": [
+    "rui_ro.muc",
+    "ton.du_hang_ngay",
+    "rui_ro.ly_do",
+    "de_xuat.hanh_dong"
+  ],
+  "final_answer_unverified_numbers": [],
+  "purchase_request_code": null
+}

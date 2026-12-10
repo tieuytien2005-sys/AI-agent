@@ -1,0 +1,1401 @@
+{
+  "use_llm": true,
+  "contracts_evaluated": 12,
+  "E1_rule_price_ceiling": {
+    "matched": 102,
+    "expected": 102,
+    "extracted": 102,
+    "accuracy": 1.0,
+    "pass": true
+  },
+  "E2_llm_recall": {
+    "matched": 45,
+    "expected": 114,
+    "recall": 0.3947,
+    "pass": false
+  },
+  "E3_llm_precision": {
+    "matched": 45,
+    "extracted": 45,
+    "precision": 1.0,
+    "pass": true
+  },
+  "E4_amendments": {
+    "matched": 1,
+    "total": 4,
+    "details": {
+      "PL-SĐ01/HĐ-2016/FOOD-BAL:LEAD_TIME_DAYS@4.1": false,
+      "PL-SĐ01/HĐ-2016/FOOD-BAL:LATE_PENALTY_PCT_PER_DAY@7.1": false,
+      "PL-SĐ01/HĐ-2016/FOOD-BAL:LATE_PENALTY_CAP_PCT@7.1": false,
+      "PL-SĐ01/HĐ-2016/HOBB-FAST:PAYMENT_DAYS@6.1": true
+    },
+    "pass": false
+  },
+  "E5_rejected": {
+    "count": 48,
+    "examples": [
+      {
+        "contract_no": "HĐ-2016/FOOD-FAST",
+        "chunk_id": 226,
+        "clause_no": "2.3",
+        "raw": {
+          "term_type": "DISCOUNT_TIER",
+          "value_num": 0.03,
+          "unit": "%",
+          "quote": "từ 100 đơn vị giảm 3%",
+          "min_qty": 100
+        },
+        "reason": "value_not_in_quote"
+      },
+      {
+        "contract_no": "HĐ-2016/FOOD-FAST",
+        "chunk_id": 226,
+        "clause_no": "2.3",
+        "raw": {
+          "term_type": "DISCOUNT_TIER",
+          "value_num": 0.06,
+          "unit": "%",
+          "quote": "từ 500 đơn vị giảm 6%",
+          "min_qty": 500
+        },
+        "reason": "value_not_in_quote"
+      },
+      {
+        "contract_no": "HĐ-2016/FOOD-FAST",
+        "chunk_id": 230,
+        "clause_no": "4.2",
+        "raw": {
+          "term_type": "ON_TIME_RATE_PCT",
+          "value_num": 0.95,
+          "unit": "%",
+          "quote": "Bên B cam kết tỉ lệ giao hàng đúng hạn tối thiểu 95% số đơn hàng trong mỗi quý."
+        },
+        "reason": "value_not_in_quote"
+      },
+      {
+        "contract_no": "HĐ-2016/FOOD-FAST",
+        "chunk_id": 232,
+        "clause_no": "5.1",
+        "raw": {
+          "term_type": "DEFECT_RATE_PCT",
+          "value_num": 0.01,
+          "unit": "%",
+          "quote": "1% số lượng mỗi lô"
+        },
+        "reason": "value_not_in_quote"
+      },
+      {
+        "contract_no": "HĐ-2016/FOOD-FAST",
+        "chunk_id": 235,
+        "clause_no": "7.1",
+        "raw": {
+          "term_type": "LATE_PENALTY_PCT_PER_DAY",
+          "value_num": 0.5,
+          "unit": "ngày",
+          "quote": "0,5% giá trị phần hàng giao trễ cho mỗi ngày trễ"
+        },
+        "reason": "unit_mismatch:LATE_PENALTY_PCT_PER_DAY:ngày"
+      },
+      {
+        "contract_no": "HĐ-2016/FOOD-FAST",
+        "chunk_id": 235,
+        "clause_no": "7.1",
+        "raw": {
+          "term_type": "LATE_PENALTY_CAP_PCT",
+          "value_num": 8,
+          "unit": "ngày",
+          "quote": "tổng mức phạt không quá 8% giá trị đơn hàng"
+        },
+        "reason": "unit_mismatch:LATE_PENALTY_CAP_PCT:ngày"
+      },
+      {
+        "contract_no": "HĐ-2016/FOOD-BAL",
+        "chunk_id": 274,
+        "clause_no": "2.3",
+        "raw": {
+          "term_type": "DISCOUNT_TIER",
+          "value_num": 0.03,
+          "unit": "%",
+          "quote": "từ 100 đơn vị giảm 3%",
+          "min_qty": 100
+        },
+        "reason": "value_not_in_quote"
+      },
+      {
+        "contract_no": "HĐ-2016/FOOD-BAL",
+        "chunk_id": 274,
+        "clause_no": "2.3",
+        "raw": {
+          "term_type": "DISCOUNT_TIER",
+          "value_num": 0.06,
+          "unit": "%",
+          "quote": "từ 500 đơn vị giảm 6%",
+          "min_qty": 500
+        },
+        "reason": "value_not_in_quote"
+      },
+      {
+        "contract_no": "HĐ-2016/FOOD-BAL",
+        "chunk_id": 278,
+        "clause_no": "4.2",
+        "raw": {
+          "term_type": "ON_TIME_RATE_PCT",
+          "value_num": 0.85,
+          "unit": "%",
+          "quote": "Bên B cam kết tỉ lệ giao hàng đúng hạn tối thiểu 85% số đơn hàng trong mỗi quý."
+        },
+        "reason": "value_not_in_quote"
+      },
+      {
+        "contract_no": "HĐ-2016/FOOD-BAL",
+        "chunk_id": 280,
+        "clause_no": "5.1",
+        "raw": {
+          "term_type": "DEFECT_RATE_PCT",
+          "value_num": 0.02,
+          "unit": "%",
+          "quote": "2% số lượng mỗi lô"
+        },
+        "reason": "value_not_in_quote"
+      },
+      {
+        "contract_no": "HĐ-2016/FOOD-CHEAP",
+        "chunk_id": 296,
+        "clause_no": "2.3",
+        "raw": {
+          "term_type": "DISCOUNT_TIER",
+          "value_num": 0.03,
+          "unit": "%",
+          "quote": "từ 100 đơn vị giảm 3%",
+          "min_qty": 100
+        },
+        "reason": "value_not_in_quote"
+      },
+      {
+        "contract_no": "HĐ-2016/FOOD-CHEAP",
+        "chunk_id": 296,
+        "clause_no": "2.3",
+        "raw": {
+          "term_type": "DISCOUNT_TIER",
+          "value_num": 0.06,
+          "unit": "%",
+          "quote": "từ 500 đơn vị giảm 6%",
+          "min_qty": 500
+        },
+        "reason": "value_not_in_quote"
+      },
+      {
+        "contract_no": "HĐ-2016/FOOD-CHEAP",
+        "chunk_id": 300,
+        "clause_no": "4.2",
+        "raw": {
+          "term_type": "ON_TIME_RATE_PCT",
+          "value_num": 0.9,
+          "unit": "%",
+          "quote": "Bên B cam kết tỉ lệ giao hàng đúng hạn tối thiểu 90% số đơn hàng trong mỗi quý."
+        },
+        "reason": "value_not_in_quote"
+      },
+      {
+        "contract_no": "HĐ-2016/FOOD-CHEAP",
+        "chunk_id": 302,
+        "clause_no": "5.1",
+        "raw": {
+          "term_type": "DEFECT_RATE_PCT",
+          "value_num": 0.04,
+          "unit": "%",
+          "quote": "4% số lượng mỗi lô"
+        },
+        "reason": "value_not_in_quote"
+      },
+      {
+        "contract_no": "HĐ-2016/HOUS-FAST",
+        "chunk_id": 318,
+        "clause_no": "2.3",
+        "raw": {
+          "term_type": "DISCOUNT_TIER",
+          "value_num": 0.03,
+          "unit": "%",
+          "quote": "từ 100 đơn vị giảm 3%",
+          "min_qty": 100
+        },
+        "reason": "value_not_in_quote"
+      },
+      {
+        "contract_no": "HĐ-2016/HOUS-FAST",
+        "chunk_id": 318,
+        "clause_no": "2.3",
+        "raw": {
+          "term_type": "DISCOUNT_TIER",
+          "value_num": 0.06,
+          "unit": "%",
+          "quote": "từ 500 đơn vị giảm 6%",
+          "min_qty": 500
+        },
+        "reason": "value_not_in_quote"
+      },
+      {
+        "contract_no": "HĐ-2016/HOUS-FAST",
+        "chunk_id": 322,
+        "clause_no": "4.2",
+        "raw": {
+          "term_type": "ON_TIME_RATE_PCT",
+          "value_num": 0.95,
+          "unit": "%",
+          "quote": "Bên B cam kết tỉ lệ giao hàng đúng hạn tối thiểu 95% số đơn hàng trong mỗi quý."
+        },
+        "reason": "value_not_in_quote"
+      },
+      {
+        "contract_no": "HĐ-2016/HOUS-FAST",
+        "chunk_id": 324,
+        "clause_no": "5.1",
+        "raw": {
+          "term_type": "DEFECT_RATE_PCT",
+          "value_num": 0.01,
+          "unit": "%",
+          "quote": "1% số lượng mỗi lô"
+        },
+        "reason": "value_not_in_quote"
+      },
+      {
+        "contract_no": "HĐ-2016/HOUS-FAST",
+        "chunk_id": 327,
+        "clause_no": "7.1",
+        "raw": {
+          "term_type": "LATE_PENALTY_PCT_PER_DAY",
+          "value_num": 0.5,
+          "unit": "ngày",
+          "quote": "0,5% giá trị phần hàng giao trễ cho mỗi ngày trễ"
+        },
+        "reason": "unit_mismatch:LATE_PENALTY_PCT_PER_DAY:ngày"
+      },
+      {
+        "contract_no": "HĐ-2016/HOUS-FAST",
+        "chunk_id": 327,
+        "clause_no": "7.1",
+        "raw": {
+          "term_type": "LATE_PENALTY_CAP_PCT",
+          "value_num": 8,
+          "unit": "ngày",
+          "quote": "tổng mức phạt không quá 8% giá trị đơn hàng"
+        },
+        "reason": "unit_mismatch:LATE_PENALTY_CAP_PCT:ngày"
+      }
+    ]
+  },
+  "E6_timing_seconds": {
+    "total_s": 328.89,
+    "min_s": 3.78,
+    "median_s": 31.5,
+    "max_s": 32.6,
+    "per_contract": [
+      {
+        "contract_no": "HĐ-2016/FOOD-FAST",
+        "duration_s": 32.6
+      },
+      {
+        "contract_no": "HĐ-2016/FOOD-BAL",
+        "duration_s": 31.64
+      },
+      {
+        "contract_no": "HĐ-2016/FOOD-CHEAP",
+        "duration_s": 31.25
+      },
+      {
+        "contract_no": "HĐ-2016/HOUS-FAST",
+        "duration_s": 32.37
+      },
+      {
+        "contract_no": "HĐ-2016/HOUS-BAL",
+        "duration_s": 31.63
+      },
+      {
+        "contract_no": "HĐ-2015/HOUS-CHEAP",
+        "duration_s": 31.38
+      },
+      {
+        "contract_no": "HĐ-2016/HOBB-FAST",
+        "duration_s": 32.36
+      },
+      {
+        "contract_no": "HĐ-2016/HOBB-BAL",
+        "duration_s": 31.18
+      },
+      {
+        "contract_no": "HĐ-2016/HOBB-CHEAP",
+        "duration_s": 31.36
+      },
+      {
+        "contract_no": "HĐ-2015/FOOD-FAST",
+        "duration_s": 31.83
+      },
+      {
+        "contract_no": "PL-SĐ01/HĐ-2016/FOOD-BAL",
+        "duration_s": 7.51
+      },
+      {
+        "contract_no": "PL-SĐ01/HĐ-2016/HOBB-FAST",
+        "duration_s": 3.78
+      }
+    ]
+  },
+  "missed_terms": [
+    {
+      "contract_no": "HĐ-2016/FOOD-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "LEAD_TIME_DAYS",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 3,
+        "unit": "ngày",
+        "clause_no": "4.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/FOOD-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "ON_TIME_RATE_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 95,
+        "unit": "%",
+        "clause_no": "4.2"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/FOOD-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DEFECT_RATE_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 1,
+        "unit": "%",
+        "clause_no": "5.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/FOOD-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "LATE_PENALTY_PCT_PER_DAY",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 0.5,
+        "unit": "%",
+        "clause_no": "7.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/FOOD-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "LATE_PENALTY_CAP_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 8,
+        "unit": "%",
+        "clause_no": "7.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/FOOD-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "NOTICE_DAYS",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 30,
+        "unit": "ngày",
+        "clause_no": "8.2"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/FOOD-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DISCOUNT_TIER",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": 100,
+        "value_num": 3,
+        "unit": "%",
+        "clause_no": "2.3"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/FOOD-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DISCOUNT_TIER",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": 500,
+        "value_num": 6,
+        "unit": "%",
+        "clause_no": "2.3"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/FOOD-BAL",
+      "source": "LLM",
+      "expected": {
+        "term_type": "LEAD_TIME_DAYS",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 7,
+        "unit": "ngày",
+        "clause_no": "4.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/FOOD-BAL",
+      "source": "LLM",
+      "expected": {
+        "term_type": "ON_TIME_RATE_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 85,
+        "unit": "%",
+        "clause_no": "4.2"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/FOOD-BAL",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DEFECT_RATE_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 2,
+        "unit": "%",
+        "clause_no": "5.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/FOOD-BAL",
+      "source": "LLM",
+      "expected": {
+        "term_type": "NOTICE_DAYS",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 30,
+        "unit": "ngày",
+        "clause_no": "8.2"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/FOOD-BAL",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DISCOUNT_TIER",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": 100,
+        "value_num": 3,
+        "unit": "%",
+        "clause_no": "2.3"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/FOOD-BAL",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DISCOUNT_TIER",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": 500,
+        "value_num": 6,
+        "unit": "%",
+        "clause_no": "2.3"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/FOOD-CHEAP",
+      "source": "LLM",
+      "expected": {
+        "term_type": "LEAD_TIME_DAYS",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 14,
+        "unit": "ngày",
+        "clause_no": "4.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/FOOD-CHEAP",
+      "source": "LLM",
+      "expected": {
+        "term_type": "ON_TIME_RATE_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 90,
+        "unit": "%",
+        "clause_no": "4.2"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/FOOD-CHEAP",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DEFECT_RATE_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 4,
+        "unit": "%",
+        "clause_no": "5.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/FOOD-CHEAP",
+      "source": "LLM",
+      "expected": {
+        "term_type": "NOTICE_DAYS",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 30,
+        "unit": "ngày",
+        "clause_no": "8.2"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/FOOD-CHEAP",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DISCOUNT_TIER",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": 100,
+        "value_num": 3,
+        "unit": "%",
+        "clause_no": "2.3"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/FOOD-CHEAP",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DISCOUNT_TIER",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": 500,
+        "value_num": 6,
+        "unit": "%",
+        "clause_no": "2.3"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOUS-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "LEAD_TIME_DAYS",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 3,
+        "unit": "ngày",
+        "clause_no": "4.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOUS-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "ON_TIME_RATE_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 95,
+        "unit": "%",
+        "clause_no": "4.2"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOUS-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DEFECT_RATE_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 1,
+        "unit": "%",
+        "clause_no": "5.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOUS-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "LATE_PENALTY_PCT_PER_DAY",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 0.5,
+        "unit": "%",
+        "clause_no": "7.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOUS-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "LATE_PENALTY_CAP_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 8,
+        "unit": "%",
+        "clause_no": "7.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOUS-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "NOTICE_DAYS",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 30,
+        "unit": "ngày",
+        "clause_no": "8.2"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOUS-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DISCOUNT_TIER",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": 100,
+        "value_num": 3,
+        "unit": "%",
+        "clause_no": "2.3"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOUS-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DISCOUNT_TIER",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": 500,
+        "value_num": 6,
+        "unit": "%",
+        "clause_no": "2.3"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOUS-BAL",
+      "source": "LLM",
+      "expected": {
+        "term_type": "LEAD_TIME_DAYS",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 7,
+        "unit": "ngày",
+        "clause_no": "4.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOUS-BAL",
+      "source": "LLM",
+      "expected": {
+        "term_type": "ON_TIME_RATE_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 85,
+        "unit": "%",
+        "clause_no": "4.2"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOUS-BAL",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DEFECT_RATE_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 2,
+        "unit": "%",
+        "clause_no": "5.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOUS-BAL",
+      "source": "LLM",
+      "expected": {
+        "term_type": "NOTICE_DAYS",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 30,
+        "unit": "ngày",
+        "clause_no": "8.2"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOUS-BAL",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DISCOUNT_TIER",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": 100,
+        "value_num": 3,
+        "unit": "%",
+        "clause_no": "2.3"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOUS-BAL",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DISCOUNT_TIER",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": 500,
+        "value_num": 6,
+        "unit": "%",
+        "clause_no": "2.3"
+      }
+    },
+    {
+      "contract_no": "HĐ-2015/HOUS-CHEAP",
+      "source": "LLM",
+      "expected": {
+        "term_type": "LEAD_TIME_DAYS",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 14,
+        "unit": "ngày",
+        "clause_no": "4.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2015/HOUS-CHEAP",
+      "source": "LLM",
+      "expected": {
+        "term_type": "ON_TIME_RATE_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 70,
+        "unit": "%",
+        "clause_no": "4.2"
+      }
+    },
+    {
+      "contract_no": "HĐ-2015/HOUS-CHEAP",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DEFECT_RATE_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 4,
+        "unit": "%",
+        "clause_no": "5.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2015/HOUS-CHEAP",
+      "source": "LLM",
+      "expected": {
+        "term_type": "NOTICE_DAYS",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 30,
+        "unit": "ngày",
+        "clause_no": "8.2"
+      }
+    },
+    {
+      "contract_no": "HĐ-2015/HOUS-CHEAP",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DISCOUNT_TIER",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": 100,
+        "value_num": 3,
+        "unit": "%",
+        "clause_no": "2.3"
+      }
+    },
+    {
+      "contract_no": "HĐ-2015/HOUS-CHEAP",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DISCOUNT_TIER",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": 500,
+        "value_num": 6,
+        "unit": "%",
+        "clause_no": "2.3"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOBB-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "LEAD_TIME_DAYS",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 3,
+        "unit": "ngày",
+        "clause_no": "4.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOBB-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "ON_TIME_RATE_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 95,
+        "unit": "%",
+        "clause_no": "4.2"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOBB-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DEFECT_RATE_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 1,
+        "unit": "%",
+        "clause_no": "5.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOBB-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "LATE_PENALTY_PCT_PER_DAY",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 0.5,
+        "unit": "%",
+        "clause_no": "7.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOBB-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "LATE_PENALTY_CAP_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 8,
+        "unit": "%",
+        "clause_no": "7.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOBB-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "NOTICE_DAYS",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 30,
+        "unit": "ngày",
+        "clause_no": "8.2"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOBB-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DISCOUNT_TIER",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": 100,
+        "value_num": 3,
+        "unit": "%",
+        "clause_no": "2.3"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOBB-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DISCOUNT_TIER",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": 500,
+        "value_num": 6,
+        "unit": "%",
+        "clause_no": "2.3"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOBB-BAL",
+      "source": "LLM",
+      "expected": {
+        "term_type": "LEAD_TIME_DAYS",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 7,
+        "unit": "ngày",
+        "clause_no": "4.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOBB-BAL",
+      "source": "LLM",
+      "expected": {
+        "term_type": "ON_TIME_RATE_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 85,
+        "unit": "%",
+        "clause_no": "4.2"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOBB-BAL",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DEFECT_RATE_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 2,
+        "unit": "%",
+        "clause_no": "5.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOBB-BAL",
+      "source": "LLM",
+      "expected": {
+        "term_type": "NOTICE_DAYS",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 30,
+        "unit": "ngày",
+        "clause_no": "8.2"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOBB-BAL",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DISCOUNT_TIER",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": 100,
+        "value_num": 3,
+        "unit": "%",
+        "clause_no": "2.3"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOBB-BAL",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DISCOUNT_TIER",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": 500,
+        "value_num": 6,
+        "unit": "%",
+        "clause_no": "2.3"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOBB-CHEAP",
+      "source": "LLM",
+      "expected": {
+        "term_type": "LEAD_TIME_DAYS",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 14,
+        "unit": "ngày",
+        "clause_no": "4.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOBB-CHEAP",
+      "source": "LLM",
+      "expected": {
+        "term_type": "ON_TIME_RATE_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 70,
+        "unit": "%",
+        "clause_no": "4.2"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOBB-CHEAP",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DEFECT_RATE_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 4,
+        "unit": "%",
+        "clause_no": "5.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOBB-CHEAP",
+      "source": "LLM",
+      "expected": {
+        "term_type": "NOTICE_DAYS",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 30,
+        "unit": "ngày",
+        "clause_no": "8.2"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOBB-CHEAP",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DISCOUNT_TIER",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": 100,
+        "value_num": 3,
+        "unit": "%",
+        "clause_no": "2.3"
+      }
+    },
+    {
+      "contract_no": "HĐ-2016/HOBB-CHEAP",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DISCOUNT_TIER",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": 500,
+        "value_num": 6,
+        "unit": "%",
+        "clause_no": "2.3"
+      }
+    },
+    {
+      "contract_no": "HĐ-2015/FOOD-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "LEAD_TIME_DAYS",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 3,
+        "unit": "ngày",
+        "clause_no": "4.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2015/FOOD-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "ON_TIME_RATE_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 95,
+        "unit": "%",
+        "clause_no": "4.2"
+      }
+    },
+    {
+      "contract_no": "HĐ-2015/FOOD-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DEFECT_RATE_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 1,
+        "unit": "%",
+        "clause_no": "5.1"
+      }
+    },
+    {
+      "contract_no": "HĐ-2015/FOOD-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "NOTICE_DAYS",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 30,
+        "unit": "ngày",
+        "clause_no": "8.2"
+      }
+    },
+    {
+      "contract_no": "HĐ-2015/FOOD-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DISCOUNT_TIER",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": 100,
+        "value_num": 3,
+        "unit": "%",
+        "clause_no": "2.3"
+      }
+    },
+    {
+      "contract_no": "HĐ-2015/FOOD-FAST",
+      "source": "LLM",
+      "expected": {
+        "term_type": "DISCOUNT_TIER",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": 500,
+        "value_num": 6,
+        "unit": "%",
+        "clause_no": "2.3"
+      }
+    },
+    {
+      "contract_no": "PL-SĐ01/HĐ-2016/FOOD-BAL",
+      "source": "LLM",
+      "expected": {
+        "term_type": "LEAD_TIME_DAYS",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 5,
+        "unit": "ngày",
+        "clause_no": "4.1"
+      }
+    },
+    {
+      "contract_no": "PL-SĐ01/HĐ-2016/FOOD-BAL",
+      "source": "LLM",
+      "expected": {
+        "term_type": "LATE_PENALTY_PCT_PER_DAY",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 1,
+        "unit": "%",
+        "clause_no": "7.1"
+      }
+    },
+    {
+      "contract_no": "PL-SĐ01/HĐ-2016/FOOD-BAL",
+      "source": "LLM",
+      "expected": {
+        "term_type": "LATE_PENALTY_CAP_PCT",
+        "sku_code": null,
+        "store_code": null,
+        "min_qty": null,
+        "value_num": 10,
+        "unit": "%",
+        "clause_no": "7.1"
+      }
+    }
+  ],
+  "wrong_terms": [],
+  "per_contract": [
+    {
+      "contract_id": 1,
+      "contract_no": "HĐ-2016/FOOD-FAST",
+      "doc_type": "CONTRACT",
+      "duration_ms": 32601,
+      "rule_expected": 12,
+      "rule_extracted": 12,
+      "rule_matched": 12,
+      "llm_expected": 11,
+      "llm_extracted": 3,
+      "llm_matched": 3,
+      "rejected_count": 6
+    },
+    {
+      "contract_id": 2,
+      "contract_no": "HĐ-2016/FOOD-BAL",
+      "doc_type": "CONTRACT",
+      "duration_ms": 31640,
+      "rule_expected": 12,
+      "rule_extracted": 12,
+      "rule_matched": 12,
+      "llm_expected": 11,
+      "llm_extracted": 5,
+      "llm_matched": 5,
+      "rejected_count": 4
+    },
+    {
+      "contract_id": 3,
+      "contract_no": "HĐ-2016/FOOD-CHEAP",
+      "doc_type": "CONTRACT",
+      "duration_ms": 31245,
+      "rule_expected": 12,
+      "rule_extracted": 12,
+      "rule_matched": 12,
+      "llm_expected": 11,
+      "llm_extracted": 5,
+      "llm_matched": 5,
+      "rejected_count": 4
+    },
+    {
+      "contract_id": 4,
+      "contract_no": "HĐ-2016/HOUS-FAST",
+      "doc_type": "CONTRACT",
+      "duration_ms": 32366,
+      "rule_expected": 9,
+      "rule_extracted": 9,
+      "rule_matched": 9,
+      "llm_expected": 11,
+      "llm_extracted": 3,
+      "llm_matched": 3,
+      "rejected_count": 6
+    },
+    {
+      "contract_id": 5,
+      "contract_no": "HĐ-2016/HOUS-BAL",
+      "doc_type": "CONTRACT",
+      "duration_ms": 31631,
+      "rule_expected": 9,
+      "rule_extracted": 9,
+      "rule_matched": 9,
+      "llm_expected": 11,
+      "llm_extracted": 5,
+      "llm_matched": 5,
+      "rejected_count": 4
+    },
+    {
+      "contract_id": 6,
+      "contract_no": "HĐ-2015/HOUS-CHEAP",
+      "doc_type": "CONTRACT",
+      "duration_ms": 31376,
+      "rule_expected": 9,
+      "rule_extracted": 9,
+      "rule_matched": 9,
+      "llm_expected": 11,
+      "llm_extracted": 5,
+      "llm_matched": 5,
+      "rejected_count": 4
+    },
+    {
+      "contract_id": 7,
+      "contract_no": "HĐ-2016/HOBB-FAST",
+      "doc_type": "CONTRACT",
+      "duration_ms": 32358,
+      "rule_expected": 9,
+      "rule_extracted": 9,
+      "rule_matched": 9,
+      "llm_expected": 11,
+      "llm_extracted": 3,
+      "llm_matched": 3,
+      "rejected_count": 6
+    },
+    {
+      "contract_id": 8,
+      "contract_no": "HĐ-2016/HOBB-BAL",
+      "doc_type": "CONTRACT",
+      "duration_ms": 31176,
+      "rule_expected": 9,
+      "rule_extracted": 9,
+      "rule_matched": 9,
+      "llm_expected": 11,
+      "llm_extracted": 5,
+      "llm_matched": 5,
+      "rejected_count": 4
+    },
+    {
+      "contract_id": 9,
+      "contract_no": "HĐ-2016/HOBB-CHEAP",
+      "doc_type": "CONTRACT",
+      "duration_ms": 31355,
+      "rule_expected": 9,
+      "rule_extracted": 9,
+      "rule_matched": 9,
+      "llm_expected": 11,
+      "llm_extracted": 5,
+      "llm_matched": 5,
+      "rejected_count": 4
+    },
+    {
+      "contract_id": 10,
+      "contract_no": "HĐ-2015/FOOD-FAST",
+      "doc_type": "CONTRACT",
+      "duration_ms": 31831,
+      "rule_expected": 12,
+      "rule_extracted": 12,
+      "rule_matched": 12,
+      "llm_expected": 11,
+      "llm_extracted": 5,
+      "llm_matched": 5,
+      "rejected_count": 4
+    },
+    {
+      "contract_id": 11,
+      "contract_no": "PL-SĐ01/HĐ-2016/FOOD-BAL",
+      "doc_type": "AMENDMENT",
+      "duration_ms": 7515,
+      "rule_expected": 0,
+      "rule_extracted": 0,
+      "rule_matched": 0,
+      "llm_expected": 3,
+      "llm_extracted": 0,
+      "llm_matched": 0,
+      "rejected_count": 2
+    },
+    {
+      "contract_id": 12,
+      "contract_no": "PL-SĐ01/HĐ-2016/HOBB-FAST",
+      "doc_type": "AMENDMENT",
+      "duration_ms": 3782,
+      "rule_expected": 0,
+      "rule_extracted": 0,
+      "rule_matched": 0,
+      "llm_expected": 1,
+      "llm_extracted": 1,
+      "llm_matched": 1,
+      "rejected_count": 0
+    }
+  ]
+}

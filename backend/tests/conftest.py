@@ -16,6 +16,7 @@ TEMPLATE_DB = os.getenv("TEST_TEMPLATE_DB", "procurement_test_template")
 _CREATED_TEST_DB: str | None = None
 _ADMIN_DSN: str | None = None
 _CREATED_MODEL_DIR: str | None = None
+_CREATED_CONTRACT_STORAGE_DIR: str | None = None
 
 
 def _base_conn_params() -> dict:
@@ -150,21 +151,48 @@ def _cleanup_test_model_dir() -> None:
     shutil.rmtree(dir_to_rm, ignore_errors=True)
 
 
+def _ensure_test_contract_storage_dir() -> None:
+    """Tách thư mục lưu file hợp đồng sang thư mục tạm khi chạy pytest."""
+    global _CREATED_CONTRACT_STORAGE_DIR
+    if _CREATED_CONTRACT_STORAGE_DIR is not None:
+        return
+    inherited = os.environ.get("PYTEST_ACTIVE_CONTRACT_STORAGE_DIR", "")
+    if inherited:
+        os.environ["CONTRACT_STORAGE_DIR"] = inherited
+        return
+    tmp_dir = tempfile.mkdtemp(prefix="procurement_test_contracts_")
+    _CREATED_CONTRACT_STORAGE_DIR = tmp_dir
+    os.environ["CONTRACT_STORAGE_DIR"] = tmp_dir
+    os.environ["PYTEST_ACTIVE_CONTRACT_STORAGE_DIR"] = tmp_dir
+
+
+def _cleanup_test_contract_storage_dir() -> None:
+    global _CREATED_CONTRACT_STORAGE_DIR
+    dir_to_rm = _CREATED_CONTRACT_STORAGE_DIR
+    if not dir_to_rm:
+        return
+    _CREATED_CONTRACT_STORAGE_DIR = None
+    shutil.rmtree(dir_to_rm, ignore_errors=True)
+
+
 def pytest_configure(config):
     # Chạy sớm nhất để mọi test module import backend/ml đều nhận DATABASE_URL và MODEL_DIR của môi trường test
     _ensure_test_model_dir()
+    _ensure_test_contract_storage_dir()
     _ensure_test_database()
 
 
 def pytest_unconfigure(config):
     _drop_test_database()
     _cleanup_test_model_dir()
+    _cleanup_test_contract_storage_dir()
 
 
 @pytest.fixture(scope="session", autouse=True)
 def isolated_test_database():
     """Fixture phạm vi session đảm bảo mọi test chạy trên DB procurement_test_* và dọn sạch khi kết thúc."""
     _ensure_test_model_dir()
+    _ensure_test_contract_storage_dir()
     _ensure_test_database()
     db_name = _assert_test_db_safety()
     try:
@@ -172,3 +200,66 @@ def isolated_test_database():
     finally:
         _drop_test_database()
         _cleanup_test_model_dir()
+        _cleanup_test_contract_storage_dir()
+
+
+def _check_ollama_reachable(base_url: str, timeout: float = 2.0) -> None:
+    import httpx
+
+    host_base = base_url.rstrip("/")
+    if host_base.endswith("/v1"):
+        host_base = host_base[:-3]
+    if host_base.startswith("http://localhost:"):
+        host_base = host_base.replace("http://localhost:", "http://127.0.0.1:", 1)
+    r = httpx.get(f"{host_base}/api/tags", timeout=timeout)
+    r.raise_for_status()
+
+
+@pytest.fixture(scope="session")
+def warmup_embed_model():
+    """RAG 3B (0.6): Làm nóng mô hình bge-m3 một lần trước test @pytest.mark.embed đầu tiên; skip nếu Ollama tắt."""
+    import backend.core.config as config
+    from backend.core.embeddings import embed_texts
+
+    try:
+        _check_ollama_reachable(config.OLLAMA_BASE_URL)
+        vecs = embed_texts(["làm nóng mô hình nhúng"], batch_size=1, timeout=60.0)
+        if not vecs:
+            pytest.skip(f"Không làm nóng được mô hình {config.EMBED_MODEL} trên Ollama (phản hồi rỗng).")
+    except Exception as exc:
+        pytest.skip(f"Không làm nóng được mô hình {config.EMBED_MODEL} trên Ollama: {exc}")
+
+
+@pytest.fixture(scope="session")
+def warmup_llm_model():
+    """RAG 3B (0.6): Làm nóng mô hình Qwen một lần trước test @pytest.mark.llm đầu tiên; skip nếu Ollama tắt."""
+    import httpx
+    import backend.core.config as config
+
+    base = config.OLLAMA_BASE_URL.rstrip("/")
+    if base.startswith("http://localhost:"):
+        base = base.replace("http://localhost:", "http://127.0.0.1:", 1)
+    try:
+        _check_ollama_reachable(config.OLLAMA_BASE_URL)
+        r = httpx.post(
+            f"{base}/chat/completions",
+            json={
+                "model": config.LLM_MODEL,
+                "messages": [{"role": "user", "content": "Xin chào"}],
+                "max_tokens": 8,
+                "temperature": 0.0,
+            },
+            timeout=90.0,
+        )
+        r.raise_for_status()
+    except Exception as exc:
+        pytest.skip(f"Không làm nóng được mô hình {config.LLM_MODEL} trên Ollama: {exc}")
+
+
+def pytest_collection_modifyitems(items):
+    """Tự động gắn fixture làm nóng đúng nhóm test có mark embed hoặc llm (không chạy khi lọc not llm and not embed)."""
+    for item in items:
+        if item.get_closest_marker("embed") and "warmup_embed_model" not in item.fixturenames:
+            item.fixturenames.append("warmup_embed_model")
+        if item.get_closest_marker("llm") and "warmup_llm_model" not in item.fixturenames:
+            item.fixturenames.append("warmup_llm_model")

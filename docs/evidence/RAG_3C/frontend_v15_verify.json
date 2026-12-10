@@ -1,0 +1,200 @@
+{
+  "database": "procurement_test_rag3c",
+  "snapshot_pr_id": 2067,
+  "legacy_pr_id": 2061,
+  "checks": {
+    "step1_manager_draft": {
+      "hasSummaryLine": true,
+      "hasBlockedFast": true,
+      "hasBalRecAndSelected": true,
+      "hasDiscountLine": true,
+      "sourceHref": "/contracts/1#chunk-243",
+      "hasSwitchBtn": true
+    },
+    "step1_contract_chunk_jump": {
+      "pathname": "/contracts/1",
+      "hash": "#chunk-243",
+      "chunkFound": true,
+      "chunkTextPreview": "Phụ lục 01 · dòng 11–12\nTrang 4 · Đoạn #22\nSTT | Mã hàng | Cửa hàng | Đơn giá trần (USD)\n11 | FOODS_3_706 | TX_1 | 1,48\n"
+    },
+    "viewer_role": {
+      "hasSwitchBtn": false,
+      "hasSidebarSuppliers": true
+    },
+    "purchaser_role": {
+      "hasSwitchBtn": false,
+      "hasSubmitBtn": true
+    },
+    "step2_switch_modal": {
+      "fastDisabled": true,
+      "balDisabled": true,
+      "balHasCurrentTag": true,
+      "slowEnabled": true,
+      "slowHasOnTimeWarn": true,
+      "confirmDisabledAt5": true,
+      "confirmEnabled": true,
+      "hasPreviewBeforeAfter": true
+    },
+    "step3_after_switch": {
+      "slowIsSelected": true,
+      "balIsRecommendedOnly": true,
+      "hasHistorySection": true
+    },
+    "step4_acceptance_stats": {
+      "hasZeroOfOne": true
+    },
+    "suppliers_list": {
+      "rowCount": 9,
+      "housCheapHasNoContract": true
+    },
+    "supplier_household_cheap": {
+      "hasNoActiveContract": true,
+      "hasFooterNote": true
+    },
+    "supplier_foods_slow": {
+      "backendMessageVi": "tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (8/12 đơn), thấp hơn cam kết 90%",
+      "exactVerbatimInDom": true
+    },
+    "supplier_hobbies_cheap": {
+      "hasMoq100And150": true
+    },
+    "import_quote_warnings": {
+      "hasWarningHeading": true,
+      "hasPriceAboveCeiling": true
+    },
+    "legacy_pr_no_snapshot": {
+      "hasLegacyNote": true,
+      "hasSwitchBtn": false
+    }
+  },
+  "layout": {
+    "request_detail_manager_1440": {
+      "scrollWidth": 1425,
+      "clientWidth": 1425,
+      "overflowX": false,
+      "tableCount": 1,
+      "tableWidth": 429,
+      "cardWidth": 431,
+      "tableClipped": false,
+      "tables": [
+        {
+          "tableWidth": 429,
+          "cardWidth": 431,
+          "clipped": false
+        }
+      ]
+    },
+    "request_detail_manager_1024": {
+      "scrollWidth": 1009,
+      "clientWidth": 1009,
+      "overflowX": false,
+      "tableCount": 1,
+      "tableWidth": 679,
+      "cardWidth": 681,
+      "tableClipped": false,
+      "tables": [
+        {
+          "tableWidth": 679,
+          "cardWidth": 681,
+          "clipped": false
+        }
+      ]
+    },
+    "suppliers_list_1440": {
+      "scrollWidth": 1425,
+      "clientWidth": 1425,
+      "overflowX": false,
+      "tableCount": 1,
+      "tableWidth": 1095,
+      "cardWidth": 1097,
+      "tableClipped": false,
+      "tables": [
+        {
+          "tableWidth": 1095,
+          "cardWidth": 1097,
+          "clipped": false
+        }
+      ]
+    },
+    "suppliers_list_1024": {
+      "scrollWidth": 1009,
+      "clientWidth": 1009,
+      "overflowX": false,
+      "tableCount": 0,
+      "tableWidth": 0,
+      "cardWidth": 1009,
+      "tableClipped": false,
+      "tables": []
+    },
+    "supplier_detail_1440": {
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflowX": false,
+      "tableCount": 0,
+      "tableWidth": 0,
+      "cardWidth": 1440,
+      "tableClipped": false,
+      "tables": []
+    },
+    "supplier_detail_1024": {
+      "scrollWidth": 1009,
+      "clientWidth": 1009,
+      "overflowX": false,
+      "tableCount": 0,
+      "tableWidth": 0,
+      "cardWidth": 1009,
+      "tableClipped": false,
+      "tables": []
+    },
+    "supplier_hobbies_1440": {
+      "scrollWidth": 1425,
+      "clientWidth": 1425,
+      "overflowX": false,
+      "tableCount": 1,
+      "tableWidth": 1095,
+      "cardWidth": 1097,
+      "tableClipped": false,
+      "tables": [
+        {
+          "tableWidth": 1095,
+          "cardWidth": 1097,
+          "clipped": false
+        }
+      ]
+    },
+    "supplier_hobbies_1024": {
+      "scrollWidth": 1009,
+      "clientWidth": 1009,
+      "overflowX": false,
+      "tableCount": 1,
+      "tableWidth": 679,
+      "cardWidth": 681,
+      "tableClipped": false,
+      "tables": [
+        {
+          "tableWidth": 679,
+          "cardWidth": 681,
+          "clipped": false
+        }
+      ]
+    }
+  },
+  "screenshots": [
+    "docs/screenshots/v15/01-manager-pr-draft-1440.png",
+    "docs/screenshots/v15/01b-manager-pr-draft-1024.png",
+    "docs/screenshots/v15/01c-contract-chunk-jump-1440.png",
+    "docs/screenshots/v15/05-viewer-no-switch-1440.png",
+    "docs/screenshots/v15/02-switch-option-modal-1440.png",
+    "docs/screenshots/v15/03-after-switch-option-1440.png",
+    "docs/screenshots/v15/04-requests-acceptance-stats-1440.png",
+    "docs/screenshots/v15/04b-acceptance-reasons-modal-1440.png",
+    "docs/screenshots/v15/06-suppliers-list-1440.png",
+    "docs/screenshots/v15/06b-suppliers-list-1024.png",
+    "docs/screenshots/v15/07-supplier-household-cheap-1440.png",
+    "docs/screenshots/v15/08-supplier-foods-slow-1440.png",
+    "docs/screenshots/v15/08b-supplier-foods-slow-1024.png",
+    "docs/screenshots/v15/09-supplier-hobbies-cheap-1440.png",
+    "docs/screenshots/v15/10-import-quote-warnings-1440.png",
+    "docs/screenshots/v15/11-legacy-pr-no-snapshot-1440.png"
+  ]
+}

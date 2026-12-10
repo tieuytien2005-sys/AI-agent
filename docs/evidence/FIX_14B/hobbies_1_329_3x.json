@@ -1,0 +1,65 @@
+{
+  "prompt": "HOBBIES_1_329 ở CA_1 có bị dư hàng không?",
+  "total": 3,
+  "passed": 3,
+  "failed": 0,
+  "runs": [
+    {
+      "attempt": 1,
+      "passed": true,
+      "duration_ms": 7754,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_slots_used": [
+        "rui_ro.muc",
+        "rui_ro.ly_do_du",
+        "ton.du_ban_ngay",
+        "de_xuat.hanh_dong"
+      ],
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "UNIT_AFTER_SLOT: Giá trị trong ô đã có đơn vị (ô {ton.du_ban_ngay} đã có sẵn đơn vị (ngày), bỏ đơn vị đứng ngay sau ô này); không viết thêm đơn vị sau ô và không dùng VND hay kg."
+      ],
+      "final_answer_unverified_numbers": [],
+      "purchase_request_code": null,
+      "final_answer": "HOBBIES_1_329 tại CA_1 đang ở trạng thái dư hàng mức Trung bình do tổng tồn 114 đv (gồm 100 đv đang về) đủ bán 64,2 ngày, vượt ngưỡng 56 ngày và vượt mức cần có 58,0 đv, đủ bán 64,2 ngày (tính cả hàng đang về). Gợi ý: cân nhắc giảm 56 đv của đơn đang về; không nên hoãn cả đơn vì tồn tại kho chỉ đủ 7,9 ngày; không lập phiếu."
+    },
+    {
+      "attempt": 2,
+      "passed": true,
+      "duration_ms": 7047,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_slots_used": [
+        "rui_ro.muc",
+        "rui_ro.ly_do_du",
+        "ton.du_ban_ngay",
+        "de_xuat.hanh_dong"
+      ],
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "UNIT_AFTER_SLOT: Giá trị trong ô đã có đơn vị (ô {ton.du_ban_ngay} đã có sẵn đơn vị (ngày), bỏ đơn vị đứng ngay sau ô này); không viết thêm đơn vị sau ô và không dùng VND hay kg."
+      ],
+      "final_answer_unverified_numbers": [],
+      "purchase_request_code": null,
+      "final_answer": "HOBBIES_1_329 tại CA_1 đang ở trạng thái dư hàng mức Trung bình do tổng tồn 114 đv (gồm 100 đv đang về) đủ bán 64,2 ngày, vượt ngưỡng 56 ngày và vượt mức cần có 58,0 đv, đủ bán 64,2 ngày (tính cả hàng đang về). Gợi ý: cân nhắc giảm 56 đv của đơn đang về; không nên hoãn cả đơn vì tồn tại kho chỉ đủ 7,9 ngày; không lập phiếu."
+    },
+    {
+      "attempt": 3,
+      "passed": true,
+      "duration_ms": 7212,
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_slots_used": [
+        "rui_ro.muc",
+        "rui_ro.ly_do_du",
+        "ton.du_ban_ngay",
+        "de_xuat.hanh_dong"
+      ],
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "UNIT_AFTER_SLOT: Giá trị trong ô đã có đơn vị (ô {ton.du_ban_ngay} đã có sẵn đơn vị (ngày), bỏ đơn vị đứng ngay sau ô này); không viết thêm đơn vị sau ô và không dùng VND hay kg."
+      ],
+      "final_answer_unverified_numbers": [],
+      "purchase_request_code": null,
+      "final_answer": "HOBBIES_1_329 tại CA_1 đang ở trạng thái dư hàng mức Trung bình do tổng tồn 114 đv (gồm 100 đv đang về) đủ bán 64,2 ngày, vượt ngưỡng 56 ngày và vượt mức cần có 58,0 đv, đủ bán 64,2 ngày (tính cả hàng đang về). Gợi ý: cân nhắc giảm 56 đv của đơn đang về; không nên hoãn cả đơn vì tồn tại kho chỉ đủ 7,9 ngày; không lập phiếu."
+    }
+  ]
+}

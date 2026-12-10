@@ -11,12 +11,18 @@ import {
   hideAllAgentRuns,
   restoreAgentRun,
 } from '../api/agent'
-import { getRequest, getRequests } from '../api/requests'
+import { getRequest, getRequests, lookupRequestIdsByCodes } from '../api/requests'
 import { formatAmount } from '../components/money.ts'
 import Modal from '../components/Modal'
 import Money from '../components/Money.tsx'
+import { renderCitedText } from '../components/RunSlip'
 import Spinner from '../components/Spinner'
-import ToolTimeline, { TOOL_STEPS, formatForecastSummaryLine } from '../components/ToolTimeline'
+import ToolTimeline, {
+  TOOL_STEPS,
+  classifyToolCalls,
+  formatForecastSummaryLine,
+  getToolLabel,
+} from '../components/ToolTimeline'
 import { fmtNumber, fmtQty } from '../components/format'
 import { useAuthStore } from '../store/authStore'
 import type { AgentRun, AgentToolCall } from '../types'
@@ -54,6 +60,14 @@ const VIEWER_SAMPLE_PROMPTS = [
     tag: 'FOODS_2_074 @ CA_1 · Dự báo 28 ngày & tồn kho',
     prompt: 'Xem dự báo nhu cầu 28 ngày tới và mức tồn kho hiện có của SKU FOODS_2_074 tại cửa hàng CA_1.',
   },
+]
+
+const AUDIT_SUGGESTION_PROMPTS = [
+  'Phiếu nào đã duyệt mà phương án được chọn có cảnh báo hợp đồng?',
+  'Những phiếu nào quản lý đổi phương án so với Agent? Lý do là gì?',
+  'Phiếu PR-20261205-0001 có tuân thủ hợp đồng không, căn cứ khoản nào?',
+  'NCC nào đang lệch dữ liệu với hợp đồng (MOQ, thời gian giao, giá vượt trần)?',
+  'Tổng giá trị phiếu đã duyệt với NCC giao chậm (FOODS) là bao nhiêu?',
 ]
 
 const STATUS_LABELS: Record<string, string> = {
@@ -159,15 +173,32 @@ function extractToolDataSummary(toolCalls?: AgentToolCall[]): ToolSummaryRow[] {
   const stockTc = toolCalls.find((t) => t.tool_name === 'get_stock_risk') as any
   const stockRes = stockTc?.result
   if (stockRes && typeof stockRes === 'object' && !stockRes.error) {
+    const isExcess = String(stockRes.risk_type || '').toUpperCase() === 'EXCESS'
     const parts: string[] = []
-    if (typeof stockRes.risk_level === 'string') {
-      parts.push(`Mức ${RISK_LABELS[stockRes.risk_level] || stockRes.risk_level}`)
-    }
-    if (typeof stockRes.on_hand === 'number') {
-      parts.push(`Tồn ${stockRes.on_hand} đv`)
-    }
-    if (typeof stockRes.days_of_cover === 'number') {
-      parts.push(`Đủ hàng ${fmtQty(stockRes.days_of_cover)} ngày`)
+    if (isExcess) {
+      const dosTxt =
+        stockRes.days_of_supply_display ||
+        (typeof stockRes.days_of_supply === 'number' ? fmtQty(stockRes.days_of_supply) : '∞')
+      parts.push(`Dư hàng · đủ bán ${dosTxt} ngày`)
+      if (typeof stockRes.risk_level === 'string') {
+        parts.push(`Mức ${RISK_LABELS[stockRes.risk_level] || stockRes.risk_level}`)
+      }
+      if (typeof stockRes.net_inventory === 'number') {
+        parts.push(`Tổng tồn ${stockRes.net_inventory} đv`)
+      }
+      if (stockRes.suggested_action) {
+        parts.push(String(stockRes.suggested_action))
+      }
+    } else {
+      if (typeof stockRes.risk_level === 'string') {
+        parts.push(`Mức ${RISK_LABELS[stockRes.risk_level] || stockRes.risk_level}`)
+      }
+      if (typeof stockRes.on_hand === 'number') {
+        parts.push(`Tồn ${stockRes.on_hand} đv`)
+      }
+      if (typeof stockRes.days_of_cover === 'number') {
+        parts.push(`Đủ hàng ${fmtQty(stockRes.days_of_cover)} ngày`)
+      }
     }
     if (parts.length > 0) {
       rows.push({ label: 'Rủi ro tồn kho', value: parts.join(' · ') })
@@ -219,6 +250,8 @@ export const AgentChat: React.FC = () => {
   const queryClient = useQueryClient()
   const { user } = useAuthStore()
   const isViewer = user?.role === 'VIEWER'
+  const showAuditSuggestions =
+    user?.role === 'VIEWER' || user?.role === 'MANAGER' || user?.role === 'ADMIN'
   const activeSamplePrompts = isViewer ? VIEWER_SAMPLE_PROMPTS : SAMPLE_PROMPTS
 
   const [prompt, setPrompt] = useState('')
@@ -231,6 +264,7 @@ export const AgentChat: React.FC = () => {
   const [clientPrompts, setClientPrompts] = useState<Record<number, string>>({})
   const [toolsExpanded, setToolsExpanded] = useState(false)
   const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false)
+  const [auditPopoverOpen, setAuditPopoverOpen] = useState(false)
   const [elapsedSec, setElapsedSec] = useState(0)
 
   const [extraRuns, setExtraRuns] = useState<AgentRun[]>([])
@@ -239,6 +273,7 @@ export const AgentChat: React.FC = () => {
   const [clearAllModalOpen, setClearAllModalOpen] = useState(false)
 
   const composerRef = useRef<HTMLTextAreaElement | null>(null)
+  const auditPopoverRef = useRef<HTMLDivElement | null>(null)
   const scrollEndRef = useRef<HTMLDivElement | null>(null)
   const inFlightHidesRef = useRef<Map<number, Promise<any>>>(new Map())
 
@@ -247,7 +282,29 @@ export const AgentChat: React.FC = () => {
     setHiddenIds(new Set())
     setSelectedRunId(null)
     setFreshRun(null)
+    setAuditPopoverOpen(false)
   }, [user?.id])
+
+  useEffect(() => {
+    if (!auditPopoverOpen) return
+    const handleMouseDown = (e: MouseEvent) => {
+      if (auditPopoverRef.current && !auditPopoverRef.current.contains(e.target as Node)) {
+        setAuditPopoverOpen(false)
+      }
+    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setAuditPopoverOpen(false)
+        composerRef.current?.focus()
+      }
+    }
+    document.addEventListener('mousedown', handleMouseDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [auditPopoverOpen])
 
   const { data: firstPage, isLoading: loadingRuns } = useQuery({
     queryKey: ['agent-runs', user?.id],
@@ -458,8 +515,9 @@ export const AgentChat: React.FC = () => {
   })
 
   useEffect(() => {
+    if (!runMutation.isPending && !lastErrorDetail && !activeRun && !selectedRunId) return
     scrollEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [runMutation.isPending, activeRun?.id, lastErrorDetail, toolsExpanded])
+  }, [runMutation.isPending, activeRun?.id, selectedRunId, lastErrorDetail, toolsExpanded])
 
   const groupedRuns = useMemo(() => {
     const groups: Array<{ label: string; items: AgentRun[] }> = []
@@ -485,6 +543,7 @@ export const AgentChat: React.FC = () => {
     setLastErrorDetail(null)
     setToolsExpanded(false)
     setHistoryDrawerOpen(false)
+    setAuditPopoverOpen(false)
     window.setTimeout(() => composerRef.current?.focus(), 20)
   }
 
@@ -496,6 +555,7 @@ export const AgentChat: React.FC = () => {
     setLastErrorDetail(null)
     setToolsExpanded(false)
     setHistoryDrawerOpen(false)
+    setAuditPopoverOpen(false)
   }
 
   const handleUndoHide = async (runId: number, toastId: string) => {
@@ -583,6 +643,7 @@ export const AgentChat: React.FC = () => {
     if (runMutation.isPending) return
     const target = (textToRun ?? prompt).trim()
     if (!target) return
+    setAuditPopoverOpen(false)
     if (textToRun === undefined) {
       setPrompt('')
     }
@@ -597,15 +658,7 @@ export const AgentChat: React.FC = () => {
   }
 
   const toolCalls: AgentToolCall[] = activeRun?.tool_calls || []
-  const callsByName = useMemo(() => {
-    const map = new Map<string, AgentToolCall>()
-    toolCalls.forEach((tc) => {
-      if (tc.tool_name && !map.has(tc.tool_name)) {
-        map.set(tc.tool_name, tc)
-      }
-    })
-    return map
-  }, [toolCalls])
+  const toolClass = useMemo(() => classifyToolCalls(toolCalls), [toolCalls])
 
   const toolSummaryRows = useMemo(() => {
     if (activeRun?.final_answer) {
@@ -616,12 +669,40 @@ export const AgentChat: React.FC = () => {
     return extractToolDataSummary(toolCalls)
   }, [activeRun?.final_answer, activeRun?.output_text, toolCalls])
 
-  const calledStepsCount =
-    toolCalls.length > 0
-      ? TOOL_STEPS.filter((s) => callsByName.has(s.name)).length
-      : activeRun?.tool_calls_count ?? 0
+  const answerPrCodes = useMemo(() => {
+    const txt = activeRun?.final_answer || activeRun?.output_text || ''
+    const matches = txt.match(/\bPR-\d{8}-\d{4}\b/gi) || []
+    return Array.from(new Set(matches.map((c) => c.toUpperCase()))).sort()
+  }, [activeRun?.final_answer, activeRun?.output_text])
+
+  const { data: prIdByCode } = useQuery({
+    queryKey: ['pr-code-lookup', answerPrCodes.join(',')],
+    queryFn: () => lookupRequestIdsByCodes(answerPrCodes),
+    enabled: answerPrCodes.length > 0,
+    staleTime: 60_000,
+  })
+
   const toolTotalMs = toolCalls.reduce((sum, tc) => sum + (Number(tc.duration_ms) || 0), 0)
   const toolTotalSec = toolTotalMs / 1000
+  const toolLogTitle = useMemo(() => {
+    const durSuffix = toolTotalMs > 0 ? ` · ${fmtNumber(toolTotalSec, 2)} s` : ''
+    if (toolClass.kind === 'pr_flow') {
+      const extra =
+        toolClass.lookupCalls.length > 0 ? ` · +${toolClass.lookupCalls.length} tra cứu` : ''
+      return `Nhật ký công cụ: ${toolClass.prStepCount}/${TOOL_STEPS.length} bước${extra}${durSuffix}`
+    }
+    if (toolClass.kind === 'lookup') {
+      return `Nhật ký công cụ: ${toolClass.lookupCalls.length} công cụ tra cứu${durSuffix}`
+    }
+    if (
+      activeRun?.tool_calls === undefined &&
+      typeof activeRun?.tool_calls_count === 'number' &&
+      activeRun.tool_calls_count > 0
+    ) {
+      return `Nhật ký công cụ: ${activeRun.tool_calls_count} công cụ`
+    }
+    return 'Nhật ký công cụ: không gọi công cụ'
+  }, [toolClass, toolTotalMs, toolTotalSec, activeRun?.tool_calls, activeRun?.tool_calls_count])
   const runTotalSec = useMemo(() => {
     if (activeRun?.duration_ms && activeRun.duration_ms > 0) {
       return activeRun.duration_ms / 1000
@@ -693,11 +774,10 @@ export const AgentChat: React.FC = () => {
                     return (
                       <div
                         key={run.id}
-                        className={`group relative flex items-stretch transition-colors duration-100 border-l-[3px] ${
-                          isSelected
-                            ? 'bg-card border-l-brand shadow-sm'
-                            : 'border-l-transparent hover:bg-card/60'
-                        }`}
+                        className={`group relative flex items-stretch transition-colors duration-100 border-l-[3px] ${isSelected
+                          ? 'bg-card border-l-brand shadow-sm'
+                          : 'border-l-transparent hover:bg-card/60'
+                          }`}
                       >
                         <button
                           type="button"
@@ -872,7 +952,7 @@ export const AgentChat: React.FC = () => {
         <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-6">
           <div className="max-w-[760px] mx-auto w-full min-h-full flex flex-col">
             {isIdleEmpty ? (
-              <div className="my-auto py-4 space-y-6">
+              <div className="my-auto py-2 space-y-5">
                 <div className="space-y-1.5 text-center sm:text-left">
                   <span className="eyebrow">Quy trình 5 công cụ tự động · Human-in-the-loop</span>
                   <h2 className="font-display text-2xl sm:text-3xl font-semibold text-ink">
@@ -885,7 +965,7 @@ export const AgentChat: React.FC = () => {
 
                 <ToolTimeline mode="idle" />
 
-                <div className="space-y-2">
+                <div className="space-y-3">
                   <span className="eyebrow block">Lệnh mẫu (bấm để điền vào ô soạn lệnh)</span>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {activeSamplePrompts.map((sp) => (
@@ -896,7 +976,7 @@ export const AgentChat: React.FC = () => {
                           setPrompt(sp.prompt)
                           composerRef.current?.focus()
                         }}
-                        className="text-left p-3.5 rounded-sm border border-rule bg-card hover:bg-sunk/60 hover:border-ink/40 transition-colors flex flex-col justify-between gap-2 min-w-0"
+                        className="text-left p-3 rounded-sm border border-rule bg-card hover:bg-sunk/60 hover:border-ink/40 transition-colors flex flex-col justify-between gap-1.5 min-w-0"
                       >
                         <span className="font-mono text-[11px] font-semibold text-brand break-words">
                           {sp.tag}
@@ -905,6 +985,27 @@ export const AgentChat: React.FC = () => {
                       </button>
                     ))}
                   </div>
+                  {showAuditSuggestions && (
+                    <div data-testid="audit-sample-group" className="space-y-2 pt-1">
+                      <span className="eyebrow block">Kiểm toán</span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {AUDIT_SUGGESTION_PROMPTS.map((qText) => (
+                          <button
+                            key={qText}
+                            type="button"
+                            data-testid="audit-suggestion-btn"
+                            onClick={() => {
+                              setPrompt(qText)
+                              composerRef.current?.focus()
+                            }}
+                            className="text-left p-2.5 rounded-sm border border-rule bg-card hover:bg-sunk/60 hover:border-ink/40 transition-colors text-xs text-ink-2 leading-snug min-w-0"
+                          >
+                            {qText}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             ) : selectedRunId && loadingDetail && !activeRun ? (
@@ -1017,48 +1118,76 @@ export const AgentChat: React.FC = () => {
                           ) : (
                             <ChevronRight className="w-4 h-4 text-brand shrink-0" />
                           )}
-                          <span className="font-semibold">
-                            Nhật ký công cụ: {calledStepsCount}/{TOOL_STEPS.length} bước
-                            {toolTotalMs > 0 ? ` · ${fmtNumber(toolTotalSec, 2)} s` : ''}
-                          </span>
+                          <span className="font-semibold">{toolLogTitle}</span>
                         </div>
 
-                        <div className="flex items-center gap-1.5 font-mono text-xs">
-                          {TOOL_STEPS.map((s) => {
-                            const matched = callsByName.get(s.name)
-                            if (matched?.error) {
+                        {toolClass.kind !== 'none' && (
+                          <div className="flex items-center gap-1.5 font-mono text-xs">
+                            {toolClass.kind === 'pr_flow' &&
+                              TOOL_STEPS.map((s) => {
+                                const matched = toolClass.prCallsByName.get(s.name)
+                                if (matched?.error) {
+                                  return (
+                                    <span
+                                      key={s.name}
+                                      title={`${s.step} ${s.title}: Lỗi`}
+                                      className="w-5 h-5 rounded-sm bg-high-soft border border-high/40 text-high inline-flex items-center justify-center text-[10px] font-bold"
+                                    >
+                                      ✕
+                                    </span>
+                                  )
+                                }
+                                if (matched) {
+                                  return (
+                                    <span
+                                      key={s.name}
+                                      title={`${s.step} ${s.title}: Thành công`}
+                                      className="w-5 h-5 rounded-sm bg-low-soft border border-low/40 text-low inline-flex items-center justify-center text-[10px] font-bold"
+                                    >
+                                      ✓
+                                    </span>
+                                  )
+                                }
+                                return (
+                                  <span
+                                    key={s.name}
+                                    title={`${s.step} ${s.title}: Không gọi`}
+                                    className="w-5 h-5 rounded-sm bg-sunk border border-rule text-ink-3 inline-flex items-center justify-center text-[10px]"
+                                  >
+                                    —
+                                  </span>
+                                )
+                              })}
+                            {toolClass.kind === 'pr_flow' && toolClass.lookupCalls.length > 0 && (
+                              <span aria-hidden="true" className="text-ink-3 px-0.5">
+                                ·
+                              </span>
+                            )}
+                            {toolClass.lookupCalls.map((tc, idx) => {
+                              const label = getToolLabel(tc.tool_name || '(không rõ)')
+                              if (tc.error) {
+                                return (
+                                  <span
+                                    key={`lookup-${tc.seq ?? idx}-${idx}`}
+                                    title={`${label}: Lỗi`}
+                                    className="w-5 h-5 rounded-sm bg-high-soft border border-high/40 text-high inline-flex items-center justify-center text-[10px] font-bold"
+                                  >
+                                    ✕
+                                  </span>
+                                )
+                              }
                               return (
                                 <span
-                                  key={s.name}
-                                  title={`${s.step} ${s.title}: Lỗi`}
-                                  className="w-5 h-5 rounded-sm bg-high-soft border border-high/40 text-high inline-flex items-center justify-center text-[10px] font-bold"
-                                >
-                                  ✕
-                                </span>
-                              )
-                            }
-                            if (matched) {
-                              return (
-                                <span
-                                  key={s.name}
-                                  title={`${s.step} ${s.title}: Thành công`}
+                                  key={`lookup-${tc.seq ?? idx}-${idx}`}
+                                  title={label}
                                   className="w-5 h-5 rounded-sm bg-low-soft border border-low/40 text-low inline-flex items-center justify-center text-[10px] font-bold"
                                 >
                                   ✓
                                 </span>
                               )
-                            }
-                            return (
-                              <span
-                                key={s.name}
-                                title={`${s.step} ${s.title}: Không gọi`}
-                                className="w-5 h-5 rounded-sm bg-sunk border border-rule text-ink-3 inline-flex items-center justify-center text-[10px]"
-                              >
-                                —
-                              </span>
-                            )
-                          })}
-                        </div>
+                            })}
+                          </div>
+                        )}
                       </button>
 
                       {toolsExpanded && (
@@ -1087,7 +1216,7 @@ export const AgentChat: React.FC = () => {
                           )}
                         </div>
                         <div className="ruled p-4 bg-card border border-rule rounded-sm text-[14px] text-ink leading-7 whitespace-pre-wrap font-sans">
-                          {activeRun.final_answer}
+                          {renderCitedText(activeRun.final_answer, activeRun.citations, prIdByCode)}
                         </div>
                         {activeRun.final_answer_unverified_numbers &&
                           activeRun.final_answer_unverified_numbers.length > 0 && (
@@ -1110,8 +1239,12 @@ export const AgentChat: React.FC = () => {
                       </div>
                     ) : (
                       <div className="ruled p-4 bg-card border border-rule rounded-sm text-[14px] text-ink leading-7 whitespace-pre-wrap font-sans">
-                        {activeRun.output_text ||
-                          'Đã hoàn tất phân tích dữ liệu tồn kho và đối chiếu nhà cung cấp.'}
+                        {renderCitedText(
+                          activeRun.output_text ||
+                          'Đã hoàn tất phân tích dữ liệu tồn kho và đối chiếu nhà cung cấp.',
+                          activeRun.citations,
+                          prIdByCode
+                        )}
                       </div>
                     )}
 
@@ -1150,12 +1283,12 @@ export const AgentChat: React.FC = () => {
                         )
                         const scoreText =
                           prRecLine?.score !== null &&
-                          prRecLine?.score !== undefined &&
-                          Number.isFinite(Number(prRecLine.score))
+                            prRecLine?.score !== undefined &&
+                            Number.isFinite(Number(prRecLine.score))
                             ? Number(prRecLine.score).toLocaleString('vi-VN', {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })
                             : '—'
 
                         return (
@@ -1170,9 +1303,8 @@ export const AgentChat: React.FC = () => {
                                 </div>
                               </div>
                               <div
-                                className={`stamp select-none ${
-                                  justStampedId === activeRun.id ? 'stamp-in' : ''
-                                }`}
+                                className={`stamp select-none ${justStampedId === activeRun.id ? 'stamp-in' : ''
+                                  }`}
                               >
                                 NHÁP · CHỜ DUYỆT
                               </div>
@@ -1186,10 +1318,10 @@ export const AgentChat: React.FC = () => {
                                 </strong>
                                 {(linkedRequest?.recommendation_basis === 'URGENCY' ||
                                   evalTc?.result?.recommendation_basis === 'URGENCY') && (
-                                  <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-high text-card rounded-sm">
-                                    Khẩn cấp
-                                  </span>
-                                )}
+                                    <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-high text-card rounded-sm">
+                                      Khẩn cấp
+                                    </span>
+                                  )}
                                 <span>
                                   — {prRecLine.supplier_name || prRecLine.supplier_code} ·{' '}
                                   {formatAmount(
@@ -1254,6 +1386,10 @@ export const AgentChat: React.FC = () => {
                           </div>
                         )
                       })()
+                    ) : toolClass.kind === 'lookup' ? (
+                      <p className="text-xs text-ink-3">
+                        Phiên tra cứu: Agent chỉ trả lời, không lập phiếu.
+                      </p>
                     ) : (
                       <div className="slip bg-card/85 opacity-85 border border-rule p-5 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-dashed border-rule">
@@ -1311,6 +1447,47 @@ export const AgentChat: React.FC = () => {
               }}
               className="flex items-end gap-2.5"
             >
+              {showAuditSuggestions && !isIdleEmpty && (
+                <div ref={auditPopoverRef} className="relative shrink-0">
+                  <button
+                    type="button"
+                    data-testid="audit-popover-trigger"
+                    aria-haspopup="menu"
+                    aria-expanded={auditPopoverOpen}
+                    disabled={runMutation.isPending}
+                    onClick={() => setAuditPopoverOpen((v) => !v)}
+                    className="btn btn-ghost h-[38px] px-3 text-xs font-medium whitespace-nowrap"
+                  >
+                    Gợi ý
+                  </button>
+                  {auditPopoverOpen && (
+                    <div
+                      role="menu"
+                      aria-label="Câu hỏi kiểm toán gợi ý"
+                      data-testid="audit-popover-list"
+                      className="absolute bottom-full left-0 mb-2 z-30 w-[min(460px,calc(100vw-2rem))] rounded-sm border border-ink/30 bg-card shadow-stamp p-2 space-y-1"
+                    >
+                      <span className="eyebrow block px-2 py-1">Câu hỏi kiểm toán gợi ý</span>
+                      {AUDIT_SUGGESTION_PROMPTS.map((qText) => (
+                        <button
+                          key={qText}
+                          type="button"
+                          role="menuitem"
+                          data-testid="audit-suggestion-btn"
+                          onClick={() => {
+                            setPrompt(qText)
+                            setAuditPopoverOpen(false)
+                            composerRef.current?.focus()
+                          }}
+                          className="w-full text-left text-xs px-2.5 py-2 rounded-sm hover:bg-sunk text-ink transition-colors leading-snug"
+                        >
+                          {qText}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
               <div className="flex-1 min-w-0">
                 <textarea
                   ref={composerRef}

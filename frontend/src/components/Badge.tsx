@@ -4,6 +4,8 @@ export type BadgeVariant =
   | 'high'
   | 'medium'
   | 'low'
+  | 'shortage'
+  | 'excess'
   | 'draft'
   | 'pending'
   | 'pending_approval'
@@ -28,6 +30,9 @@ const VARIANT_STYLES: Record<string, string> = {
   high: 'bg-high-soft text-high border-high/40',
   medium: 'bg-med-soft text-med border-med/40',
   low: 'bg-low-soft text-low border-low/40',
+  // Alert types
+  shortage: 'bg-high-soft/70 text-high border-high/35',
+  excess: 'bg-brand-soft text-brand border-brand/40',
   // Request & run statuses
   draft: 'bg-sunk text-ink-2 border-rule',
   pending: 'bg-med-soft text-med border-med/40',
@@ -43,6 +48,19 @@ const VARIANT_STYLES: Record<string, string> = {
   manager: 'bg-brand-soft text-brand border-brand/40',
   purchaser: 'bg-low-soft text-low border-low/40',
   viewer: 'bg-sunk text-ink-2 border-rule',
+  // Contract validity & ingest statuses
+  active: 'bg-low-soft text-low border-low/40',
+  expired: 'bg-sunk text-ink-2 border-rule',
+  not_yet_effective: 'bg-med-soft text-med border-med/40',
+  ready: 'bg-low-soft text-low border-low/40',
+  processing: 'bg-med-soft text-med border-med/40',
+  archived: 'bg-sunk text-ink-3 border-rule',
+  // Contract compliance statuses & checks
+  ok: 'bg-low-soft text-low border-low/40',
+  warn: 'bg-med-soft text-med border-med/40',
+  blocked: 'bg-high-soft text-high border-high/40',
+  unchecked: 'bg-sunk text-ink-2 border-rule',
+  info: 'bg-brand-soft text-brand border-brand/40',
 }
 
 const VIETNAMESE_LABELS: Record<string, string> = {
@@ -63,6 +81,14 @@ const VIETNAMESE_LABELS: Record<string, string> = {
   HIGH: 'Cao',
   MEDIUM: 'Trung bình',
   LOW: 'Thấp',
+  SHORTAGE: 'Thiếu',
+  EXCESS: 'Dư',
+  ACTIVE: 'Còn hiệu lực',
+  EXPIRED: 'Hết hạn',
+  NOT_YET_EFFECTIVE: 'Chưa hiệu lực',
+  READY: 'Sẵn sàng',
+  PROCESSING: 'Đang xử lý',
+  ARCHIVED: 'Ngừng dùng',
   ADMIN: 'Quản trị',
   MANAGER: 'Quản lý',
   PURCHASER: 'Mua hàng',

@@ -101,16 +101,16 @@ def _sample_tool_history():
 
 
 def test_slot_render_self_labeled():
-    """#5: {du_bao_7.tb} điền ra chuỗi có '7 ngày' và khoảng ngày; {pa_nhanh_nhat.ten} có thời gian giao; {pa_nhanh_nhat.tong_tien} có số lượng."""
+    """#5: {du_bao_7.tb} điền ra chuỗi có '7 ngày' và khoảng ngày; {pa_nhanh_nhat.ten} là tên NCC, {pa_nhanh_nhat.thoi_gian_giao} có số ngày giao; {pa_nhanh_nhat.tong_tien} có số lượng."""
     slots, _ = build_answer_slots(_sample_tool_history())
-    raw = "Dự báo {du_bao_7.tb}, khoảng {du_bao_7.khoang}. Chọn {pa_nhanh_nhat.ten}, tổng {pa_nhanh_nhat.tong_tien}."
+    raw = "Dự báo {du_bao_7.tb}, khoảng {du_bao_7.khoang}. Chọn {pa_nhanh_nhat.ten}, giao {pa_nhanh_nhat.thoi_gian_giao}, tổng {pa_nhanh_nhat.tong_tien}."
     rendered, used = render_slot_answer(raw, slots)
 
     assert "22,9 đv (7 ngày, 23/05–29/05/2016)" in rendered
     assert "15,3–34,9 đv (khoảng 80%, 7 ngày)" in rendered
     assert "NCC giao nhanh (FOODS), giao 3 ngày" in rendered
     assert "194,67 USD (103 đv)" in rendered
-    assert used == ["du_bao_7.tb", "du_bao_7.khoang", "pa_nhanh_nhat.ten", "pa_nhanh_nhat.tong_tien"]
+    assert used == ["du_bao_7.tb", "du_bao_7.khoang", "pa_nhanh_nhat.ten", "pa_nhanh_nhat.thoi_gian_giao", "pa_nhanh_nhat.tong_tien"]
 
 
 def test_slot_unknown_rejected():
@@ -253,7 +253,7 @@ def test_compact_tool_payload(monkeypatch):
                     "index": 0,
                     "message": {
                         "role": "assistant",
-                        "content": "Dự báo cho FOODS_3_795 tại CA_1 là {du_bao_28.tb}, khuyến nghị {pa_khuyen_nghi.ten}.",
+                        "content": "Dự báo cho FOODS_3_795 tại CA_1 là {du_bao_28.tb}, khuyến nghị {pa_khuyen_nghi.ten}. Lưu ý: {hop_dong.chua_kiem}.",
                     },
                     "finish_reason": "stop",
                 }

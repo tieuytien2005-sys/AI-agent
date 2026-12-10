@@ -1,9 +1,11 @@
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
+import backend.core.config as config
 from backend.core.business_date import compute_total_interval
-from backend.core.database import execute_sql
-from backend.core.security import get_current_user
+from backend.core.database import _clean_dsn, execute_sql
+from backend.core.security import get_current_user, require_role
+from backend.core.settings import get_setting
 
 router = APIRouter(prefix="/api/forecasts", tags=["Demand Forecasts"])
 
@@ -130,6 +132,38 @@ def get_latest_forecast_summary(
     }
 
 
+@router.post("/supplement", summary="Chạy dự báo bổ sung cho các chuỗi chưa có dự báo (SPM1 S4)")
+def trigger_supplement_endpoint(
+    current_user: Dict[str, Any] = Depends(require_role("ADMIN")),
+):
+    from ml.supplement_forecasts import run_supplement_forecasts
+
+    dsn = _clean_dsn(config.get_database_url())
+    min_hist = int(get_setting("forecast.min_history_days_lgbm"))
+    return run_supplement_forecasts(dsn=dsn, min_history=min_hist)
+
+
+@router.get("/series-state", summary="Lấy trạng thái dữ liệu và phương pháp dự báo của tất cả chuỗi")
+def list_series_state(
+    current_user: Dict[str, Any] = Depends(get_current_user),
+):
+    rows = execute_sql(
+        """SELECT ss.product_id, ss.location_id, p.sku_code, p.name AS product_name, p.category,
+                  l.code AS store_code, l.name AS store_name,
+                  ss.first_sales_date, ss.last_sales_date, ss.history_days,
+                  ss.has_inventory, ss.data_status, ss.forecast_method,
+                  ss.forecast_run_id, ss.lag_days, ss.note, ss.updated_at,
+                  il.on_hand, il.on_order
+           FROM series_state ss
+           JOIN products p ON p.id = ss.product_id
+           JOIN locations l ON l.id = ss.location_id
+           LEFT JOIN inventory_levels il ON il.product_id = ss.product_id AND il.location_id = ss.location_id
+           WHERE p.is_active = TRUE
+           ORDER BY p.sku_code, l.code"""
+    )
+    return {"total": len(rows), "items": rows}
+
+
 @router.get("/{run_id}/skus", summary="Lấy chi tiết dự báo từng SKU theo run_id")
 def get_forecast_skus(
     run_id: int,
@@ -145,10 +179,13 @@ def get_forecast_skus(
 
     rows = execute_sql(
         """SELECT p.sku_code, l.code AS store_code,
-                  df.forecast_date, df.p10, df.p50, df.p90, df.mean
+                  df.forecast_date, df.p10, df.p50, df.p90, df.mean,
+                  ss.forecast_method, ss.data_status, ss.has_inventory,
+                  ss.history_days, ss.lag_days, ss.note AS series_note
            FROM demand_forecasts df
            JOIN products p ON df.product_id = p.id
            JOIN locations l ON df.location_id = l.id
+           LEFT JOIN series_state ss ON ss.product_id = df.product_id AND ss.location_id = df.location_id
            WHERE df.run_id = %(run_id)s
              AND (%(pid)s::bigint IS NULL OR df.product_id = %(pid)s)
              AND (%(lid)s::bigint IS NULL OR df.location_id = %(lid)s)
@@ -164,6 +201,12 @@ def get_forecast_skus(
             grouped[key] = {
                 "sku_code": r["sku_code"],
                 "store_code": r["store_code"],
+                "forecast_method": r.get("forecast_method") or "LGBM",
+                "data_status": r.get("data_status"),
+                "has_inventory": bool(r["has_inventory"]) if r.get("has_inventory") is not None else None,
+                "history_days": int(r["history_days"]) if r.get("history_days") is not None else None,
+                "lag_days": int(r["lag_days"]) if r.get("lag_days") is not None else None,
+                "series_note": r.get("series_note"),
                 "forecasts": [],
                 "total_p50_28d": 0.0,
             }
@@ -184,18 +227,25 @@ def get_forecast_skus(
     for key, item in grouped.items():
         item["total_p50_28d"] = round(item["total_p50_28d"], 2)
         means = mean_acc[key]
+        is_fallback = str(item.get("forecast_method") or "").upper() == "FALLBACK_MEAN7"
         if means:
             tm = round(sum(means), 2)
-            t_low, t_high = compute_total_interval(tm, len(item["forecasts"]), calibration)
+            if is_fallback:
+                t_low = round(sum(float(f["p10"] or 0.0) for f in item["forecasts"]), 2)
+                t_high = round(sum(float(f["p90"] or 0.0) for f in item["forecasts"]), 2)
+            else:
+                t_low, t_high = compute_total_interval(tm, len(item["forecasts"]), calibration)
             item["total_mean_28d"] = tm
             item["total_mean"] = tm
             item["total_low"] = t_low
             item["total_high"] = t_high
+            item["interval_calibrated"] = not is_fallback
         else:
             item["total_mean_28d"] = None
             item["total_mean"] = None
             item["total_low"] = None
             item["total_high"] = None
+            item["interval_calibrated"] = False
 
     return list(grouped.values())
 

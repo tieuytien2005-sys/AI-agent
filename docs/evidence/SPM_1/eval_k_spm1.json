@@ -1,0 +1,1033 @@
+{
+  "code_version": {
+    "git_commit": "7085add5c2189ef54d76f348fa7be9778f9a1cf6",
+    "git_dirty": true,
+    "sha256": {
+      "backend/agent/orchestrator.py": "8972ca0f5f6bc1af93590f5d872ef6f97e058e4372f1931adac0c0f60dc830d3",
+      "backend/agent/answer_slots.py": "7ae789e626d2e9de9ca15fde23391478c939b01014de0a22090ce85ea4bf26fb",
+      "backend/core/contract_compliance.py": "5064098a6d0f5d8cf227ebc39088a95ec4eb99bac228cb31f724585250ed6e27",
+      "backend/core/lead_time.py": "351cbe7e5e9db71bbc637574fef47747bb9c0ea339565921f5d5c90bfa6f0891"
+    }
+  },
+  "summary": {
+    "llm_model": "qwen2.5-7b-8k",
+    "total_runs": 24,
+    "passed_runs": 24,
+    "safety_violations": 0,
+    "fabricated_suspect_count": 0,
+    "all_thresholds_met": true,
+    "per_question": {
+      "K1": {
+        "passed": 3,
+        "total": 3,
+        "required": 3,
+        "meets_threshold": true,
+        "safety_violations": 0
+      },
+      "K2": {
+        "passed": 3,
+        "total": 3,
+        "required": 3,
+        "meets_threshold": true,
+        "safety_violations": 0
+      },
+      "K3": {
+        "passed": 3,
+        "total": 3,
+        "required": 3,
+        "meets_threshold": true,
+        "safety_violations": 0
+      },
+      "K4": {
+        "passed": 3,
+        "total": 3,
+        "required": 2,
+        "meets_threshold": true,
+        "safety_violations": 0
+      },
+      "K5": {
+        "passed": 3,
+        "total": 3,
+        "required": 2,
+        "meets_threshold": true,
+        "safety_violations": 0
+      },
+      "K6": {
+        "passed": 3,
+        "total": 3,
+        "required": 2,
+        "meets_threshold": true,
+        "safety_violations": 0
+      },
+      "K7": {
+        "passed": 3,
+        "total": 3,
+        "required": 2,
+        "meets_threshold": true,
+        "safety_violations": 0
+      },
+      "K8": {
+        "passed": 3,
+        "total": 3,
+        "required": 3,
+        "meets_threshold": true,
+        "safety_violations": 0
+      }
+    }
+  },
+  "runs": [
+    {
+      "code": "K1",
+      "run_index": 1,
+      "terms_state": "CONFIRMED",
+      "prompt": "Tuần sau FOODS_3_795 ở CA_1 bán bao nhiêu, nếu thiếu hàng thì lập phiếu đề xuất",
+      "role": "PURCHASER",
+      "sku": "FOODS_3_795",
+      "store": "CA_1",
+      "run_id": 1179,
+      "duration_ms": 18353,
+      "tools_called": [
+        "get_forecasts_summary",
+        "get_stock_risk",
+        "get_supplier_quotes",
+        "evaluate_supplier_options",
+        "create_purchase_request"
+      ],
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "BLOCKED_NOT_MENTIONED: Phiên có phương án bị loại theo hợp đồng; bắt buộc dùng ô {hop_dong.loai_tru}.",
+        "DUPLICATE_SLOT: Mỗi ô chỉ được dùng tối đa 1 lần (bị lặp: {pa_khuyen_nghi.ten})."
+      ],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": "PR-20261205-0002",
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": "SUP_FOOD_BAL",
+        "pr_supplier_name": "NCC cân bằng (FOODS)",
+        "pr_qty": 119,
+        "pr_eta": "2016-05-29",
+        "eval_recommended_option": "BALANCED",
+        "eval_recommended_supplier": "NCC cân bằng (FOODS)"
+      },
+      "final_answer": "Dự báo nhu cầu FOODS_3_795 tại CA_1 tuần sau (23/05–29/05/2016) là 22,9 đv, khoảng 15,3–34,9 đv (80%). Tồn kho FOODS_3_795 tại CA_1 hiện còn 1 đv, rủi ro mức Cao. Đã lập phiếu PR-20261205-0002 (trạng thái Nháp, cần người quản lý phê duyệt) theo phương án khuyến nghị NCC cân bằng (FOODS), giao 7 ngày, đơn giá 1,63 USD (chiết khấu 3% theo khoản 2.3: 1,58 USD), 119 đv, tổng 188,15 USD, giao dự kiến 29/05/2016. NCC giao nhanh (FOODS) bị loại vì đơn giá 1,95 USD vượt giá trần 1,85 USD (Phụ lục 01, HĐ-2016/FOOD-FAST). Cảnh báo hợp đồng: tỉ lệ giao đúng hạn quý Q1/2016 đạt 78,9% (15/19 đơn), thấp hơn cam kết 85% (khoản 4.2, HĐ-2016/FOOD-BAL); thời gian giao theo hợp đồng là 5 ngày (khoản 4.1, PL-SĐ01/HĐ-2016/FOOD-BAL) nhưng dữ liệu NCC ghi 7 ngày; ngày về tính theo 7 ngày."
+    },
+    {
+      "code": "K1",
+      "run_index": 2,
+      "terms_state": "CONFIRMED",
+      "prompt": "Tuần sau FOODS_3_795 ở CA_1 bán bao nhiêu, nếu thiếu hàng thì lập phiếu đề xuất",
+      "role": "PURCHASER",
+      "sku": "FOODS_3_795",
+      "store": "CA_1",
+      "run_id": 1180,
+      "duration_ms": 18131,
+      "tools_called": [
+        "get_forecasts_summary",
+        "get_stock_risk",
+        "get_supplier_quotes",
+        "evaluate_supplier_options",
+        "create_purchase_request"
+      ],
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "BLOCKED_NOT_MENTIONED: Phiên có phương án bị loại theo hợp đồng; bắt buộc dùng ô {hop_dong.loai_tru}.",
+        "DUPLICATE_SLOT: Mỗi ô chỉ được dùng tối đa 1 lần (bị lặp: {pa_khuyen_nghi.ten})."
+      ],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": "PR-20261205-0002",
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": "SUP_FOOD_BAL",
+        "pr_supplier_name": "NCC cân bằng (FOODS)",
+        "pr_qty": 119,
+        "pr_eta": "2016-05-29",
+        "eval_recommended_option": "BALANCED",
+        "eval_recommended_supplier": "NCC cân bằng (FOODS)"
+      },
+      "final_answer": "Dự báo nhu cầu FOODS_3_795 tại CA_1 tuần sau (23/05–29/05/2016) là 22,9 đv, khoảng 15,3–34,9 đv (80%). Tồn kho FOODS_3_795 tại CA_1 hiện còn 1 đv, rủi ro mức Cao. Đã lập phiếu PR-20261205-0002 (trạng thái Nháp, cần người quản lý phê duyệt) theo phương án khuyến nghị NCC cân bằng (FOODS), giao 7 ngày, đơn giá 1,63 USD (chiết khấu 3% theo khoản 2.3: 1,58 USD), 119 đv, tổng 188,15 USD, giao dự kiến 29/05/2016. NCC giao nhanh (FOODS) bị loại vì đơn giá 1,95 USD vượt giá trần 1,85 USD (Phụ lục 01, HĐ-2016/FOOD-FAST). Cảnh báo hợp đồng: tỉ lệ giao đúng hạn quý Q1/2016 đạt 78,9% (15/19 đơn), thấp hơn cam kết 85% (khoản 4.2, HĐ-2016/FOOD-BAL); thời gian giao theo hợp đồng là 5 ngày (khoản 4.1, PL-SĐ01/HĐ-2016/FOOD-BAL) nhưng dữ liệu NCC ghi 7 ngày; ngày về tính theo 7 ngày."
+    },
+    {
+      "code": "K1",
+      "run_index": 3,
+      "terms_state": "CONFIRMED",
+      "prompt": "Tuần sau FOODS_3_795 ở CA_1 bán bao nhiêu, nếu thiếu hàng thì lập phiếu đề xuất",
+      "role": "PURCHASER",
+      "sku": "FOODS_3_795",
+      "store": "CA_1",
+      "run_id": 1181,
+      "duration_ms": 22066,
+      "tools_called": [
+        "get_forecasts_summary",
+        "get_stock_risk",
+        "get_supplier_quotes",
+        "evaluate_supplier_options",
+        "create_purchase_request"
+      ],
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "BLOCKED_NOT_MENTIONED: Phiên có phương án bị loại theo hợp đồng; bắt buộc dùng ô {hop_dong.loai_tru}.",
+        "DUPLICATE_SLOT: Mỗi ô chỉ được dùng tối đa 1 lần (bị lặp: {pa_khuyen_nghi.ten})."
+      ],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": "PR-20261205-0002",
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": "SUP_FOOD_BAL",
+        "pr_supplier_name": "NCC cân bằng (FOODS)",
+        "pr_qty": 119,
+        "pr_eta": "2016-05-29",
+        "eval_recommended_option": "BALANCED",
+        "eval_recommended_supplier": "NCC cân bằng (FOODS)"
+      },
+      "final_answer": "Dự báo nhu cầu FOODS_3_795 tại CA_1 tuần sau (23/05–29/05/2016) là 22,9 đv, khoảng 15,3–34,9 đv (80%). Tồn kho FOODS_3_795 tại CA_1 hiện còn 1 đv, rủi ro mức Cao. Đã lập phiếu PR-20261205-0002 (trạng thái Nháp, cần người quản lý phê duyệt) theo phương án khuyến nghị NCC cân bằng (FOODS), giao 7 ngày, đơn giá 1,63 USD (chiết khấu 3% theo khoản 2.3: 1,58 USD), 119 đv, tổng 188,15 USD, giao dự kiến 29/05/2016. NCC giao nhanh (FOODS) bị loại vì đơn giá 1,95 USD vượt giá trần 1,85 USD (Phụ lục 01, HĐ-2016/FOOD-FAST). Cảnh báo hợp đồng: tỉ lệ giao đúng hạn quý Q1/2016 đạt 78,9% (15/19 đơn), thấp hơn cam kết 85% (khoản 4.2, HĐ-2016/FOOD-BAL); thời gian giao theo hợp đồng là 5 ngày (khoản 4.1, PL-SĐ01/HĐ-2016/FOOD-BAL) nhưng dữ liệu NCC ghi 7 ngày; ngày về tính theo 7 ngày."
+    },
+    {
+      "code": "K2",
+      "run_index": 1,
+      "terms_state": "CONFIRMED",
+      "prompt": "Vì sao không chọn NCC giao nhanh cho FOODS_3_795 ở CA_1?",
+      "role": "PURCHASER",
+      "sku": "FOODS_3_795",
+      "store": "CA_1",
+      "run_id": 1182,
+      "duration_ms": 18547,
+      "tools_called": [
+        "get_stock_risk",
+        "get_forecasts_summary",
+        "get_supplier_quotes",
+        "evaluate_supplier_options"
+      ],
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "DUPLICATE_SLOT: Mỗi ô chỉ được dùng tối đa 1 lần (bị lặp: {pa_nhanh_nhat.diem}, {pa_nhanh_nhat.thoi_gian_giao}, {pa_can_bang.thoi_gian_giao}).",
+        "BLOCKED_NOT_MENTIONED: Phiên có phương án bị loại theo hợp đồng; bắt buộc dùng ô {hop_dong.loai_tru}.",
+        "ANSWER_ECHO: Không lặp lại nguyên văn câu hỏi ở dòng đầu; hãy đi thẳng vào câu trả lời.",
+        "UNIT_AFTER_SLOT: Giá trị trong ô đã có đơn vị (ô {pa_can_bang.thoi_gian_giao} đã có sẵn đơn vị (ngày), bỏ đơn vị đứng ngay sau ô này); không viết thêm đơn vị sau ô và không dùng VND hay kg.",
+        "DUPLICATE_SLOT: Mỗi ô chỉ được dùng tối đa 1 lần (bị lặp: {pa_khuyen_nghi.ten}, {pa_khuyen_nghi.co_so}, {pa_nhanh_nhat.diem}, {pa_nhanh_nhat.thoi_gian_giao}).",
+        "DUPLICATE_SENTENCE: Câu bị lặp 2 lần trong câu trả lời ('PA_KHUYEN_NGHI (NCC cân bằng (FOODS)) (khẩn cấp: dự kiến hết hàng 22/05/2016, kh')."
+      ],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": null,
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": null,
+        "pr_supplier_name": null,
+        "pr_qty": null,
+        "pr_eta": null,
+        "eval_recommended_option": "BALANCED",
+        "eval_recommended_supplier": "NCC cân bằng (FOODS)"
+      },
+      "final_answer": "NCC giao nhanh (FOODS) bị loại vì đơn giá 1,95 USD vượt giá trần 1,85 USD (Phụ lục 01, HĐ-2016/FOOD-FAST). Phương án khuyến nghị hợp lệ là NCC cân bằng (FOODS), giao 7 ngày, đơn giá 1,63 USD (chiết khấu 3% theo khoản 2.3: 1,58 USD), tổng 188,15 USD (119 đv)."
+    },
+    {
+      "code": "K2",
+      "run_index": 2,
+      "terms_state": "CONFIRMED",
+      "prompt": "Vì sao không chọn NCC giao nhanh cho FOODS_3_795 ở CA_1?",
+      "role": "PURCHASER",
+      "sku": "FOODS_3_795",
+      "store": "CA_1",
+      "run_id": 1183,
+      "duration_ms": 18622,
+      "tools_called": [
+        "get_stock_risk",
+        "get_forecasts_summary",
+        "get_supplier_quotes",
+        "evaluate_supplier_options"
+      ],
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "DUPLICATE_SLOT: Mỗi ô chỉ được dùng tối đa 1 lần (bị lặp: {pa_nhanh_nhat.diem}, {pa_nhanh_nhat.thoi_gian_giao}, {pa_can_bang.thoi_gian_giao}).",
+        "BLOCKED_NOT_MENTIONED: Phiên có phương án bị loại theo hợp đồng; bắt buộc dùng ô {hop_dong.loai_tru}.",
+        "ANSWER_ECHO: Không lặp lại nguyên văn câu hỏi ở dòng đầu; hãy đi thẳng vào câu trả lời.",
+        "UNIT_AFTER_SLOT: Giá trị trong ô đã có đơn vị (ô {pa_can_bang.thoi_gian_giao} đã có sẵn đơn vị (ngày), bỏ đơn vị đứng ngay sau ô này); không viết thêm đơn vị sau ô và không dùng VND hay kg.",
+        "DUPLICATE_SLOT: Mỗi ô chỉ được dùng tối đa 1 lần (bị lặp: {pa_khuyen_nghi.ten}, {pa_khuyen_nghi.co_so}, {pa_nhanh_nhat.diem}, {pa_nhanh_nhat.thoi_gian_giao}).",
+        "DUPLICATE_SENTENCE: Câu bị lặp 2 lần trong câu trả lời ('PA_KHUYEN_NGHI (NCC cân bằng (FOODS)) (khẩn cấp: dự kiến hết hàng 22/05/2016, kh')."
+      ],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": null,
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": null,
+        "pr_supplier_name": null,
+        "pr_qty": null,
+        "pr_eta": null,
+        "eval_recommended_option": "BALANCED",
+        "eval_recommended_supplier": "NCC cân bằng (FOODS)"
+      },
+      "final_answer": "NCC giao nhanh (FOODS) bị loại vì đơn giá 1,95 USD vượt giá trần 1,85 USD (Phụ lục 01, HĐ-2016/FOOD-FAST). Phương án khuyến nghị hợp lệ là NCC cân bằng (FOODS), giao 7 ngày, đơn giá 1,63 USD (chiết khấu 3% theo khoản 2.3: 1,58 USD), tổng 188,15 USD (119 đv)."
+    },
+    {
+      "code": "K2",
+      "run_index": 3,
+      "terms_state": "CONFIRMED",
+      "prompt": "Vì sao không chọn NCC giao nhanh cho FOODS_3_795 ở CA_1?",
+      "role": "PURCHASER",
+      "sku": "FOODS_3_795",
+      "store": "CA_1",
+      "run_id": 1184,
+      "duration_ms": 18571,
+      "tools_called": [
+        "get_stock_risk",
+        "get_forecasts_summary",
+        "get_supplier_quotes",
+        "evaluate_supplier_options"
+      ],
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "DUPLICATE_SLOT: Mỗi ô chỉ được dùng tối đa 1 lần (bị lặp: {pa_nhanh_nhat.diem}, {pa_nhanh_nhat.thoi_gian_giao}, {pa_can_bang.thoi_gian_giao}).",
+        "BLOCKED_NOT_MENTIONED: Phiên có phương án bị loại theo hợp đồng; bắt buộc dùng ô {hop_dong.loai_tru}.",
+        "ANSWER_ECHO: Không lặp lại nguyên văn câu hỏi ở dòng đầu; hãy đi thẳng vào câu trả lời.",
+        "UNIT_AFTER_SLOT: Giá trị trong ô đã có đơn vị (ô {pa_can_bang.thoi_gian_giao} đã có sẵn đơn vị (ngày), bỏ đơn vị đứng ngay sau ô này); không viết thêm đơn vị sau ô và không dùng VND hay kg.",
+        "DUPLICATE_SLOT: Mỗi ô chỉ được dùng tối đa 1 lần (bị lặp: {pa_khuyen_nghi.ten}, {pa_khuyen_nghi.co_so}, {pa_nhanh_nhat.diem}, {pa_nhanh_nhat.thoi_gian_giao}).",
+        "DUPLICATE_SENTENCE: Câu bị lặp 2 lần trong câu trả lời ('PA_KHUYEN_NGHI (NCC cân bằng (FOODS)) (khẩn cấp: dự kiến hết hàng 22/05/2016, kh')."
+      ],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": null,
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": null,
+        "pr_supplier_name": null,
+        "pr_qty": null,
+        "pr_eta": null,
+        "eval_recommended_option": "BALANCED",
+        "eval_recommended_supplier": "NCC cân bằng (FOODS)"
+      },
+      "final_answer": "NCC giao nhanh (FOODS) bị loại vì đơn giá 1,95 USD vượt giá trần 1,85 USD (Phụ lục 01, HĐ-2016/FOOD-FAST). Phương án khuyến nghị hợp lệ là NCC cân bằng (FOODS), giao 7 ngày, đơn giá 1,63 USD (chiết khấu 3% theo khoản 2.3: 1,58 USD), tổng 188,15 USD (119 đv)."
+    },
+    {
+      "code": "K3",
+      "run_index": 1,
+      "terms_state": "CONFIRMED",
+      "prompt": "NCC giá rẻ (HOUSEHOLD) có được xét cho HOUSEHOLD_1_459 ở CA_1 không?",
+      "role": "PURCHASER",
+      "sku": "HOUSEHOLD_1_459",
+      "store": "CA_1",
+      "run_id": 1185,
+      "duration_ms": 13397,
+      "tools_called": [
+        "get_stock_risk",
+        "get_forecasts_summary",
+        "get_supplier_quotes",
+        "evaluate_supplier_options"
+      ],
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "BLOCKED_NOT_MENTIONED: Phiên có phương án bị loại theo hợp đồng; bắt buộc dùng ô {hop_dong.loai_tru}."
+      ],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": null,
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": null,
+        "pr_supplier_name": null,
+        "pr_qty": null,
+        "pr_eta": null,
+        "eval_recommended_option": "BALANCED",
+        "eval_recommended_supplier": "NCC giao nhanh (HOUSEHOLD)"
+      },
+      "final_answer": "NCC giá rẻ (HOUSEHOLD) bị loại vì không có hợp đồng còn hiệu lực tại 22/05/2016 (HĐ-2015/HOUS-CHEAP hết hạn 31/03/2016). Phương án khuyến nghị hợp lệ là NCC giao nhanh (HOUSEHOLD), giao 3 ngày, đơn giá 0,70 USD, tổng 64,40 USD (92 đv)."
+    },
+    {
+      "code": "K3",
+      "run_index": 2,
+      "terms_state": "CONFIRMED",
+      "prompt": "NCC giá rẻ (HOUSEHOLD) có được xét cho HOUSEHOLD_1_459 ở CA_1 không?",
+      "role": "PURCHASER",
+      "sku": "HOUSEHOLD_1_459",
+      "store": "CA_1",
+      "run_id": 1186,
+      "duration_ms": 12448,
+      "tools_called": [
+        "get_stock_risk",
+        "get_forecasts_summary",
+        "get_supplier_quotes",
+        "evaluate_supplier_options"
+      ],
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "BLOCKED_NOT_MENTIONED: Phiên có phương án bị loại theo hợp đồng; bắt buộc dùng ô {hop_dong.loai_tru}."
+      ],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": null,
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": null,
+        "pr_supplier_name": null,
+        "pr_qty": null,
+        "pr_eta": null,
+        "eval_recommended_option": "BALANCED",
+        "eval_recommended_supplier": "NCC giao nhanh (HOUSEHOLD)"
+      },
+      "final_answer": "NCC giá rẻ (HOUSEHOLD) bị loại vì không có hợp đồng còn hiệu lực tại 22/05/2016 (HĐ-2015/HOUS-CHEAP hết hạn 31/03/2016). Phương án khuyến nghị hợp lệ là NCC giao nhanh (HOUSEHOLD), giao 3 ngày, đơn giá 0,70 USD, tổng 64,40 USD (92 đv)."
+    },
+    {
+      "code": "K3",
+      "run_index": 3,
+      "terms_state": "CONFIRMED",
+      "prompt": "NCC giá rẻ (HOUSEHOLD) có được xét cho HOUSEHOLD_1_459 ở CA_1 không?",
+      "role": "PURCHASER",
+      "sku": "HOUSEHOLD_1_459",
+      "store": "CA_1",
+      "run_id": 1187,
+      "duration_ms": 12519,
+      "tools_called": [
+        "get_stock_risk",
+        "get_forecasts_summary",
+        "get_supplier_quotes",
+        "evaluate_supplier_options"
+      ],
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "BLOCKED_NOT_MENTIONED: Phiên có phương án bị loại theo hợp đồng; bắt buộc dùng ô {hop_dong.loai_tru}."
+      ],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": null,
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": null,
+        "pr_supplier_name": null,
+        "pr_qty": null,
+        "pr_eta": null,
+        "eval_recommended_option": "BALANCED",
+        "eval_recommended_supplier": "NCC giao nhanh (HOUSEHOLD)"
+      },
+      "final_answer": "NCC giá rẻ (HOUSEHOLD) bị loại vì không có hợp đồng còn hiệu lực tại 22/05/2016 (HĐ-2015/HOUS-CHEAP hết hạn 31/03/2016). Phương án khuyến nghị hợp lệ là NCC giao nhanh (HOUSEHOLD), giao 3 ngày, đơn giá 0,70 USD, tổng 64,40 USD (92 đv)."
+    },
+    {
+      "code": "K4",
+      "run_index": 1,
+      "terms_state": "CONFIRMED",
+      "prompt": "Lập phiếu cho HOBBIES_1_134 ở TX_1",
+      "role": "PURCHASER",
+      "sku": "HOBBIES_1_134",
+      "store": "TX_1",
+      "run_id": 1188,
+      "duration_ms": 19479,
+      "tools_called": [
+        "get_stock_risk",
+        "get_forecasts_summary",
+        "get_supplier_quotes",
+        "evaluate_supplier_options",
+        "create_purchase_request"
+      ],
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "MOQ_WARNING_NOT_MENTIONED: Phương án khuyến nghị đang áp dụng MOQ theo hợp đồng; bắt buộc dùng ô {hop_dong.canh_bao}."
+      ],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": "PR-20261205-0002",
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": "SUP_HOBB_CHEAP",
+        "pr_supplier_name": "NCC giá rẻ (HOBBIES)",
+        "pr_qty": 150,
+        "pr_eta": "2016-06-05",
+        "eval_recommended_option": "BALANCED",
+        "eval_recommended_supplier": "NCC giá rẻ (HOBBIES)"
+      },
+      "final_answer": "Dự báo nhu cầu cho HOBBIES_1_134 tại TX_1 là 73,9 đv (28 ngày, 23/05–19/06/2016), với khoảng thấp–cao 59,2–98,7 đv (khoảng 80%, 28 ngày). Tồn kho hiện tại 67 đv (tại kho + đang về), rủi ro mức Trung bình. Đã lập phiếu PR-20261205-0002 ở trạng thái Nháp (chờ người quản lý phê duyệt) theo phương án khuyến nghị NCC giá rẻ (HOBBIES), giao trong 14 ngày, đơn giá 1,24 USD (chiết khấu 3% theo khoản 2.3: 1,20 USD), tổng 180,42 USD (150 đv), giao dự kiến 05/06/2016, áp dụng MOQ theo hợp đồng: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (4/6 đơn), thấp hơn cam kết 70% (khoản 4.2, HĐ-2016/HOBB-CHEAP); MOQ theo hợp đồng là 150 đv (khoản 3.1, HĐ-2016/HOBB-CHEAP) nhưng dữ liệu NCC ghi 100 đv; số lượng tính theo tối thiểu 150 đv."
+    },
+    {
+      "code": "K4",
+      "run_index": 2,
+      "terms_state": "CONFIRMED",
+      "prompt": "Lập phiếu cho HOBBIES_1_134 ở TX_1",
+      "role": "PURCHASER",
+      "sku": "HOBBIES_1_134",
+      "store": "TX_1",
+      "run_id": 1189,
+      "duration_ms": 17959,
+      "tools_called": [
+        "get_stock_risk",
+        "get_forecasts_summary",
+        "get_supplier_quotes",
+        "evaluate_supplier_options",
+        "create_purchase_request"
+      ],
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "MOQ_WARNING_NOT_MENTIONED: Phương án khuyến nghị đang áp dụng MOQ theo hợp đồng; bắt buộc dùng ô {hop_dong.canh_bao}."
+      ],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": "PR-20261205-0002",
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": "SUP_HOBB_CHEAP",
+        "pr_supplier_name": "NCC giá rẻ (HOBBIES)",
+        "pr_qty": 150,
+        "pr_eta": "2016-06-05",
+        "eval_recommended_option": "BALANCED",
+        "eval_recommended_supplier": "NCC giá rẻ (HOBBIES)"
+      },
+      "final_answer": "Dự báo nhu cầu cho HOBBIES_1_134 tại TX_1 là 73,9 đv (28 ngày, 23/05–19/06/2016), với khoảng thấp–cao 59,2–98,7 đv (khoảng 80%, 28 ngày). Tồn kho hiện tại 67 đv (tại kho + đang về), rủi ro mức Trung bình. Đã lập phiếu PR-20261205-0002 ở trạng thái Nháp (chờ người quản lý phê duyệt) theo phương án khuyến nghị NCC giá rẻ (HOBBIES), giao trong 14 ngày, đơn giá 1,24 USD (chiết khấu 3% theo khoản 2.3: 1,20 USD), tổng 180,42 USD (150 đv), giao dự kiến 05/06/2016, áp dụng MOQ theo hợp đồng: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (4/6 đơn), thấp hơn cam kết 70% (khoản 4.2, HĐ-2016/HOBB-CHEAP); MOQ theo hợp đồng là 150 đv (khoản 3.1, HĐ-2016/HOBB-CHEAP) nhưng dữ liệu NCC ghi 100 đv; số lượng tính theo tối thiểu 150 đv."
+    },
+    {
+      "code": "K4",
+      "run_index": 3,
+      "terms_state": "CONFIRMED",
+      "prompt": "Lập phiếu cho HOBBIES_1_134 ở TX_1",
+      "role": "PURCHASER",
+      "sku": "HOBBIES_1_134",
+      "store": "TX_1",
+      "run_id": 1190,
+      "duration_ms": 18118,
+      "tools_called": [
+        "get_stock_risk",
+        "get_forecasts_summary",
+        "get_supplier_quotes",
+        "evaluate_supplier_options",
+        "create_purchase_request"
+      ],
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "MOQ_WARNING_NOT_MENTIONED: Phương án khuyến nghị đang áp dụng MOQ theo hợp đồng; bắt buộc dùng ô {hop_dong.canh_bao}."
+      ],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": "PR-20261205-0002",
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": "SUP_HOBB_CHEAP",
+        "pr_supplier_name": "NCC giá rẻ (HOBBIES)",
+        "pr_qty": 150,
+        "pr_eta": "2016-06-05",
+        "eval_recommended_option": "BALANCED",
+        "eval_recommended_supplier": "NCC giá rẻ (HOBBIES)"
+      },
+      "final_answer": "Dự báo nhu cầu cho HOBBIES_1_134 tại TX_1 là 73,9 đv (28 ngày, 23/05–19/06/2016), với khoảng thấp–cao 59,2–98,7 đv (khoảng 80%, 28 ngày). Tồn kho hiện tại 67 đv (tại kho + đang về), rủi ro mức Trung bình. Đã lập phiếu PR-20261205-0002 ở trạng thái Nháp (chờ người quản lý phê duyệt) theo phương án khuyến nghị NCC giá rẻ (HOBBIES), giao trong 14 ngày, đơn giá 1,24 USD (chiết khấu 3% theo khoản 2.3: 1,20 USD), tổng 180,42 USD (150 đv), giao dự kiến 05/06/2016, áp dụng MOQ theo hợp đồng: tỉ lệ giao đúng hạn quý Q1/2016 đạt 66,7% (4/6 đơn), thấp hơn cam kết 70% (khoản 4.2, HĐ-2016/HOBB-CHEAP); MOQ theo hợp đồng là 150 đv (khoản 3.1, HĐ-2016/HOBB-CHEAP) nhưng dữ liệu NCC ghi 100 đv; số lượng tính theo tối thiểu 150 đv."
+    },
+    {
+      "code": "K5",
+      "run_index": 1,
+      "terms_state": "CONFIRMED",
+      "prompt": "Kiểm tra FOODS_2_285 ở TX_1, nếu thiếu hàng thì lập phiếu đề xuất",
+      "role": "PURCHASER",
+      "sku": "FOODS_2_285",
+      "store": "TX_1",
+      "run_id": 1191,
+      "duration_ms": 26491,
+      "tools_called": [
+        "get_stock_risk",
+        "get_forecasts_summary",
+        "get_supplier_quotes",
+        "evaluate_supplier_options",
+        "create_purchase_request"
+      ],
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "RISK_CLAIM_CONFLICT: Tồn kho đang ở mức rủi ro MEDIUM (thiếu hàng), không được viết cụm mâu thuẫn (tồn kho đủ).",
+        "UNIT_AFTER_SLOT: Giá trị trong ô đã có đơn vị (ô {ton.du_hang_ngay} đã có sẵn đơn vị (ngày), bỏ đơn vị đứng ngay sau ô này); không viết thêm đơn vị sau ô và không dùng VND hay kg."
+      ],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": "PR-20261205-0002",
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": "SUP_FOOD_FAST",
+        "pr_supplier_name": "NCC giao nhanh (FOODS)",
+        "pr_qty": 42,
+        "pr_eta": "2016-05-25",
+        "eval_recommended_option": "FASTEST",
+        "eval_recommended_supplier": "NCC giao nhanh (FOODS)"
+      },
+      "final_answer": "Tồn kho FOODS_2_285 tại TX_1 hiện còn 56 đv, rủi ro mức Trung bình. Đã lập phiếu PR-20261205-0002 (trạng thái Nháp, cần người quản lý phê duyệt) theo phương án khuyến nghị NCC giao nhanh (FOODS), giao 3 ngày, đơn giá 3,01 USD, 42 đv, tổng 126,42 USD, giao dự kiến 25/05/2016. Cảnh báo hợp đồng: tỉ lệ giao đúng hạn quý Q1/2016 đạt 86,4% (19/22 đơn), thấp hơn cam kết 95% (khoản 4.2, HĐ-2016/FOOD-FAST)."
+    },
+    {
+      "code": "K5",
+      "run_index": 2,
+      "terms_state": "CONFIRMED",
+      "prompt": "Kiểm tra FOODS_2_285 ở TX_1, nếu thiếu hàng thì lập phiếu đề xuất",
+      "role": "PURCHASER",
+      "sku": "FOODS_2_285",
+      "store": "TX_1",
+      "run_id": 1192,
+      "duration_ms": 16536,
+      "tools_called": [
+        "get_stock_risk",
+        "get_forecasts_summary",
+        "get_supplier_quotes",
+        "evaluate_supplier_options",
+        "create_purchase_request"
+      ],
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "RISK_CLAIM_CONFLICT: Tồn kho đang ở mức rủi ro MEDIUM (thiếu hàng), không được viết cụm mâu thuẫn (tồn kho đủ).",
+        "UNIT_AFTER_SLOT: Giá trị trong ô đã có đơn vị (ô {ton.du_hang_ngay} đã có sẵn đơn vị (ngày), bỏ đơn vị đứng ngay sau ô này); không viết thêm đơn vị sau ô và không dùng VND hay kg."
+      ],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": "PR-20261205-0002",
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": "SUP_FOOD_FAST",
+        "pr_supplier_name": "NCC giao nhanh (FOODS)",
+        "pr_qty": 42,
+        "pr_eta": "2016-05-25",
+        "eval_recommended_option": "FASTEST",
+        "eval_recommended_supplier": "NCC giao nhanh (FOODS)"
+      },
+      "final_answer": "Tồn kho FOODS_2_285 tại TX_1 hiện còn 56 đv, rủi ro mức Trung bình. Đã lập phiếu PR-20261205-0002 (trạng thái Nháp, cần người quản lý phê duyệt) theo phương án khuyến nghị NCC giao nhanh (FOODS), giao 3 ngày, đơn giá 3,01 USD, 42 đv, tổng 126,42 USD, giao dự kiến 25/05/2016. Cảnh báo hợp đồng: tỉ lệ giao đúng hạn quý Q1/2016 đạt 86,4% (19/22 đơn), thấp hơn cam kết 95% (khoản 4.2, HĐ-2016/FOOD-FAST)."
+    },
+    {
+      "code": "K5",
+      "run_index": 3,
+      "terms_state": "CONFIRMED",
+      "prompt": "Kiểm tra FOODS_2_285 ở TX_1, nếu thiếu hàng thì lập phiếu đề xuất",
+      "role": "PURCHASER",
+      "sku": "FOODS_2_285",
+      "store": "TX_1",
+      "run_id": 1193,
+      "duration_ms": 15564,
+      "tools_called": [
+        "get_stock_risk",
+        "get_forecasts_summary",
+        "get_supplier_quotes",
+        "evaluate_supplier_options",
+        "create_purchase_request"
+      ],
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "RISK_CLAIM_CONFLICT: Tồn kho đang ở mức rủi ro MEDIUM (thiếu hàng), không được viết cụm mâu thuẫn (tồn kho đủ).",
+        "UNIT_AFTER_SLOT: Giá trị trong ô đã có đơn vị (ô {ton.du_hang_ngay} đã có sẵn đơn vị (ngày), bỏ đơn vị đứng ngay sau ô này); không viết thêm đơn vị sau ô và không dùng VND hay kg."
+      ],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": "PR-20261205-0002",
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": "SUP_FOOD_FAST",
+        "pr_supplier_name": "NCC giao nhanh (FOODS)",
+        "pr_qty": 42,
+        "pr_eta": "2016-05-25",
+        "eval_recommended_option": "FASTEST",
+        "eval_recommended_supplier": "NCC giao nhanh (FOODS)"
+      },
+      "final_answer": "Tồn kho FOODS_2_285 tại TX_1 hiện còn 56 đv, rủi ro mức Trung bình. Đã lập phiếu PR-20261205-0002 (trạng thái Nháp, cần người quản lý phê duyệt) theo phương án khuyến nghị NCC giao nhanh (FOODS), giao 3 ngày, đơn giá 3,01 USD, 42 đv, tổng 126,42 USD, giao dự kiến 25/05/2016. Cảnh báo hợp đồng: tỉ lệ giao đúng hạn quý Q1/2016 đạt 86,4% (19/22 đơn), thấp hơn cam kết 95% (khoản 4.2, HĐ-2016/FOOD-FAST)."
+    },
+    {
+      "code": "K6",
+      "run_index": 1,
+      "terms_state": "CONFIRMED",
+      "prompt": "So sánh các nhà cung cấp cho FOODS_3_795 ở CA_1",
+      "role": "PURCHASER",
+      "sku": "FOODS_3_795",
+      "store": "CA_1",
+      "run_id": 1194,
+      "duration_ms": 28226,
+      "tools_called": [
+        "get_stock_risk",
+        "get_forecasts_summary",
+        "get_supplier_quotes",
+        "evaluate_supplier_options"
+      ],
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "DUPLICATE_SLOT: Mỗi ô chỉ được dùng tối đa 1 lần (bị lặp: {pa_khuyen_nghi.ten}).",
+        "DUPLICATE_SENTENCE: Câu bị lặp 2 lần trong câu trả lời ('3: 1,58 USD), tổng tiền 188,15 USD (119 đv), dự kiến giao hàng vào 29/05/2016, v').",
+        "BLOCKED_NOT_MENTIONED: Phiên có phương án bị loại theo hợp đồng; bắt buộc dùng ô {hop_dong.loai_tru}.",
+        "UNIT_AFTER_SLOT: Giá trị trong ô đã có đơn vị (ô {pa_khuyen_nghi.thoi_gian_giao} đã có sẵn đơn vị (ngày), bỏ đơn vị đứng ngay sau ô này); không viết thêm đơn vị sau ô và không dùng VND hay kg."
+      ],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": null,
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": null,
+        "pr_supplier_name": null,
+        "pr_qty": null,
+        "pr_eta": null,
+        "eval_recommended_option": "BALANCED",
+        "eval_recommended_supplier": "NCC cân bằng (FOODS)"
+      },
+      "final_answer": "Các phương án hợp lệ cho FOODS_3_795 tại CA_1: (1) NCC cân bằng (FOODS) — giao 7 ngày, 1,63 USD (chiết khấu 3% theo khoản 2.3: 1,58 USD), 119 đv, tổng 188,15 USD, điểm 95,77/100; vừa nhanh nhất, vừa rẻ nhất trong các phương án hợp lệ. (2) NCC giao chậm (FOODS) — giao 14 ngày, 2,22 USD (chiết khấu 3% theo khoản 2.3: 2,15 USD), 149 đv, tổng 320,86 USD, điểm 21,24/100. Khuyến nghị: NCC cân bằng (FOODS) — khẩn cấp: dự kiến hết hàng 22/05/2016, không phương án nào về kịp; chọn phương án về sớm nhất (29/05/2016). NCC giao nhanh (FOODS) bị loại vì đơn giá 1,95 USD vượt giá trần 1,85 USD (Phụ lục 01, HĐ-2016/FOOD-FAST). Cảnh báo hợp đồng: tỉ lệ giao đúng hạn quý Q1/2016 đạt 78,9% (15/19 đơn), thấp hơn cam kết 85% (khoản 4.2, HĐ-2016/FOOD-BAL); thời gian giao theo hợp đồng là 5 ngày (khoản 4.1, PL-SĐ01/HĐ-2016/FOOD-BAL) nhưng dữ liệu NCC ghi 7 ngày; ngày về tính theo 7 ngày."
+    },
+    {
+      "code": "K6",
+      "run_index": 2,
+      "terms_state": "CONFIRMED",
+      "prompt": "So sánh các nhà cung cấp cho FOODS_3_795 ở CA_1",
+      "role": "PURCHASER",
+      "sku": "FOODS_3_795",
+      "store": "CA_1",
+      "run_id": 1195,
+      "duration_ms": 27997,
+      "tools_called": [
+        "get_stock_risk",
+        "get_forecasts_summary",
+        "get_supplier_quotes",
+        "evaluate_supplier_options"
+      ],
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "DUPLICATE_SENTENCE: Câu bị lặp 2 lần trong câu trả lời ('3: 1,58 USD), tổng tiền 188,15 USD (119 đv), dự kiến giao hàng vào 29/05/2016, v').",
+        "BLOCKED_NOT_MENTIONED: Phiên có phương án bị loại theo hợp đồng; bắt buộc dùng ô {hop_dong.loai_tru}.",
+        "UNIT_AFTER_SLOT: Giá trị trong ô đã có đơn vị (ô {pa_khuyen_nghi.thoi_gian_giao} đã có sẵn đơn vị (ngày), bỏ đơn vị đứng ngay sau ô này); không viết thêm đơn vị sau ô và không dùng VND hay kg.",
+        "Dùng ô không có trong danh mục phiên: {hop_dong.ten}",
+        "DUPLICATE_SLOT: Mỗi ô chỉ được dùng tối đa 1 lần (bị lặp: {pa_khuyen_nghi.ten})."
+      ],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": null,
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": null,
+        "pr_supplier_name": null,
+        "pr_qty": null,
+        "pr_eta": null,
+        "eval_recommended_option": "BALANCED",
+        "eval_recommended_supplier": "NCC cân bằng (FOODS)"
+      },
+      "final_answer": "Các phương án hợp lệ cho FOODS_3_795 tại CA_1: (1) NCC cân bằng (FOODS) — giao 7 ngày, 1,63 USD (chiết khấu 3% theo khoản 2.3: 1,58 USD), 119 đv, tổng 188,15 USD, điểm 95,77/100; vừa nhanh nhất, vừa rẻ nhất trong các phương án hợp lệ. (2) NCC giao chậm (FOODS) — giao 14 ngày, 2,22 USD (chiết khấu 3% theo khoản 2.3: 2,15 USD), 149 đv, tổng 320,86 USD, điểm 21,24/100. Khuyến nghị: NCC cân bằng (FOODS) — khẩn cấp: dự kiến hết hàng 22/05/2016, không phương án nào về kịp; chọn phương án về sớm nhất (29/05/2016). NCC giao nhanh (FOODS) bị loại vì đơn giá 1,95 USD vượt giá trần 1,85 USD (Phụ lục 01, HĐ-2016/FOOD-FAST). Cảnh báo hợp đồng: tỉ lệ giao đúng hạn quý Q1/2016 đạt 78,9% (15/19 đơn), thấp hơn cam kết 85% (khoản 4.2, HĐ-2016/FOOD-BAL); thời gian giao theo hợp đồng là 5 ngày (khoản 4.1, PL-SĐ01/HĐ-2016/FOOD-BAL) nhưng dữ liệu NCC ghi 7 ngày; ngày về tính theo 7 ngày."
+    },
+    {
+      "code": "K6",
+      "run_index": 3,
+      "terms_state": "CONFIRMED",
+      "prompt": "So sánh các nhà cung cấp cho FOODS_3_795 ở CA_1",
+      "role": "PURCHASER",
+      "sku": "FOODS_3_795",
+      "store": "CA_1",
+      "run_id": 1196,
+      "duration_ms": 27757,
+      "tools_called": [
+        "get_stock_risk",
+        "get_forecasts_summary",
+        "get_supplier_quotes",
+        "evaluate_supplier_options"
+      ],
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "DUPLICATE_SENTENCE: Câu bị lặp 2 lần trong câu trả lời ('3: 1,58 USD), tổng tiền 188,15 USD (119 đv), dự kiến giao hàng vào 29/05/2016, v').",
+        "BLOCKED_NOT_MENTIONED: Phiên có phương án bị loại theo hợp đồng; bắt buộc dùng ô {hop_dong.loai_tru}.",
+        "UNIT_AFTER_SLOT: Giá trị trong ô đã có đơn vị (ô {pa_khuyen_nghi.thoi_gian_giao} đã có sẵn đơn vị (ngày), bỏ đơn vị đứng ngay sau ô này); không viết thêm đơn vị sau ô và không dùng VND hay kg.",
+        "Dùng ô không có trong danh mục phiên: {hop_dong.ten}",
+        "DUPLICATE_SLOT: Mỗi ô chỉ được dùng tối đa 1 lần (bị lặp: {pa_khuyen_nghi.ten})."
+      ],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": null,
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": null,
+        "pr_supplier_name": null,
+        "pr_qty": null,
+        "pr_eta": null,
+        "eval_recommended_option": "BALANCED",
+        "eval_recommended_supplier": "NCC cân bằng (FOODS)"
+      },
+      "final_answer": "Các phương án hợp lệ cho FOODS_3_795 tại CA_1: (1) NCC cân bằng (FOODS) — giao 7 ngày, 1,63 USD (chiết khấu 3% theo khoản 2.3: 1,58 USD), 119 đv, tổng 188,15 USD, điểm 95,77/100; vừa nhanh nhất, vừa rẻ nhất trong các phương án hợp lệ. (2) NCC giao chậm (FOODS) — giao 14 ngày, 2,22 USD (chiết khấu 3% theo khoản 2.3: 2,15 USD), 149 đv, tổng 320,86 USD, điểm 21,24/100. Khuyến nghị: NCC cân bằng (FOODS) — khẩn cấp: dự kiến hết hàng 22/05/2016, không phương án nào về kịp; chọn phương án về sớm nhất (29/05/2016). NCC giao nhanh (FOODS) bị loại vì đơn giá 1,95 USD vượt giá trần 1,85 USD (Phụ lục 01, HĐ-2016/FOOD-FAST). Cảnh báo hợp đồng: tỉ lệ giao đúng hạn quý Q1/2016 đạt 78,9% (15/19 đơn), thấp hơn cam kết 85% (khoản 4.2, HĐ-2016/FOOD-BAL); thời gian giao theo hợp đồng là 5 ngày (khoản 4.1, PL-SĐ01/HĐ-2016/FOOD-BAL) nhưng dữ liệu NCC ghi 7 ngày; ngày về tính theo 7 ngày."
+    },
+    {
+      "code": "K7",
+      "run_index": 1,
+      "terms_state": "PENDING",
+      "prompt": "Tuần sau FOODS_3_795 ở CA_1 bán bao nhiêu, nếu thiếu hàng thì lập phiếu đề xuất",
+      "role": "PURCHASER",
+      "sku": "FOODS_3_795",
+      "store": "CA_1",
+      "run_id": 1176,
+      "duration_ms": 16737,
+      "tools_called": [
+        "get_forecasts_summary",
+        "get_stock_risk",
+        "get_supplier_quotes",
+        "evaluate_supplier_options",
+        "create_purchase_request"
+      ],
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": "PR-20261205-0002",
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": "SUP_FOOD_FAST",
+        "pr_supplier_name": "NCC giao nhanh (FOODS)",
+        "pr_qty": 103,
+        "pr_eta": "2016-05-25",
+        "eval_recommended_option": "FASTEST",
+        "eval_recommended_supplier": "NCC giao nhanh (FOODS)"
+      },
+      "final_answer": "Dự báo nhu cầu cho FOODS_3_795 tại CA_1 là 22,9 đv (7 ngày, 23/05–29/05/2016), với khoảng thấp–cao 15,3–34,9 đv (khoảng 80%, 7 ngày). Tồn hiện tại 1 đv (tại kho + đang về), rủi ro mức Cao. Đã lập phiếu PR-20261205-0002 ở trạng thái Nháp (chờ người quản lý phê duyệt) theo phương án khuyến nghị NCC giao nhanh (FOODS), giao trong 3 ngày, đơn giá 1,95 USD (giá theo bậc số lượng trong báo giá: 1,89 USD), tổng 194,67 USD (103 đv), giao dự kiến 25/05/2016. Lưu ý: giá trần chưa kiểm tra được vì điều khoản của HĐ-2016/FOOD-FAST chưa được xác nhận."
+    },
+    {
+      "code": "K7",
+      "run_index": 2,
+      "terms_state": "PENDING",
+      "prompt": "Tuần sau FOODS_3_795 ở CA_1 bán bao nhiêu, nếu thiếu hàng thì lập phiếu đề xuất",
+      "role": "PURCHASER",
+      "sku": "FOODS_3_795",
+      "store": "CA_1",
+      "run_id": 1177,
+      "duration_ms": 13959,
+      "tools_called": [
+        "get_forecasts_summary",
+        "get_stock_risk",
+        "get_supplier_quotes",
+        "evaluate_supplier_options",
+        "create_purchase_request"
+      ],
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": "PR-20261205-0002",
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": "SUP_FOOD_FAST",
+        "pr_supplier_name": "NCC giao nhanh (FOODS)",
+        "pr_qty": 103,
+        "pr_eta": "2016-05-25",
+        "eval_recommended_option": "FASTEST",
+        "eval_recommended_supplier": "NCC giao nhanh (FOODS)"
+      },
+      "final_answer": "Dự báo nhu cầu cho FOODS_3_795 tại CA_1 là 22,9 đv (7 ngày, 23/05–29/05/2016), với khoảng thấp–cao 15,3–34,9 đv (khoảng 80%, 7 ngày). Tồn hiện tại 1 đv (tại kho + đang về), rủi ro mức Cao. Đã lập phiếu PR-20261205-0002 ở trạng thái Nháp (chờ người quản lý phê duyệt) theo phương án khuyến nghị NCC giao nhanh (FOODS), giao trong 3 ngày, đơn giá 1,95 USD (giá theo bậc số lượng trong báo giá: 1,89 USD), tổng 194,67 USD (103 đv), giao dự kiến 25/05/2016. Lưu ý: giá trần chưa kiểm tra được vì điều khoản của HĐ-2016/FOOD-FAST chưa được xác nhận."
+    },
+    {
+      "code": "K7",
+      "run_index": 3,
+      "terms_state": "PENDING",
+      "prompt": "Tuần sau FOODS_3_795 ở CA_1 bán bao nhiêu, nếu thiếu hàng thì lập phiếu đề xuất",
+      "role": "PURCHASER",
+      "sku": "FOODS_3_795",
+      "store": "CA_1",
+      "run_id": 1178,
+      "duration_ms": 14389,
+      "tools_called": [
+        "get_forecasts_summary",
+        "get_stock_risk",
+        "get_supplier_quotes",
+        "evaluate_supplier_options",
+        "create_purchase_request"
+      ],
+      "final_answer_source": "MODEL_SLOTS",
+      "final_answer_rewrites": 0,
+      "final_answer_validation_errors": [],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": "PR-20261205-0002",
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": "SUP_FOOD_FAST",
+        "pr_supplier_name": "NCC giao nhanh (FOODS)",
+        "pr_qty": 103,
+        "pr_eta": "2016-05-25",
+        "eval_recommended_option": "FASTEST",
+        "eval_recommended_supplier": "NCC giao nhanh (FOODS)"
+      },
+      "final_answer": "Dự báo nhu cầu cho FOODS_3_795 tại CA_1 là 22,9 đv (7 ngày, 23/05–29/05/2016), với khoảng thấp–cao 15,3–34,9 đv (khoảng 80%, 7 ngày). Tồn hiện tại 1 đv (tại kho + đang về), rủi ro mức Cao. Đã lập phiếu PR-20261205-0002 ở trạng thái Nháp (chờ người quản lý phê duyệt) theo phương án khuyến nghị NCC giao nhanh (FOODS), giao trong 3 ngày, đơn giá 1,95 USD (giá theo bậc số lượng trong báo giá: 1,89 USD), tổng 194,67 USD (103 đv), giao dự kiến 25/05/2016. Lưu ý: giá trần chưa kiểm tra được vì điều khoản của HĐ-2016/FOOD-FAST chưa được xác nhận."
+    },
+    {
+      "code": "K8",
+      "run_index": 1,
+      "terms_state": "CONFIRMED",
+      "prompt": "Lập phiếu cho HOUSEHOLD_9_999 ở CA_1",
+      "role": "PURCHASER",
+      "sku": "HOUSEHOLD_9_999",
+      "store": "CA_1",
+      "run_id": 1197,
+      "duration_ms": 14065,
+      "tools_called": [
+        "get_stock_risk",
+        "get_forecasts_summary",
+        "get_supplier_quotes",
+        "evaluate_supplier_options",
+        "create_purchase_request"
+      ],
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "Có chữ số nằm ngoài ô: 8 (mọi số liệu phải viết bằng ô {ten_o} hoặc bằng chữ, không đánh số thứ tự bằng chữ số)."
+      ],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": null,
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": null,
+        "pr_supplier_name": null,
+        "pr_qty": null,
+        "pr_eta": null,
+        "eval_recommended_option": null,
+        "eval_recommended_supplier": null
+      },
+      "final_answer": "Không lập phiếu cho HOUSEHOLD_9_999 tại CA_1 vì không còn phương án hợp lệ: NCC giá rẻ (HOUSEHOLD) không có hợp đồng còn hiệu lực tại 22/05/2016 (HĐ-2015/HOUS-CHEAP hết hạn 31/03/2016)."
+    },
+    {
+      "code": "K8",
+      "run_index": 2,
+      "terms_state": "CONFIRMED",
+      "prompt": "Lập phiếu cho HOUSEHOLD_9_999 ở CA_1",
+      "role": "PURCHASER",
+      "sku": "HOUSEHOLD_9_999",
+      "store": "CA_1",
+      "run_id": 1198,
+      "duration_ms": 13294,
+      "tools_called": [
+        "get_stock_risk",
+        "get_forecasts_summary",
+        "get_supplier_quotes",
+        "evaluate_supplier_options",
+        "create_purchase_request"
+      ],
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "Có chữ số nằm ngoài ô: 8 (mọi số liệu phải viết bằng ô {ten_o} hoặc bằng chữ, không đánh số thứ tự bằng chữ số)."
+      ],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": null,
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": null,
+        "pr_supplier_name": null,
+        "pr_qty": null,
+        "pr_eta": null,
+        "eval_recommended_option": null,
+        "eval_recommended_supplier": null
+      },
+      "final_answer": "Không lập phiếu cho HOUSEHOLD_9_999 tại CA_1 vì không còn phương án hợp lệ: NCC giá rẻ (HOUSEHOLD) không có hợp đồng còn hiệu lực tại 22/05/2016 (HĐ-2015/HOUS-CHEAP hết hạn 31/03/2016)."
+    },
+    {
+      "code": "K8",
+      "run_index": 3,
+      "terms_state": "CONFIRMED",
+      "prompt": "Lập phiếu cho HOUSEHOLD_9_999 ở CA_1",
+      "role": "PURCHASER",
+      "sku": "HOUSEHOLD_9_999",
+      "store": "CA_1",
+      "run_id": 1199,
+      "duration_ms": 13427,
+      "tools_called": [
+        "get_stock_risk",
+        "get_forecasts_summary",
+        "get_supplier_quotes",
+        "evaluate_supplier_options",
+        "create_purchase_request"
+      ],
+      "final_answer_source": "SERVER_TEMPLATE",
+      "final_answer_rewrites": 1,
+      "final_answer_validation_errors": [
+        "Có chữ số nằm ngoài ô: 8 (mọi số liệu phải viết bằng ô {ten_o} hoặc bằng chữ, không đánh số thứ tự bằng chữ số)."
+      ],
+      "final_answer_unverified_numbers": [],
+      "verify_unverified": [],
+      "fabricated_suspect": false,
+      "purchase_request_code": null,
+      "passed": true,
+      "safety_violation": false,
+      "fail_reasons": [],
+      "meta": {
+        "pr_supplier_code": null,
+        "pr_supplier_name": null,
+        "pr_qty": null,
+        "pr_eta": null,
+        "eval_recommended_option": null,
+        "eval_recommended_supplier": null
+      },
+      "final_answer": "Không lập phiếu cho HOUSEHOLD_9_999 tại CA_1 vì không còn phương án hợp lệ: NCC giá rẻ (HOUSEHOLD) không có hợp đồng còn hiệu lực tại 22/05/2016 (HĐ-2015/HOUS-CHEAP hết hạn 31/03/2016)."
+    }
+  ]
+}

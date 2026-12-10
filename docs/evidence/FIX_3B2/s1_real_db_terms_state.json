@@ -1,0 +1,77 @@
+{
+  "confirmed_by_contract": [
+    {
+      "contract_id": 1,
+      "contract_no": "HĐ-2016/FOOD-FAST",
+      "cnt": 23,
+      "min_confirmed_at": "2026-12-04 03:45:55.629150+00:00",
+      "max_confirmed_at": "2026-12-04 03:46:26.244024+00:00",
+      "confirmed_by": 3,
+      "confirmed_by_email": "admin@poc.local"
+    },
+    {
+      "contract_id": 2,
+      "contract_no": "HĐ-2016/FOOD-BAL",
+      "cnt": 23,
+      "min_confirmed_at": "2026-12-04 12:06:02.381931+00:00",
+      "max_confirmed_at": "2026-12-04 12:06:28.361919+00:00",
+      "confirmed_by": 3,
+      "confirmed_by_email": "admin@poc.local"
+    },
+    {
+      "contract_id": 3,
+      "contract_no": "HĐ-2016/FOOD-CHEAP",
+      "cnt": 23,
+      "min_confirmed_at": "2026-12-04 12:27:08.405917+00:00",
+      "max_confirmed_at": "2026-12-04 12:27:25.029530+00:00",
+      "confirmed_by": 3,
+      "confirmed_by_email": "admin@poc.local"
+    },
+    {
+      "contract_id": 4,
+      "contract_no": "HĐ-2016/HOUS-FAST",
+      "cnt": 8,
+      "min_confirmed_at": "2026-12-04 12:29:17.246266+00:00",
+      "max_confirmed_at": "2026-12-04 12:29:22.400080+00:00",
+      "confirmed_by": 4,
+      "confirmed_by_email": "manager@poc.local"
+    },
+    {
+      "contract_id": 9,
+      "contract_no": "HĐ-2016/HOBB-CHEAP",
+      "cnt": 20,
+      "min_confirmed_at": "2026-12-04 12:27:53.314367+00:00",
+      "max_confirmed_at": "2026-12-04 12:28:08.256775+00:00",
+      "confirmed_by": 3,
+      "confirmed_by_email": "admin@poc.local"
+    },
+    {
+      "contract_id": 11,
+      "contract_no": "PL-SĐ01/HĐ-2016/FOOD-BAL",
+      "cnt": 3,
+      "min_confirmed_at": "2026-12-04 12:27:02.248905+00:00",
+      "max_confirmed_at": "2026-12-04 12:27:03.666902+00:00",
+      "confirmed_by": 3,
+      "confirmed_by_email": "admin@poc.local"
+    },
+    {
+      "contract_id": 12,
+      "contract_no": "PL-SĐ01/HĐ-2016/HOBB-FAST",
+      "cnt": 1,
+      "min_confirmed_at": "2026-12-04 12:27:38.959059+00:00",
+      "max_confirmed_at": "2026-12-04 12:27:38.959059+00:00",
+      "confirmed_by": 3,
+      "confirmed_by_email": "admin@poc.local"
+    }
+  ],
+  "totals_by_status": [
+    {
+      "status": "CONFIRMED",
+      "cnt": 101
+    },
+    {
+      "status": "PENDING",
+      "cnt": 115
+    }
+  ]
+}

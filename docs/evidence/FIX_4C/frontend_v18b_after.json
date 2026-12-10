@@ -1,0 +1,126 @@
+{
+  "mode": "after",
+  "recorded_at": "2026-12-08T13:10:05.216Z",
+  "measurements": {
+    "viewer_idle_1440x900": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflowX": false,
+      "headerHeight": 56,
+      "conversationHeight": 740,
+      "footerHeight": 105,
+      "composerHeight": 38
+    },
+    "viewer_chat_1440x900": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflowX": false,
+      "headerHeight": 56,
+      "conversationHeight": 740,
+      "footerHeight": 105,
+      "composerHeight": 38
+    },
+    "viewer_chat_1024x768": {
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "scrollWidth": 1024,
+      "clientWidth": 1024,
+      "overflowX": false,
+      "headerHeight": 56,
+      "conversationHeight": 608,
+      "footerHeight": 105,
+      "composerHeight": 38
+    },
+    "viewer_idle_1024x768": {
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "scrollWidth": 1024,
+      "clientWidth": 1024,
+      "overflowX": false,
+      "headerHeight": 56,
+      "conversationHeight": 608,
+      "footerHeight": 105,
+      "composerHeight": 38
+    }
+  },
+  "checks": {
+    "viewer_idle_audit_group": {
+      "groupExists": true,
+      "headingText": "Kiểm toán",
+      "count": 5,
+      "svgCount": 0,
+      "texts": [
+        "Phiếu nào đã duyệt mà phương án được chọn có cảnh báo hợp đồng?",
+        "Những phiếu nào quản lý đổi phương án so với Agent? Lý do là gì?",
+        "Phiếu PR-20261205-0001 có tuân thủ hợp đồng không, căn cứ khoản nào?",
+        "NCC nào đang lệch dữ liệu với hợp đồng (MOQ, thời gian giao, giá vượt trần)?",
+        "Tổng giá trị phiếu đã duyệt với NCC giao chậm (FOODS) là bao nhiêu?"
+      ],
+      "popoverTriggerShownInIdle": false
+    },
+    "viewer_chat_trigger": {
+      "fixedBlockRemoved": true,
+      "exists": true,
+      "text": "Gợi ý",
+      "svgCount": 0
+    },
+    "viewer_chat_popover": {
+      "open": true,
+      "count": 5,
+      "svgCount": 0,
+      "texts": [
+        "Phiếu nào đã duyệt mà phương án được chọn có cảnh báo hợp đồng?",
+        "Những phiếu nào quản lý đổi phương án so với Agent? Lý do là gì?",
+        "Phiếu PR-20261205-0001 có tuân thủ hợp đồng không, căn cứ khoản nào?",
+        "NCC nào đang lệch dữ liệu với hợp đồng (MOQ, thời gian giao, giá vượt trần)?",
+        "Tổng giá trị phiếu đã duyệt với NCC giao chậm (FOODS) là bao nhiêu?"
+      ]
+    },
+    "select_fills_without_submit": {
+      "value": "Những phiếu nào quản lý đổi phương án so với Agent? Lý do là gì?",
+      "popoverClosed": true,
+      "focused": true,
+      "sending": false,
+      "closedByEsc": true,
+      "closedByOutside": true
+    },
+    "typing_key_by_key": {
+      "typed_chars": 14,
+      "jumps": 0,
+      "final_pos": 78
+    },
+    "role_visibility": {
+      "PURCHASER": {
+        "idleAuditCount": 0,
+        "chatHasTrigger": false
+      },
+      "MANAGER": {
+        "idleAuditCount": 5,
+        "chatHasTrigger": true
+      },
+      "ADMIN": {
+        "idleAuditCount": 5,
+        "chatHasTrigger": true
+      }
+    }
+  },
+  "screenshots": [
+    "d:\\filter\\docs\\screenshots\\v18b\\05-after-viewer-idle-1440x900.png",
+    "d:\\filter\\docs\\screenshots\\v18b\\06-after-viewer-chat-1440x900.png",
+    "d:\\filter\\docs\\screenshots\\v18b\\07-after-viewer-chat-popover-1440x900.png",
+    "d:\\filter\\docs\\screenshots\\v18b\\09-after-viewer-chat-1024x768.png",
+    "d:\\filter\\docs\\screenshots\\v18b\\08-after-viewer-idle-1024x768.png"
+  ]
+}

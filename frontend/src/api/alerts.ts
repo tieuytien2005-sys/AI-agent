@@ -1,5 +1,5 @@
 import client from './client'
-import type { Alert } from '../types'
+import type { Alert, SeriesStateItem } from '../types'
 
 function optNum(val: any): number | undefined {
   if (val === undefined || val === null || val === '') return undefined
@@ -22,6 +22,8 @@ function normalizeAlert(raw: Record<string, any>): Alert {
   const rawRisk = String(raw.risk_level || raw.severity || 'LOW').toUpperCase()
   const risk_level: Alert['risk_level'] =
     rawRisk === 'HIGH' ? 'HIGH' : rawRisk === 'MEDIUM' ? 'MEDIUM' : 'LOW'
+  const rawType = String(raw.alert_type || raw.risk_type || 'SHORTAGE').toUpperCase()
+  const alert_type: Alert['alert_type'] = rawType === 'EXCESS' ? 'EXCESS' : 'SHORTAGE'
 
   const onHand = Number(raw.on_hand ?? details.on_hand ?? 0)
   const onOrder = optNum(raw.on_order ?? details.on_order)
@@ -77,6 +79,7 @@ function normalizeAlert(raw: Record<string, any>): Alert {
     sku_code: String(raw.sku_code ?? ''),
     location_id: Number(raw.location_id ?? 1),
     location_code: String(raw.location_code ?? raw.store_code ?? 'CA_1'),
+    alert_type,
     risk_level,
     on_hand: onHand,
     safety_stock: optNum(raw.safety_stock ?? details.safety_stock),
@@ -102,10 +105,33 @@ function normalizeAlert(raw: Record<string, any>): Alert {
     risk_reason: riskReason,
     qty_note: details.qty_note ? String(details.qty_note) : null,
     days_of_cover: Number(raw.days_of_cover ?? details.days_of_cover ?? 0),
+    days_of_supply:
+      details.days_of_supply !== undefined && details.days_of_supply !== null
+        ? optNum(details.days_of_supply) ?? null
+        : null,
+    days_of_supply_display: details.days_of_supply_display
+      ? String(details.days_of_supply_display)
+      : null,
+    excess_qty: optNum(details.excess_qty) ?? 0,
+    suggested_action: details.suggested_action ? String(details.suggested_action) : null,
     status: raw.status === 'DISMISSED' ? 'DISMISSED' : 'OPEN',
     projected_date: raw.projected_date ? String(raw.projected_date) : undefined,
     avg_daily_demand: optNum(details.avg_daily_demand),
+    forecast_method: raw.forecast_method ? String(raw.forecast_method) : null,
+    data_status: raw.data_status ? String(raw.data_status) : null,
+    has_inventory:
+      raw.has_inventory !== undefined && raw.has_inventory !== null
+        ? Boolean(raw.has_inventory)
+        : null,
+    history_days: optNum(raw.history_days) ?? null,
+    lag_days: optNum(raw.lag_days) ?? null,
+    series_note: raw.series_note ? String(raw.series_note) : null,
   }
+}
+
+export const getSeriesState = async () => {
+  const res = await client.get<{ total: number; items: SeriesStateItem[] }>('/forecasts/series-state')
+  return { ...res, data: res.data?.items ?? [] }
 }
 
 export const getAlerts = async (status?: string) => {

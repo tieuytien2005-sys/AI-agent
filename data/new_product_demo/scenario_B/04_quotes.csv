@@ -1,0 +1,4 @@
+supplier_code,item_id,store_id,unit_cost,month,lead_time_days,moq,tier1_min_qty,tier1_discount,tier2_min_qty,tier2_discount
+SUP_HOBB_FAST,HOBBIES_2_901,HCM_1,3.40,2016-05,3,10,100,0.03,300,0.06
+SUP_HOBB_BAL,HOBBIES_2_901,HCM_1,3.00,2016-05,7,50,100,0.03,300,0.05
+SUP_HOBB_CHEAP,HOBBIES_2_901,HCM_1,2.70,2016-05,14,100,200,0.04,500,0.07
