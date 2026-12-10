@@ -33,8 +33,14 @@ from backend.scripts.bench_agent import (
 )
 
 QUESTIONS_PATH = ROOT_DIR / "backend" / "eval" / "questions_audit.json"
-EXPECTED_OUT_PATH = ROOT_DIR / "backend" / "eval" / "audit_fixture_expected.json"
 _PR_CODE_RE = re.compile(r"\bPR-\d{8}-\d{4}\b", re.IGNORECASE)
+
+
+def resolve_expected_out_path(out_arg: str | Path) -> Path:
+    """4D-1 (D4.2): Ghi audit_fixture_expected.json vào thư mục --out, không ghi đè file trong kho mã."""
+    p = Path(out_arg)
+    out_dir = p.parent if p.suffix.lower() == ".json" else p
+    return out_dir / "audit_fixture_expected.json"
 
 
 def _percentile(sorted_vals: List[float], pct: float) -> float:
@@ -199,7 +205,8 @@ def main() -> None:
         from backend.scripts.make_audit_fixture import FIXTURE_CHANGE_REASON, build_audit_fixture
 
         settings_meta = assert_default_settings_or_exit(args.allow_nondefault_settings)
-        expected = build_audit_fixture(out_path=EXPECTED_OUT_PATH, write_file=True)
+        expected_out_path = resolve_expected_out_path(args.out)
+        expected = build_audit_fixture(out_path=expected_out_path, write_file=True)
         prs = expected["fixture_prs"]
 
         raw_questions = json.loads(QUESTIONS_PATH.read_text(encoding="utf-8"))

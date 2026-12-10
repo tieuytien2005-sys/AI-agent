@@ -2804,21 +2804,25 @@ def validate_contract_answer(
         if k2_bad_nums:
             errors.append("K2: Có con số không xuất hiện trong đoạn được trích dẫn: " + ", ".join(k2_bad_nums))
 
-    # K5 (R5.2b + Fix 2B S4): topic_covered=False (hoặc đoạn được trích chưa phủ đủ từ chủ đề khi K2 không bắt nhầm nhãn) mà vẫn trả lời có con số
+    # K5 (R5.2b + Fix 2B S4 + 4D-1 D2): topic_covered=False (hoặc đoạn được trích chưa phủ đủ từ chủ đề bắt buộc) mà vẫn trả lời có con số
     topic_terms_k5 = [str(t) for t in (contract_result.get("topic_terms") or []) if str(t).strip()]
+    uncovered_k5 = [str(t) for t in (contract_result.get("uncovered_topic_terms") or []) if str(t).strip()]
     topic_covered_k5 = bool(contract_result.get("topic_covered", True))
     if topic_covered_k5 and cited_labels and topic_terms_k5 and not amend_changes and not k2_bad_nums:
-        from backend.agent.tools.contract_clauses import _has_vietnamese_diacritics, is_topic_covered
+        from backend.agent.tools.contract_clauses import _has_vietnamese_diacritics, uncovered_topic_terms
 
         cited_objs_k5 = [clause_by_label[lbl] for lbl in cited_labels if lbl in clause_by_label]
         q_acc_k5 = contract_result.get("query_has_accents")
         if q_acc_k5 is None and user_prompt:
             q_acc_k5 = _has_vietnamese_diacritics(user_prompt)
-        if cited_objs_k5 and not is_topic_covered(cited_objs_k5, topic_terms_k5, query_has_accents=q_acc_k5):
-            topic_covered_k5 = False
+        if cited_objs_k5:
+            missing_k5 = uncovered_topic_terms(cited_objs_k5, topic_terms_k5, query_has_accents=q_acc_k5)
+            if missing_k5:
+                topic_covered_k5 = False
+                uncovered_k5 = missing_k5
 
     if not topic_covered_k5 and answer_nums:
-        terms_txt = ", ".join(topic_terms_k5)
+        terms_txt = ", ".join(uncovered_k5 or topic_terms_k5)
         errors.append(
             f"K5: Các đoạn được trích chưa phủ đủ các từ chủ đề ({terms_txt}). Không được nêu con số suy diễn; nếu không có điều khoản nói trực tiếp, chỉ viết {{khong_tim_thay}}."
         )
@@ -3019,10 +3023,11 @@ def build_contract_prompt_instruction(
 
     slot_names = ", ".join(f"{{{k}}}" for k in slots)
     topic_terms = contract_result.get("topic_terms") or []
+    uncovered_terms = contract_result.get("uncovered_topic_terms") or topic_terms
     topic_covered = bool(contract_result.get("topic_covered", False))
-    if not topic_covered and topic_terms:
+    if not topic_covered and uncovered_terms:
         topic_note = (
-            f"Cảnh báo: các đoạn dưới đây không chứa từ chủ đề ({', '.join(topic_terms)}). "
+            f"Cảnh báo: các đoạn dưới đây không chứa từ chủ đề ({', '.join(uncovered_terms)}). "
             "Nếu KHÔNG đoạn nào nói về chủ đề được hỏi, chỉ viết đúng {khong_tim_thay}."
         )
     else:

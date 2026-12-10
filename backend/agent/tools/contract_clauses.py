@@ -4,8 +4,10 @@ from __future__ import annotations
 import datetime as dt
 import re
 import unicodedata
-from typing import Any, Dict, List, Optional, Tuple, Union
+from collections import defaultdict
+from typing import Any, Dict, Iterable, List, Optional, Tuple, Union
 
+import backend.core.config as config
 from backend.core.contract_ingest import compute_validity_status
 from backend.core.contract_search import (
     _strip_accents,
@@ -282,12 +284,263 @@ def extract_topic_terms(
     return dedup
 
 
-_ACCENTED_SYNONYMS: Dict[str, Tuple[str, ...]] = {
+# 4D-1 (D2): Nhóm khái niệm cốt lõi gắn với chủ đề điều khoản (cố định, không phụ thuộc câu hỏi)
+CORE_CLAUSE_CONCEPTS: frozenset[str] = frozenset({
+    "phạt",
+    "thanh toán",
+    "giao hàng",
+    "tối thiểu",
+    "tối đa",
+    "đổi",
+    "đổi trả",
+    "lỗi",
+    "trễ",
+    "chiết khấu",
+    "giá trần",
+    "đơn giá",
+    "hiệu lực",
+    "chấm dứt",
+    "trước hạn",
+    "bất khả kháng",
+    "tranh chấp",
+    "vận chuyển",
+    "thuế",
+    "thuế gtgt",
+    "xác nhận",
+    "moq",
+})
+
+# 4D-1 (D2): Bảng đồng nghĩa phổ thông theo khái niệm (20 mục <= 20, dùng chung có dấu & không dấu)
+CONCEPT_SYNONYMS: Dict[str, Tuple[str, ...]] = {
+    "sớm": ("sớm", "trước hạn"),
+    "trước hạn": ("trước hạn", "sớm"),
+    "dừng": ("dừng", "chấm dứt", "tạm ngừng"),
+    "trả tiền": ("trả tiền", "thanh toán"),
+    "thanh toán": ("thanh toán", "trả tiền"),
+    "tiền phạt": ("tiền phạt", "phạt"),
+    "chế tài": ("chế tài", "phạt", "bồi thường"),
+    "muộn": ("muộn", "trễ", "chậm"),
+    "chậm": ("chậm", "trễ", "muộn"),
+    "trễ": ("trễ", "muộn", "chậm"),
+    "giảm giá": ("giảm giá", "chiết khấu"),
+    "chiết khấu": ("chiết khấu", "giảm giá"),
+    "tối thiểu": ("tối thiểu", "moq"),
+    "moq": ("moq", "tối thiểu"),
     "tối đa": ("tối đa", "không quá"),
     "giá trần": ("giá trần", "đơn giá tối đa", "giá tối đa"),
-    "muộn": ("muộn", "trễ", "chậm"),
-    "chế tài": ("chế tài", "phạt", "bồi thường"),
+    "đổi trả": ("đổi trả", "đổi"),
+    "hết hạn": ("hết hạn", "hết hiệu lực"),
+    "dưới": ("dưới", "thấp hơn"),
+    "kiểm tra": ("kiểm tra", "kiểm đếm"),
 }
+
+_UNACC_CONCEPT_SYNONYMS: Dict[str, Tuple[str, ...]] = {}
+for _k, _vals in CONCEPT_SYNONYMS.items():
+    _uk = _strip_accents(_k)
+    _UNACC_CONCEPT_SYNONYMS[_uk] = tuple(dict.fromkeys(_UNACC_CONCEPT_SYNONYMS.get(_uk, ()) + _vals))
+
+_CORE_CONCEPTS_UNACC: frozenset[str] = frozenset(_strip_accents(c) for c in CORE_CLAUSE_CONCEPTS)
+_KNOWN_CONCEPT_UNITS_ACC: frozenset[str] = frozenset(CORE_CLAUSE_CONCEPTS | set(CONCEPT_SYNONYMS.keys()))
+_KNOWN_CONCEPT_UNITS_UNACC: frozenset[str] = frozenset(_strip_accents(u) for u in _KNOWN_CONCEPT_UNITS_ACC)
+
+_CORPUS_TOKEN_RE = re.compile(r"[0-9a-zà-ỹ_]+")
+_corpus_stats_cache_key: Optional[Tuple[str, int, int]] = None
+_corpus_stats_cache_val: Optional[Dict[str, Any]] = None
+
+
+def clear_corpus_topic_stats_cache() -> None:
+    """Xóa cache thống kê DF/mơ hồ của kho điều khoản (dùng trong test hoặc sau khi nạp hợp đồng)."""
+    global _corpus_stats_cache_key, _corpus_stats_cache_val
+    _corpus_stats_cache_key = None
+    _corpus_stats_cache_val = None
+
+
+def build_corpus_topic_stats(texts: Iterable[str]) -> Dict[str, Any]:
+    """
+    Tính DF (document frequency) cho từ đơn và cụm 2–3 từ cùng tập từ không dấu mơ hồ
+    (một dạng không dấu ứng với >= 2 dạng có dấu khác nhau trong kho).
+    """
+    acc_df: Dict[str, int] = defaultdict(int)
+    unacc_df: Dict[str, int] = defaultdict(int)
+    unacc_word_forms: Dict[str, set[str]] = defaultdict(set)
+    unacc_bigram_forms: Dict[str, set[str]] = defaultdict(set)
+
+    for raw in texts:
+        nfc = unicodedata.normalize("NFC", str(raw or "")).lower()
+        toks = _CORPUS_TOKEN_RE.findall(nfc)
+        if not toks:
+            continue
+        seen_acc: set[str] = set()
+        seen_unacc: set[str] = set()
+        for t in toks:
+            if len(t) < 2 or t.isdigit():
+                continue
+            seen_acc.add(t)
+            u = _strip_accents(t)
+            seen_unacc.add(u)
+            unacc_word_forms[u].add(t)
+        for i in range(len(toks) - 1):
+            bg = f"{toks[i]} {toks[i + 1]}"
+            seen_acc.add(bg)
+            ubg = _strip_accents(bg)
+            seen_unacc.add(ubg)
+            unacc_bigram_forms[ubg].add(bg)
+        for i in range(len(toks) - 2):
+            tg = f"{toks[i]} {toks[i + 1]} {toks[i + 2]}"
+            seen_acc.add(tg)
+            seen_unacc.add(_strip_accents(tg))
+        for item in seen_acc:
+            acc_df[item] += 1
+        for item in seen_unacc:
+            unacc_df[item] += 1
+
+    return {
+        "acc_df": dict(acc_df),
+        "unacc_df": dict(unacc_df),
+        "unacc_word_forms": {k: frozenset(v) for k, v in unacc_word_forms.items()},
+        "unacc_bigram_forms": {k: frozenset(v) for k, v in unacc_bigram_forms.items()},
+        "ambiguous_words": frozenset(k for k, v in unacc_word_forms.items() if len(v) > 1),
+        "ambiguous_bigrams": frozenset(k for k, v in unacc_bigram_forms.items() if len(v) > 1),
+    }
+
+
+def get_corpus_topic_stats() -> Optional[Dict[str, Any]]:
+    """Nạp và lưu đệm thống kê DF/từ mơ hồ trên toàn bộ đoạn hợp đồng READY; tự làm mới khi kho đổi."""
+    global _corpus_stats_cache_key, _corpus_stats_cache_val
+    try:
+        fp_rows = execute_sql(
+            """SELECT COUNT(*) AS cnt, COALESCE(MAX(cc.id), 0) AS max_id
+               FROM contract_chunks cc
+               JOIN contracts c ON c.id = cc.contract_id
+               WHERE c.archived_at IS NULL AND c.ingest_status = 'READY'"""
+        )
+        if not fp_rows:
+            return None
+        key = (str(config.DATABASE_URL), int(fp_rows[0]["cnt"]), int(fp_rows[0]["max_id"]))
+        if _corpus_stats_cache_key == key and _corpus_stats_cache_val is not None:
+            return _corpus_stats_cache_val
+        if key[1] == 0:
+            _corpus_stats_cache_key = key
+            _corpus_stats_cache_val = build_corpus_topic_stats(())
+            return _corpus_stats_cache_val
+        rows = execute_sql(
+            """SELECT cc.text
+               FROM contract_chunks cc
+               JOIN contracts c ON c.id = cc.contract_id
+               WHERE c.archived_at IS NULL AND c.ingest_status = 'READY'"""
+        )
+        stats = build_corpus_topic_stats(str(r.get("text") or "") for r in rows)
+        _corpus_stats_cache_key = key
+        _corpus_stats_cache_val = stats
+        return stats
+    except Exception:
+        return None
+
+
+def _split_known_concepts(term: str, accented: bool) -> Optional[List[str]]:
+    """Tách cụm nhiều từ thành >= 2 đơn vị khái niệm đã biết (vd 'chấm dứt sớm' -> ['chấm dứt', 'sớm'])."""
+    words = term.split()
+    if len(words) < 2:
+        return None
+    units = _KNOWN_CONCEPT_UNITS_ACC if accented else _KNOWN_CONCEPT_UNITS_UNACC
+    n = len(words)
+    dp: List[Optional[List[str]]] = [None] * (n + 1)
+    dp[0] = []
+    for i in range(n):
+        if dp[i] is None:
+            continue
+        for j in range(i + 1, n + 1):
+            sub = " ".join(words[i:j])
+            if sub in units:
+                cand = dp[i] + [sub]
+                if dp[j] is None or len(cand) < len(dp[j]):
+                    dp[j] = cand
+    return dp[n] if (dp[n] is not None and len(dp[n]) >= 2) else None
+
+
+def _term_accented_variants(term: str, accented: bool) -> Tuple[str, ...]:
+    """Trả về tập biến thể có dấu (gồm đồng nghĩa) của term; rỗng nếu là từ không dấu ngoài bảng ánh xạ."""
+    if accented or _has_vietnamese_diacritics(term):
+        return tuple(dict.fromkeys((term,) + CONCEPT_SYNONYMS.get(term, ())))
+    acc_vars: List[str] = []
+    mapped = UNACCENTED_TOPIC_ACCENT_MAP.get(term)
+    if mapped:
+        for m in mapped:
+            acc_vars.append(m)
+            acc_vars.extend(CONCEPT_SYNONYMS.get(m, ()))
+    syn_vars = _UNACC_CONCEPT_SYNONYMS.get(term)
+    if syn_vars:
+        acc_vars.extend(syn_vars)
+    return tuple(dict.fromkeys(acc_vars))
+
+
+def _term_df_and_core(
+    term: str,
+    accented: bool,
+    stats: Optional[Dict[str, Any]],
+) -> Tuple[Optional[int], bool]:
+    """Trả về (df, is_core) cho một từ/cụm chủ đề. df=None khi chưa có thống kê kho."""
+    if _SKU_RE.fullmatch(term) or term in ("usd", "gtgt"):
+        df = int(stats["unacc_df"].get(term, 0)) if stats else None
+        return df, True
+    if term == "moq":
+        variants = _term_accented_variants("moq", True)
+        df = max((int(stats["acc_df"].get(v, 0)) for v in variants), default=0) if stats else None
+        return df, True
+
+    if accented or _has_vietnamese_diacritics(term):
+        variants = _term_accented_variants(term, True)
+        df = max((int(stats["acc_df"].get(v, 0)) for v in variants), default=0) if stats else None
+        is_core = any(v in CORE_CLAUSE_CONCEPTS for v in variants)
+        return df, is_core
+
+    variants = _term_accented_variants(term, False)
+    if variants:
+        df = max((int(stats["acc_df"].get(v, 0)) for v in variants), default=0) if stats else None
+        is_core = any(v in CORE_CLAUSE_CONCEPTS for v in variants)
+        return df, is_core
+
+    if stats is None:
+        return None, True
+    df = int(stats["unacc_df"].get(term, 0))
+    forms_map = stats["unacc_bigram_forms"] if " " in term else stats["unacc_word_forms"]
+    forms = forms_map.get(term, ())
+    is_core = (term in _CORE_CONCEPTS_UNACC) or any(f in CORE_CLAUSE_CONCEPTS for f in forms)
+    return df, is_core
+
+
+def _term_matches_text(
+    term: str,
+    text_nfc: str,
+    text_unacc: str,
+    accented: bool,
+    stats: Optional[Dict[str, Any]],
+) -> bool:
+    """Kiểm một từ/cụm chủ đề có xuất hiện trong text (có hỗ trợ đồng nghĩa, bản bỏ dấu chống mơ hồ, và cụm khái niệm)."""
+    if _SKU_RE.fullmatch(term) or term in ("usd", "gtgt"):
+        return _word_boundary_in(term, text_nfc)
+    if term == "moq":
+        return any(_word_boundary_in(v, text_nfc) for v in _term_accented_variants("moq", True))
+
+    if accented or _has_vietnamese_diacritics(term):
+        if any(_word_boundary_in(v, text_nfc) for v in _term_accented_variants(term, True)):
+            return True
+    else:
+        variants = _term_accented_variants(term, False)
+        if variants:
+            if any(_word_boundary_in(v, text_nfc) for v in variants):
+                return True
+        elif stats is not None:
+            # 4D-1 (D2.2): so với bản bỏ dấu theo ranh giới từ nếu không mơ hồ trong kho
+            ambig_set = stats["ambiguous_bigrams"] if " " in term else stats["ambiguous_words"]
+            if term not in ambig_set and _word_boundary_in(term, text_unacc):
+                return True
+
+    # 4D-1 (D2.4): cụm nhiều từ tách được thành các khái niệm đã biết -> phủ nếu mọi thành phần đều phủ
+    parts = _split_known_concepts(term, accented or _has_vietnamese_diacritics(term))
+    if parts:
+        return all(_term_matches_text(p, text_nfc, text_unacc, accented, stats) for p in parts)
+    return False
 
 
 def compute_topic_hits(
@@ -295,39 +548,96 @@ def compute_topic_hits(
     topic_terms: List[str],
     *,
     query_has_accents: Optional[bool] = None,
+    corpus_stats: Optional[Dict[str, Any]] = None,
 ) -> List[str]:
     """
-    Trả về danh sách từ chủ đề xuất hiện trong text của đoạn theo ranh giới từ (Fix 2B S4):
-    - Câu hỏi có dấu: so khớp chữ thường NFC, GIỮ DẤU ('phạt' không khớp 'phát sinh').
-    - Câu hỏi không dấu: từ chủ đề chỉ khớp khi text chứa từ có dấu tương ứng trong UNACCENTED_TOPIC_ACCENT_MAP
-      (trừ mã SKU/ASCII thuần như moq); từ không có trong bảng coi là chưa phủ.
+    Trả về danh sách từ chủ đề xuất hiện trong text của đoạn theo ranh giới từ (Fix 2B S4 + 4D-1 D2):
+    - Câu hỏi có dấu: so khớp chữ thường NFC (giữ dấu) kèm đồng nghĩa CONCEPT_SYNONYMS và cụm khái niệm.
+    - Câu hỏi không dấu: từ mơ hồ trong kho hoặc có trong UNACCENTED_TOPIC_ACCENT_MAP phải khớp bản có dấu;
+      từ không mơ hồ được so trực tiếp với bản bỏ dấu của đoạn theo ranh giới từ.
     """
     if not text or not topic_terms:
         return []
     text_nfc = unicodedata.normalize("NFC", text).lower()
+    text_unacc = _strip_accents(text_nfc)
     if query_has_accents is None:
         query_has_accents = any(_has_vietnamese_diacritics(t) for t in topic_terms)
+    stats = corpus_stats if corpus_stats is not None else get_corpus_topic_stats()
 
     hits: List[str] = []
     for raw_term in topic_terms:
         term = unicodedata.normalize("NFC", str(raw_term or "")).strip().lower()
         if not term:
             continue
-        if _SKU_RE.fullmatch(term) or term in ("moq", "usd", "gtgt"):
-            if _word_boundary_in(term, text_nfc):
-                hits.append(raw_term)
-            continue
-        if query_has_accents or _has_vietnamese_diacritics(term):
-            # Giữ dấu, so theo ranh giới từ
-            variants = _ACCENTED_SYNONYMS.get(term, (term,))
-            if any(_word_boundary_in(v, text_nfc) for v in variants):
-                hits.append(raw_term)
-        else:
-            # S4.3: câu hỏi không dấu -> chỉ khớp nếu có trong UNACCENTED_TOPIC_ACCENT_MAP và text chứa bản có dấu
-            mapped = UNACCENTED_TOPIC_ACCENT_MAP.get(term)
-            if mapped and any(_word_boundary_in(m, text_nfc) for m in mapped):
-                hits.append(raw_term)
+        if _term_matches_text(term, text_nfc, text_unacc, bool(query_has_accents), stats):
+            hits.append(raw_term)
     return hits
+
+
+def uncovered_topic_terms(
+    clauses: List[Dict[str, Any]],
+    topic_terms: List[str],
+    *,
+    query_has_accents: Optional[bool] = None,
+    corpus_stats: Optional[Dict[str, Any]] = None,
+) -> List[str]:
+    """
+    4D-1 (D2): Trả về danh sách từ chủ đề bắt buộc chưa được phủ bởi clauses:
+    - Từ không có trong kho (DF = 0): bắt buộc phủ -> chặn khái niệm ngoài hợp đồng.
+    - Từ thuộc nhóm khái niệm cốt lõi (CORE_CLAUSE_CONCEPTS) hoặc SKU: bắt buộc phủ trong đoạn được trích.
+    - Từ có trong kho (DF >= 1) nhưng không thuộc nhóm cốt lõi (vd 'mua', 'tháng', 'báo'): không chặn.
+    - Cụm nhiều từ tách được thành các khái niệm đã biết: đã phủ nếu từng thành phần đều được phủ.
+    """
+    if not topic_terms:
+        return []
+    if not clauses:
+        return list(topic_terms)
+    if query_has_accents is None:
+        query_has_accents = any(_has_vietnamese_diacritics(t) for t in topic_terms)
+    stats = corpus_stats if corpus_stats is not None else get_corpus_topic_stats()
+
+    covered: set[str] = set()
+    clause_pairs: List[Tuple[str, str]] = []
+    for cl in clauses:
+        c_txt = str(cl.get("text") or "")
+        c_nfc = unicodedata.normalize("NFC", c_txt).lower()
+        clause_pairs.append((c_nfc, _strip_accents(c_nfc)))
+        hits = cl.get("topic_hits")
+        if hits is None:
+            hits = compute_topic_hits(
+                c_txt,
+                topic_terms,
+                query_has_accents=query_has_accents,
+                corpus_stats=stats,
+            )
+        covered.update(hits)
+
+    missing: List[str] = []
+    for raw_term in topic_terms:
+        term = unicodedata.normalize("NFC", str(raw_term or "")).strip().lower()
+        if not term or raw_term in covered:
+            continue
+        term_acc = bool(query_has_accents) or _has_vietnamese_diacritics(term)
+        parts = _split_known_concepts(term, term_acc)
+        if parts:
+            # Cụm khái niệm ghép: chỉ coi là đã phủ nếu từng thành phần đặc trưng đều phủ (kể cả qua đồng nghĩa)
+            if not all(
+                any(_term_matches_text(p, c_nfc, c_unacc, bool(query_has_accents), stats) for c_nfc, c_unacc in clause_pairs)
+                for p in parts
+            ):
+                missing.append(raw_term)
+            continue
+
+        df, is_core = _term_df_and_core(term, term_acc, stats)
+        # Khi không kết nối DB (stats=None -> df=None), quay về chế độ an toàn bắt buộc mọi từ
+        must_cover = (df is None) or (df == 0) or is_core
+        if must_cover:
+            if not any(
+                _term_matches_text(term, c_nfc, c_unacc, bool(query_has_accents), stats)
+                for c_nfc, c_unacc in clause_pairs
+            ):
+                missing.append(raw_term)
+    return missing
 
 
 def is_topic_covered(
@@ -335,26 +645,17 @@ def is_topic_covered(
     topic_terms: List[str],
     *,
     query_has_accents: Optional[bool] = None,
+    corpus_stats: Optional[Dict[str, Any]] = None,
 ) -> bool:
-    """
-    S4.3: Yêu cầu MỌI từ chủ đề còn lại phải xuất hiện trong ít nhất một đoạn.
-    Nếu topic_terms rỗng thì trả True.
-    """
-    if not topic_terms:
-        return True
-    if not clauses:
-        return False
-    covered: set[str] = set()
-    for cl in clauses:
-        hits = cl.get("topic_hits")
-        if hits is None:
-            hits = compute_topic_hits(
-                str(cl.get("text") or ""),
-                topic_terms,
-                query_has_accents=query_has_accents,
-            )
-        covered.update(hits)
-    return all(t in covered for t in topic_terms)
+    """Kiểm tra các đoạn clauses có phủ đủ các từ chủ đề bắt buộc theo quy tắc K5 (4D-1 D2) không."""
+    return len(
+        uncovered_topic_terms(
+            clauses,
+            topic_terms,
+            query_has_accents=query_has_accents,
+            corpus_stats=corpus_stats,
+        )
+    ) == 0
 
 
 def _normalize_as_of(as_of: Optional[Union[dt.date, str]], fallback_text: str = "") -> Optional[str]:
@@ -576,14 +877,22 @@ def search_contract_clauses(
     topic_terms = extract_topic_terms(topic_source, supplier=effective_supplier, supplier_name=sup_name)
 
     clauses = res.get("clauses") or []
+    corpus_stats = get_corpus_topic_stats()
     for cl in clauses:
         hits = compute_topic_hits(
             str(cl.get("text") or ""),
             topic_terms,
             query_has_accents=query_has_accents,
+            corpus_stats=corpus_stats,
         )
         cl["topic_hits"] = hits
-    topic_covered = is_topic_covered(clauses, topic_terms, query_has_accents=query_has_accents)
+    missing_topic_terms = uncovered_topic_terms(
+        clauses,
+        topic_terms,
+        query_has_accents=query_has_accents,
+        corpus_stats=corpus_stats,
+    )
+    topic_covered = len(missing_topic_terms) == 0
 
     sup_id = int(res["supplier"]["id"]) if isinstance(res.get("supplier"), dict) and res["supplier"].get("id") is not None else None
     amendment_changes = _load_amendment_changes(
@@ -618,6 +927,7 @@ def search_contract_clauses(
     res["query"] = effective_query
     res["query_has_accents"] = query_has_accents
     res["topic_terms"] = topic_terms
+    res["uncovered_topic_terms"] = [] if topic_covered else missing_topic_terms
     res["topic_covered"] = topic_covered
     res["amendment_changes"] = amendment_changes
     return res

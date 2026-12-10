@@ -15,11 +15,13 @@ import csv
 import datetime as dt
 import json
 import math
+import os
 import re
 import sys
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import urlparse
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 if str(ROOT_DIR) not in sys.path:
@@ -655,17 +657,54 @@ def run_agent_eval(
     }
 
 
+def _db_name_from_url(url: str) -> str:
+    """Trích tên database từ chuỗi kết nối PostgreSQL."""
+    cleaned = (url or "").strip().replace("postgresql+psycopg://", "postgresql://", 1)
+    return urlparse(cleaned).path.lstrip("/").strip()
+
+
+def configure_database_url(database_url: Optional[str]) -> str:
+    """
+    4D-1 (D4.1): Thiết lập DATABASE_URL theo --database-url; nếu không truyền mà DB đích là
+    'procurement' thì từ chối chạy để tránh ghi bẩn agent_runs vào DB thật.
+    """
+    import backend.core.config as cfg
+
+    if database_url and str(database_url).strip():
+        os.environ["DATABASE_URL"] = str(database_url).strip()
+        active_url = cfg.reload_database_url()
+        try:
+            from backend.agent.tools.contract_clauses import clear_corpus_topic_stats_cache
+
+            clear_corpus_topic_stats_cache()
+        except Exception:
+            pass
+        return active_url
+
+    active_url = cfg.get_database_url()
+    if _db_name_from_url(active_url).lower() == "procurement":
+        raise SystemExit(
+            "TỪ CHỐI CHẠY: eval_contract_qa.py đang trỏ vào DB thật 'procurement' (có ghi bảng agent_runs).\n"
+            "Hãy tạo DB tạm (khôi phục từ backup/*.dump hoặc nhân bản template) rồi truyền:\n"
+            "  python backend/scripts/eval_contract_qa.py --database-url postgresql+psycopg://app:<pass>@localhost:5432/<ten_db_tam>"
+        )
+    return active_url
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Đánh giá 40 câu hỏi hợp đồng (1B --search-only và 1C đầu cuối)")
     parser.add_argument("--search-only", action="store_true", help="Chỉ chạy tầng tìm kiếm R4 (không gọi Qwen)")
     parser.add_argument("--no-supplier", action="store_true", help="Chạy --search-only với supplier=None")
     parser.add_argument("--no-warmup", action="store_true", help="Không chạy câu khởi động trước khi đo")
+    parser.add_argument("--database-url", type=str, default=None, help="Chuỗi kết nối DB tạm (bắt buộc nếu DB mặc định là procurement)")
     parser.add_argument("--qa-file", type=Path, default=DEFAULT_QA_PATH)
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument("--csv-prefix", type=str, default="contract_qa", help="Tiền tố tên file CSV")
     parser.add_argument("--json-out", type=Path, default=None, help="Ghi tóm tắt JSON ra file")
     parser.add_argument("--allow-nondefault-settings", action="store_true", help="Cho phép chạy bộ đo khi cấu hình khác mặc định")
     args = parser.parse_args()
+
+    configure_database_url(args.database_url)
 
     from backend.core.settings import assert_default_settings_or_exit
 
