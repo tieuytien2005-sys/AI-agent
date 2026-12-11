@@ -28,6 +28,16 @@ docs/evidence/_old_backup_logs/
 docs/evidence/CHOT_SO_LIEU/
 docs/evidence/CHOT_SO_LIEU_2/
 
+# Local prompts & reports (do not push)
+docs/PROMPT_FIX_4D1_SUA_K5.md
+docs/PROMPT_FIX_4D2_DO_CHINH_THUC.md
+docs/PROMPT_KIEM_CHUNG_CUOI_A_FRONTEND.md
+docs/PROMPT_KIEM_CHUNG_CUOI_B_BACKEND.md
+BACKEND_FIX_REPORT_4D1.md
+BACKEND_REPORT_CHOT_SO_LIEU.md
+BACKEND_REPORT_CHOT_SO_LIEU_2.md
+REDESIGN_REPORT_V19.md
+
 # IDE & Editor files
 .vscode/
 .idea/
