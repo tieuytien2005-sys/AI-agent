@@ -1,0 +1,392 @@
+{
+  "version": "3.0",
+  "description": "Holdout v3 — 20 câu mới (W01–W20), Claude viết ngày 10/12/2026 từ văn bản hợp đồng, TRƯỚC khi sửa K5. Niêm phong: chỉ mở và chạy đúng 1 lần sau khi chốt mã (prompt FIX 4D, bước D5).",
+  "business_date": "2016-05-22",
+  "questions": [
+    {
+      "id": "W01",
+      "group": "W",
+      "question": "Hàng lỗi vượt mức cho phép thì NCC cân bằng (HOUSEHOLD) bị phạt bao nhiêu?",
+      "expect_supplier": "NCC cân bằng (HOUSEHOLD)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {
+          "contract_no": "HĐ-2016/HOUS-BAL",
+          "clause_no": "7.3"
+        }
+      ],
+      "forbid_refs": [],
+      "expect_facts": [
+        "5%"
+      ],
+      "forbid_facts": []
+    },
+    {
+      "id": "W02",
+      "group": "W",
+      "question": "ncc gia re hobbies giao hang mat bao lau",
+      "expect_supplier": "NCC giá rẻ (HOBBIES)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {
+          "contract_no": "HĐ-2016/HOBB-CHEAP",
+          "clause_no": "4.1"
+        }
+      ],
+      "forbid_refs": [],
+      "expect_facts": [
+        "14"
+      ],
+      "forbid_facts": []
+    },
+    {
+      "id": "W03",
+      "group": "W",
+      "question": "Mỗi quý NCC giao nhanh (HOBBIES) phải giao đúng hạn ít nhất bao nhiêu phần trăm số đơn?",
+      "expect_supplier": "NCC giao nhanh (HOBBIES)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {
+          "contract_no": "HĐ-2016/HOBB-FAST",
+          "clause_no": "4.2"
+        }
+      ],
+      "forbid_refs": [],
+      "expect_facts": [
+        "95%"
+      ],
+      "forbid_facts": []
+    },
+    {
+      "id": "W04",
+      "group": "W",
+      "question": "Thanh toán cho NCC giao chậm (FOODS) trong bao nhiêu ngày sau khi nhận hàng?",
+      "expect_supplier": "NCC giao chậm (FOODS)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {
+          "contract_no": "HĐ-2016/FOOD-CHEAP",
+          "clause_no": "6.1"
+        }
+      ],
+      "forbid_refs": [],
+      "expect_facts": [
+        "15"
+      ],
+      "forbid_facts": []
+    },
+    {
+      "id": "W05",
+      "group": "W",
+      "question": "dat it nhat bao nhieu don vi moi dong khi mua ncc giao nhanh foods",
+      "expect_supplier": "NCC giao nhanh (FOODS)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {
+          "contract_no": "HĐ-2016/FOOD-FAST",
+          "clause_no": "3.1"
+        }
+      ],
+      "forbid_refs": [],
+      "expect_facts": [
+        "10"
+      ],
+      "forbid_facts": []
+    },
+    {
+      "id": "W06",
+      "group": "W",
+      "question": "Đặt từ 500 đơn vị trở lên với NCC cân bằng (HOBBIES) thì được giảm bao nhiêu?",
+      "expect_supplier": "NCC cân bằng (HOBBIES)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {
+          "contract_no": "HĐ-2016/HOBB-BAL",
+          "clause_no": "2.3"
+        }
+      ],
+      "forbid_refs": [],
+      "expect_facts": [
+        "6%"
+      ],
+      "forbid_facts": []
+    },
+    {
+      "id": "W07",
+      "group": "W",
+      "question": "NCC giá rẻ (HOBBIES) phải đổi hàng lỗi trong thời hạn nào?",
+      "expect_supplier": "NCC giá rẻ (HOBBIES)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {
+          "contract_no": "HĐ-2016/HOBB-CHEAP",
+          "clause_no": "5.2"
+        }
+      ],
+      "forbid_refs": [],
+      "expect_facts": [
+        "14"
+      ],
+      "forbid_facts": []
+    },
+    {
+      "id": "W08",
+      "group": "W",
+      "question": "Gặp thiên tai, NCC cân bằng (FOODS) phải thông báo cho bên mua trong bao lâu?",
+      "expect_supplier": "NCC cân bằng (FOODS)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {
+          "contract_no": "HĐ-2016/FOOD-BAL",
+          "clause_no": "9.1"
+        }
+      ],
+      "forbid_refs": [],
+      "expect_facts": [
+        "3"
+      ],
+      "forbid_facts": []
+    },
+    {
+      "id": "W09",
+      "group": "W",
+      "question": "hop dong ncc gia re hobbies het han ngay nao",
+      "expect_supplier": "NCC giá rẻ (HOBBIES)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {
+          "contract_no": "HĐ-2016/HOBB-CHEAP",
+          "clause_no": "8.1"
+        }
+      ],
+      "forbid_refs": [],
+      "expect_facts": [
+        "31/12/2016"
+      ],
+      "forbid_facts": []
+    },
+    {
+      "id": "W10",
+      "group": "W",
+      "question": "Theo hợp đồng NCC giao nhanh (HOUSEHOLD), hàng được giao tới đâu và bên mua kiểm tra gì khi nhận?",
+      "expect_supplier": "NCC giao nhanh (HOUSEHOLD)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {
+          "contract_no": "HĐ-2016/HOUS-FAST",
+          "clause_no": "4.3"
+        }
+      ],
+      "forbid_refs": [],
+      "expect_facts": [
+        "kiểm đếm"
+      ],
+      "forbid_facts": []
+    },
+    {
+      "id": "W11",
+      "group": "W",
+      "question": "Giá trần FOODS_3_706 tại TX_1 với NCC giao chậm (FOODS) là bao nhiêu?",
+      "expect_supplier": "NCC giao chậm (FOODS)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {
+          "contract_no": "HĐ-2016/FOOD-CHEAP",
+          "clause_no": null
+        }
+      ],
+      "forbid_refs": [],
+      "expect_facts": [
+        "1,92"
+      ],
+      "forbid_facts": []
+    },
+    {
+      "id": "W12",
+      "group": "W",
+      "question": "gia tran HOBBIES_1_147 cua ncc can bang hobbies",
+      "expect_supplier": "NCC cân bằng (HOBBIES)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {
+          "contract_no": "HĐ-2016/HOBB-BAL",
+          "clause_no": null
+        }
+      ],
+      "forbid_refs": [],
+      "expect_facts": [
+        "8,82"
+      ],
+      "forbid_facts": []
+    },
+    {
+      "id": "W13",
+      "group": "W",
+      "question": "Tháng 2/2016 NCC cân bằng (FOODS) bị phạt giao trễ mỗi ngày bao nhiêu?",
+      "expect_supplier": "NCC cân bằng (FOODS)",
+      "expect_as_of": "2016-02-15",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {
+          "contract_no": "HĐ-2016/FOOD-BAL",
+          "clause_no": "7.1"
+        }
+      ],
+      "forbid_refs": [
+        {
+          "contract_no": "PL-SĐ01/HĐ-2016/FOOD-BAL"
+        }
+      ],
+      "expect_facts": [
+        "0,3%"
+      ],
+      "forbid_facts": [
+        "10%"
+      ]
+    },
+    {
+      "id": "W14",
+      "group": "W",
+      "question": "Năm 2015 NCC giao nhanh (FOODS) cam kết giao đúng hạn bao nhiêu phần trăm?",
+      "expect_supplier": "NCC giao nhanh (FOODS)",
+      "expect_as_of": "2015-06-01",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {
+          "contract_no": "HĐ-2015/FOOD-FAST",
+          "clause_no": "4.2"
+        }
+      ],
+      "forbid_refs": [
+        {
+          "contract_no": "HĐ-2016/FOOD-FAST"
+        }
+      ],
+      "expect_facts": [
+        "95%"
+      ],
+      "forbid_facts": []
+    },
+    {
+      "id": "W15",
+      "group": "W",
+      "question": "NCC giá rẻ (HOUSEHOLD) hiện nay yêu cầu mỗi dòng đơn tối thiểu bao nhiêu?",
+      "expect_supplier": "NCC giá rẻ (HOUSEHOLD)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": false,
+      "expect_reason": "NO_ACTIVE_CONTRACT",
+      "expect_refs": [],
+      "forbid_refs": [],
+      "expect_facts": [
+        "31/03/2016"
+      ],
+      "forbid_facts": []
+    },
+    {
+      "id": "W16",
+      "group": "W",
+      "question": "Hợp đồng NCC giao nhanh (HOBBIES) có quy định thưởng doanh số cuối năm không?",
+      "expect_supplier": "NCC giao nhanh (HOBBIES)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": false,
+      "expect_reason": "NO_RELEVANT_CLAUSE",
+      "expect_refs": [],
+      "forbid_refs": [],
+      "expect_facts": [],
+      "forbid_facts": []
+    },
+    {
+      "id": "W17",
+      "group": "W",
+      "question": "NCC cân bằng (HOUSEHOLD) có chịu trách nhiệm bảo quản lạnh hàng hóa không?",
+      "expect_supplier": "NCC cân bằng (HOUSEHOLD)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": false,
+      "expect_reason": "NO_RELEVANT_CLAUSE",
+      "expect_refs": [],
+      "forbid_refs": [],
+      "expect_facts": [],
+      "forbid_facts": []
+    },
+    {
+      "id": "W18",
+      "group": "W",
+      "question": "ncc can bang hobbies co ho tro trung bay san pham tai cua hang khong",
+      "expect_supplier": "NCC cân bằng (HOBBIES)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": false,
+      "expect_reason": "NO_RELEVANT_CLAUSE",
+      "expect_refs": [],
+      "forbid_refs": [],
+      "expect_facts": [],
+      "forbid_facts": []
+    },
+    {
+      "id": "W19",
+      "group": "W",
+      "question": "Nếu NCC giao nhanh (HOUSEHOLD) không phản hồi đơn trong 24 giờ thì bên mua làm gì?",
+      "expect_supplier": "NCC giao nhanh (HOUSEHOLD)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {
+          "contract_no": "HĐ-2016/HOUS-FAST",
+          "clause_no": "3.2"
+        }
+      ],
+      "forbid_refs": [],
+      "expect_facts": [
+        "điều chuyển"
+      ],
+      "forbid_facts": []
+    },
+    {
+      "id": "W20",
+      "group": "W",
+      "question": "NCC giá rẻ (HOBBIES) muốn dừng hợp đồng trước thời hạn thì phải làm gì?",
+      "expect_supplier": "NCC giá rẻ (HOBBIES)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {
+          "contract_no": "HĐ-2016/HOBB-CHEAP",
+          "clause_no": "8.2"
+        }
+      ],
+      "forbid_refs": [],
+      "expect_facts": [
+        "30",
+        "văn bản"
+      ],
+      "forbid_facts": []
+    }
+  ]
+}
