@@ -20,7 +20,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_DB: procurement
           POSTGRES_USER: app
@@ -67,8 +67,10 @@ jobs:
       - name: Initialize PostgreSQL Schema & Permissions
         run: |
           sudo apt-get update && sudo apt-get install -y postgresql-client
-          PGPASSWORD=postgreSQL123 psql -h localhost -U app -d procurement -f db/schema.sql
-          PGPASSWORD=postgreSQL123 psql -h localhost -U app -d procurement -f db/permissions.sql
+          PGPASSWORD=postgreSQL123 psql -h localhost -U app -d procurement -v ON_ERROR_STOP=1 -f db/schema.sql
+          PGPASSWORD=postgreSQL123 psql -h localhost -U app -d procurement -v ON_ERROR_STOP=1 -f db/permissions.sql
+          PGPASSWORD=postgreSQL123 psql -h localhost -U app -d procurement -v ON_ERROR_STOP=1 -f db/migrations/2026120901_system_settings.sql
+          PGPASSWORD=postgreSQL123 psql -h localhost -U app -d procurement -v ON_ERROR_STOP=1 -f db/migrations/2026121001_medium_rop_multiplier.sql
 
       - name: Load Initial Dataset & Seed Test Data
         run: |
@@ -79,12 +81,96 @@ jobs:
           python -c "import pandas as pd; from backend.core.importers import import_quotes; res = import_quotes(pd.read_csv('data/generated/supplier_quotes_2016_06.csv'), user_id=1); assert res.rows_skipped == 0 and len(res.errors) == 0, res"
           python db/migrations/2026112602_sync_policy_lead_time.py --business-date 2016-05-22
           python db/migrations/2026112603_replace_dominated_default_supplier.py --business-date 2016-05-22
+          python backend/scripts/backfill_po_received_date.py
           MODEL_DIR=/tmp/ci_models python ml/save_forecasts.py --source db --train-until 2016-05-22
+          python - <<'PY'
+          import csv, hashlib
+          from pathlib import Path
+          import backend.core.contract_ingest as ci
+          from backend.core.contract_terms import extract_terms_for_contract
+          from backend.core.database import execute_sql
+          from backend.core.series_state import refresh_series_state
+          from backend.routers.alerts import run_alert_scan_internal
+          from backend.scripts.eval_term_extraction import build_expected_terms_from_answer_key
+
+          refresh_series_state()
+          run_alert_scan_internal()
+
+          # CI không chạy Ollama: nhúng vector 0 để nạp đủ 12 hợp đồng (chunks, tsv, phụ lục) và 216 điều khoản PENDING
+          ci.embed_texts = lambda texts, **kw: [[0.0] * 1024 for _ in texts]
+          with open("data/contracts/manifest.csv", encoding="utf-8-sig") as f:
+              rows = list(csv.DictReader(f))
+          rows.sort(key=lambda r: 1 if (r.get("contract_type") or "").upper() == "AMENDMENT" else 0)
+          sup_map = {r["code"]: int(r["id"]) for r in execute_sql("SELECT id, code FROM suppliers")}
+          cno_to_id = {}
+          for r in rows:
+              fp = Path("data/contracts") / r["file"]
+              dt_type = "AMENDMENT" if (r.get("contract_type") or "").upper() == "AMENDMENT" else "CONTRACT"
+              pid = cno_to_id[r["parent_contract_number"]] if dt_type == "AMENDMENT" else None
+              sha = hashlib.sha256(fp.read_bytes()).hexdigest()
+              ft = fp.suffix.lstrip(".").upper()
+              cid = execute_sql(
+                  """INSERT INTO contracts
+                       (supplier_id, contract_no, doc_type, parent_contract_id,
+                        effective_from, effective_to, file_path, file_sha256, file_type, uploaded_by)
+                     VALUES (%(sid)s, %(cno)s, %(dt)s, %(pid)s, %(ef)s, %(et)s, %(fp)s, %(sha)s, %(ft)s, 1)
+                     RETURNING id""",
+                  {
+                      "sid": sup_map[r["supplier_code"]],
+                      "cno": r["contract_number"],
+                      "dt": dt_type,
+                      "pid": pid,
+                      "ef": r["effective_from"],
+                      "et": r["effective_to"] or None,
+                      "fp": str(fp.resolve()),
+                      "sha": sha,
+                      "ft": ft,
+                  },
+              )[0]["id"]
+              cno_to_id[r["contract_number"]] = int(cid)
+              st = ci.ingest_contract(int(cid))
+              assert st.get("status") == "READY", st
+              extract_terms_for_contract(int(cid), use_llm=False, save=True)
+
+          exp = build_expected_terms_from_answer_key()
+          for cno, groups in exp.items():
+              cid = cno_to_id[cno]
+              for t in groups["LLM"]:
+                  ch = execute_sql(
+                      "SELECT id, text FROM contract_chunks WHERE contract_id = %(cid)s AND clause_no = %(cl)s LIMIT 1",
+                      {"cid": cid, "cl": t.get("clause_no")},
+                  )
+                  src_id = int(ch[0]["id"]) if ch else None
+                  quote = ch[0]["text"][:180] if ch else f"Điều khoản {t.get('clause_no') or ''}"
+                  execute_sql(
+                      """INSERT INTO contract_terms
+                           (contract_id, term_type, sku_code, store_code, min_qty, value_num,
+                            unit, clause_no, source_chunk_id, source_quote, extracted_by, status)
+                         VALUES (%(cid)s, %(tt)s, %(sku)s, %(st)s, %(mq)s, %(vn)s,
+                                 %(u)s, %(cl)s, %(scid)s, %(q)s, 'LLM', 'PENDING')
+                         ON CONFLICT DO NOTHING""",
+                      {
+                          "cid": cid,
+                          "tt": t["term_type"],
+                          "sku": t.get("sku_code"),
+                          "st": t.get("store_code"),
+                          "mq": t.get("min_qty"),
+                          "vn": t["value_num"],
+                          "u": t["unit"],
+                          "cl": t.get("clause_no"),
+                          "scid": src_id,
+                          "q": quote,
+                      },
+                  )
+          cnt = execute_sql("SELECT COUNT(*) AS c FROM contract_terms")[0]["c"]
+          assert len(cno_to_id) == 12 and cnt == 216, f"Expected 12 contracts / 216 terms, got {len(cno_to_id)} / {cnt}"
+          print(f"[CI seed] contracts={len(cno_to_id)}, contract_terms={cnt}")
+          PY
           PGPASSWORD=postgreSQL123 psql -h localhost -U app -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE procurement_test_template TEMPLATE procurement;"
 
       - name: Run Backend Tests
         run: |
-          pytest backend/tests ml/tests -v --timeout=120 -m "not llm and not ollama"
+          pytest backend/tests ml/tests -v --timeout=120 -m "not llm and not embed and not ollama"
 
 # ==============================================================================
 # CD Pipeline (Tạm ẩn - Bỏ comment khi sẵn sàng đóng gói và triển khai tự động)
