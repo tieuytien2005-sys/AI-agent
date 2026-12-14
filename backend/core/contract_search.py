@@ -393,6 +393,7 @@ def search_contract_clauses(
     as_of: Optional[dt.date | str] = None,
     top_k: Optional[int] = None,
     include_inactive: bool = False,
+    contract_ids: Optional[List[int]] = None,
 ) -> Dict[str, Any]:
     """Hàm tìm điều khoản dùng chung (R4): lọc NCC, hiệu lực, tìm kết hợp RRF, áp dụng phụ lục."""
     t0 = time.perf_counter()
@@ -446,11 +447,13 @@ def search_contract_clauses(
 
         supplier_id: Optional[int] = int(resolved_sup["id"]) if resolved_sup else None
 
-        # 2. Lọc hợp đồng hợp lệ tại as_of
+        # 2. Lọc hợp đồng hợp lệ tại as_of (và theo danh sách contract_ids khi người dùng nêu đích danh số hợp đồng)
+        restrict_cids = [int(cid) for cid in contract_ids] if contract_ids else None
         active_filter_sql = """
             c.archived_at IS NULL
             AND c.ingest_status = 'READY'
             AND (%(sid)s::bigint IS NULL OR c.supplier_id = %(sid)s)
+            AND (%(restrict_cids)s::bigint[] IS NULL OR c.id = ANY(%(restrict_cids)s))
         """
         if not include_inactive:
             active_filter_sql += """
@@ -480,7 +483,7 @@ def search_contract_clauses(
                 FROM contracts c
                 LEFT JOIN contracts p ON p.id = c.parent_contract_id
                 WHERE {active_filter_sql}""",
-            {"sid": supplier_id, "as_of": ref_date},
+            {"sid": supplier_id, "as_of": ref_date, "restrict_cids": restrict_cids},
         )
         if not eligible_rows:
             latest = _get_latest_contract_for_supplier(supplier_id, ref_date, db=db) if supplier_id else None

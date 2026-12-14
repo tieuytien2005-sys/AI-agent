@@ -8,6 +8,7 @@ from backend.core.config import OLLAMA_BASE_URL, OLLAMA_MODEL
 from backend.core.database import get_db, text
 from backend.core.lead_time import check_policy_consistency
 from backend.agent.orchestrator import cleanup_stale_agent_runs
+from backend.agent.tools.contract_clauses import get_corpus_topic_stats, get_known_contracts
 from backend.routers.agent import router as agent_router
 from backend.routers.auth import router as auth_router
 from backend.routers.requests import router as requests_router
@@ -44,9 +45,29 @@ async def _periodic_stale_runs_cleanup(interval_seconds: int = STALE_CLEANUP_INT
             logger.warning("Không thể dọn phiên Agent bị kẹt định kỳ: %s", exc)
 
 
+def _preload_contract_caches_sync() -> tuple[int, int]:
+    """4E (E5): Nạp sẵn bộ nhớ đệm thống kê DF K5 và danh sách số hợp đồng (không gọi mô hình nhúng)."""
+    stats = get_corpus_topic_stats()
+    contracts = get_known_contracts()
+    return (len(stats["acc_df"]) if isinstance(stats, dict) else 0), len(contracts)
+
+
+async def _preload_contract_caches_background() -> None:
+    try:
+        df_terms, contract_cnt = await asyncio.to_thread(_preload_contract_caches_sync)
+        logger.info(
+            "Đã nạp sẵn bộ nhớ đệm hợp đồng lúc khởi động: %d từ DF, %d số hợp đồng.",
+            df_terms,
+            contract_cnt,
+        )
+    except Exception as exc:
+        logger.warning("Không thể nạp sẵn bộ nhớ đệm hợp đồng lúc khởi động: %s", exc)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     cleanup_task: asyncio.Task | None = None
+    preload_task: asyncio.Task | None = None
     # 1. Kiểm tra kết nối CSDL PostgreSQL
     try:
         with get_db() as session:
@@ -80,17 +101,19 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.warning("Cảnh báo: Chưa thể kết nối tới Ollama API tại %s (%s). Vui lòng đảm bảo Ollama đang chạy.", OLLAMA_BASE_URL, e)
 
-    # 3. Tác vụ nền dọn phiên Agent bị kẹt mỗi 60 giây (Phần C)
+    # 3. Tác vụ nền dọn phiên Agent bị kẹt mỗi 60 giây (Phần C) và nạp sẵn cache hợp đồng (E5)
     cleanup_task = asyncio.create_task(_periodic_stale_runs_cleanup(STALE_CLEANUP_INTERVAL_SECONDS))
+    preload_task = asyncio.create_task(_preload_contract_caches_background())
     try:
         yield
     finally:
-        if cleanup_task is not None:
-            cleanup_task.cancel()
-            try:
-                await cleanup_task
-            except asyncio.CancelledError:
-                pass
+        for bg_task in (preload_task, cleanup_task):
+            if bg_task is not None and not bg_task.done():
+                bg_task.cancel()
+                try:
+                    await bg_task
+                except asyncio.CancelledError:
+                    pass
     logger.info("Ứng dụng FastAPI đang dừng.")
 
 

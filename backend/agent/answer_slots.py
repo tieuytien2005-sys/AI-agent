@@ -2377,6 +2377,10 @@ def build_contract_not_found_answer(
         else ""
     )
 
+    if reason == "CONTRACT_NOT_FOUND":
+        cno_q = str(contract_result.get("contract_no_query") or "").strip() or "được nêu"
+        return f"Không có hợp đồng số «{cno_q}» trong hệ thống."
+
     if reason == "NO_ACTIVE_CONTRACT":
         ncc = sup_name or "Nhà cung cấp này"
         latest = contract_result.get("latest_contract")
@@ -2416,6 +2420,202 @@ def build_contract_not_found_answer(
     topic = _extract_accented_topic(user_prompt or str(contract_result.get("query") or ""), terms)
     ncc = sup_name or "các nhà cung cấp"
     return f"Không tìm thấy điều khoản về «{topic}» trong hợp đồng còn hiệu lực của {ncc} tại ngày {as_of_vn}."
+
+
+def build_contract_overview_answer(
+    contract_result: Dict[str, Any],
+) -> Tuple[str, List[Dict[str, Any]]]:
+    """4E (E2): Mẫu server tổng quan một hợp đồng hoặc phụ lục, kèm trích dẫn mức hợp đồng."""
+    ov = contract_result.get("contract_overview") or {}
+    cno = str(ov.get("contract_no") or "").strip()
+    doc_type = str(ov.get("doc_type") or "CONTRACT").upper()
+    parent_no = str(ov.get("parent_contract_no") or "").strip()
+    sup_name = str(ov.get("supplier_name") or "").strip()
+    eff_from = fmt_date(ov.get("effective_from")) if ov.get("effective_from") else ""
+    eff_to = fmt_date(ov.get("effective_to")) if ov.get("effective_to") else ""
+    as_of_vn = fmt_date(contract_result.get("as_of")) if contract_result.get("as_of") else ""
+    st = str(ov.get("status") or "").upper()
+
+    if st == "EXPIRED":
+        status_phrase = f"đã hết hiệu lực ngày {eff_to}" if eff_to else "đã hết hiệu lực"
+    elif st == "NOT_YET_EFFECTIVE":
+        status_phrase = (
+            f"chưa có hiệu lực tại ngày {as_of_vn}, hiệu lực từ {eff_from}"
+            if (as_of_vn and eff_from)
+            else "chưa có hiệu lực"
+        )
+    else:
+        status_phrase = f"còn hiệu lực tại ngày {as_of_vn}" if as_of_vn else "còn hiệu lực"
+
+    period_txt = f"{eff_from}–{eff_to}" if (eff_from and eff_to) else (f"từ {eff_from}" if eff_from else "")
+    parent_note = f" (phụ lục sửa đổi của {parent_no})" if (doc_type == "AMENDMENT" and parent_no) else ""
+    lines: List[str] = [
+        f"{cno}{parent_note} — {sup_name}, hiệu lực {period_txt} ({status_phrase})."
+    ]
+
+    articles = ov.get("articles") or []
+    headings = [str(a.get("heading") or f"Điều {a.get('article_no')}").strip() for a in articles if isinstance(a, dict)]
+    sku_cnt = int(ov.get("appendix_sku_count") or 0)
+    if headings:
+        if sku_cnt > 0:
+            headings.append(f"Phụ lục 01 (giá trần {sku_cnt} mã hàng)")
+        lines.append(f"Gồm {len(articles)} điều: " + "; ".join(headings) + ".")
+    elif sku_cnt > 0:
+        lines.append(f"Phụ lục 01 (giá trần {sku_cnt} mã hàng).")
+
+    amendments = ov.get("amendments") or []
+    if amendments:
+        am_parts: List[str] = []
+        for am in amendments:
+            if not isinstance(am, dict):
+                continue
+            a_no = str(am.get("contract_no") or "").strip()
+            a_from = fmt_date(am.get("effective_from")) if am.get("effective_from") else ""
+            a_st = str(am.get("status") or "").upper()
+            if a_st == "ACTIVE":
+                a_lbl = "còn hiệu lực"
+            elif a_st == "NOT_YET_EFFECTIVE":
+                a_lbl = "chưa có hiệu lực"
+            else:
+                a_lbl = "đã hết hiệu lực"
+            eff_part = f" hiệu lực từ {a_from}" if a_from else ""
+            am_parts.append(f"{a_no}{eff_part} ({a_lbl})")
+        if am_parts:
+            lines.append("Phụ lục sửa đổi: " + "; ".join(am_parts) + ".")
+
+    example_target = sup_name or cno
+    lines.append(
+        f'Xem toàn văn tại trang Hồ sơ hợp đồng. Bạn có thể hỏi cụ thể, ví dụ: "phạt giao trễ của {example_target} là bao nhiêu?"'
+    )
+
+    citations = [{
+        "label": "hd_1",
+        "chunk_id": None,
+        "contract_id": ov.get("contract_id"),
+        "contract_no": cno,
+        "doc_type": doc_type,
+        "effective_from": ov.get("effective_from"),
+        "clause_ref": "Tổng quan phụ lục" if doc_type == "AMENDMENT" else "Tổng quan hợp đồng",
+        "page_start": None,
+    }]
+    return "\n".join(lines), citations
+
+
+def build_contract_list_answer(contract_result: Dict[str, Any]) -> str:
+    """4E (E3.1–E3.2): Bảng chữ dựng từ máy chủ liệt kê hợp đồng gốc, phụ lục và tình trạng tại ngày xét."""
+    cl_data = contract_result.get("contract_list") or {}
+    as_of_vn = fmt_date(contract_result.get("as_of")) if contract_result.get("as_of") else "hiện tại"
+    flt = str(cl_data.get("filter") or "ALL").upper()
+    exp_days = int(cl_data.get("expiring_soon_days") or 90)
+    items = cl_data.get("contracts") or []
+
+    if not items:
+        if flt == "EXPIRING_SOON":
+            active_cnt = int(cl_data.get("active_count") or 0)
+            soonest = fmt_date(cl_data.get("soonest_active_expiry")) if cl_data.get("soonest_active_expiry") else ""
+            soonest_days = cl_data.get("soonest_active_days_remaining")
+            tail = (
+                f" (hiện có {active_cnt} hợp đồng còn hiệu lực, hạn gần nhất là ngày {soonest}, còn {soonest_days} ngày)"
+                if (active_cnt > 0 and soonest and soonest_days is not None)
+                else ""
+            )
+            return f"Không có hợp đồng nào sắp hết hạn trong vòng {exp_days} ngày tính từ ngày {as_of_vn}{tail}."
+        if flt == "EXPIRED":
+            return f"Không có hợp đồng nào đã hết hiệu lực tại ngày {as_of_vn}."
+        if flt == "ACTIVE":
+            return f"Không có hợp đồng nào còn hiệu lực tại ngày {as_of_vn}."
+        return f"Hiện chưa có hợp đồng nào trong hệ thống tại ngày {as_of_vn}."
+
+    total_amends = sum(len(it.get("amendments") or []) for it in items if isinstance(it, dict))
+    if flt == "EXPIRED":
+        header = f"Các hợp đồng đã hết hiệu lực tại ngày {as_of_vn} ({len(items)} hợp đồng):"
+    elif flt == "ACTIVE":
+        amend_note = f", {total_amends} phụ lục" if total_amends else ""
+        header = f"Các hợp đồng còn hiệu lực tại ngày {as_of_vn} ({len(items)} hợp đồng gốc{amend_note}):"
+    elif flt == "EXPIRING_SOON":
+        header = f"Các hợp đồng sắp hết hạn trong vòng {exp_days} ngày tính từ ngày {as_of_vn} ({len(items)} hợp đồng):"
+    else:
+        amend_note = f", {total_amends} phụ lục" if total_amends else ""
+        header = f"Danh sách hợp đồng tại ngày {as_of_vn} ({len(items)} hợp đồng gốc{amend_note}):"
+
+    lines: List[str] = [header]
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        cno = str(it.get("contract_no") or "")
+        sup = str(it.get("supplier_name") or "")
+        ef = fmt_date(it.get("effective_from")) if it.get("effective_from") else ""
+        et = fmt_date(it.get("effective_to")) if it.get("effective_to") else ""
+        period = f"{ef}–{et}" if (ef and et) else (f"từ {ef}" if ef else "")
+        st = str(it.get("status") or "").upper()
+        if st == "ACTIVE":
+            dr = it.get("days_remaining")
+            st_txt = f"Còn hiệu lực (còn {dr} ngày)" if dr is not None else "Còn hiệu lực"
+        elif st == "EXPIRED":
+            st_txt = f"Đã hết hiệu lực ({et})" if et else "Đã hết hiệu lực"
+        else:
+            st_txt = f"Chưa có hiệu lực (từ {ef})" if ef else "Chưa có hiệu lực"
+        lines.append(f"- {cno} | {sup} | {period} | {st_txt}")
+        for am in it.get("amendments") or []:
+            if not isinstance(am, dict):
+                continue
+            a_no = str(am.get("contract_no") or "")
+            a_ef = fmt_date(am.get("effective_from")) if am.get("effective_from") else ""
+            a_et = fmt_date(am.get("effective_to")) if am.get("effective_to") else ""
+            a_period = f"{a_ef}–{a_et}" if (a_ef and a_et) else (f"từ {a_ef}" if a_ef else "")
+            a_st = str(am.get("status") or "").upper()
+            if a_st == "ACTIVE":
+                a_txt = "Còn hiệu lực"
+            elif a_st == "EXPIRED":
+                a_txt = f"Đã hết hiệu lực ({a_et})" if a_et else "Đã hết hiệu lực"
+            else:
+                a_txt = f"Chưa có hiệu lực (từ {a_ef})" if a_ef else "Chưa có hiệu lực"
+            lines.append(f"  + Phụ lục {a_no} | {a_period} | {a_txt}")
+    return "\n".join(lines)
+
+
+def build_contract_compare_unsupported_answer() -> str:
+    """4E (E3.3): Mẫu hướng dẫn phạm vi cho câu hỏi so sánh giá trị điều khoản giữa nhiều hợp đồng."""
+    return (
+        'Agent trả lời điều khoản theo từng NCC hoặc từng hợp đồng; hãy nêu rõ NCC hoặc số hợp đồng cần xem, '
+        'ví dụ: "Phạt giao trễ của NCC giao nhanh (FOODS) là bao nhiêu?" hoặc "HĐ-2016/HOUS-BAL phạt giao trễ tối đa bao nhiêu?".'
+    )
+
+
+def ensure_contract_status_prefix(
+    answer: str,
+    contract_result: Dict[str, Any],
+) -> str:
+    """4E (E1.3): Khi người dùng nêu đích danh hợp đồng đã hết/chưa có hiệu lực, bảo đảm câu trả lời nêu rõ tình trạng trước nội dung."""
+    tc = contract_result.get("target_contract")
+    if not isinstance(tc, dict) or not answer:
+        return answer
+    st = str(tc.get("status") or "").upper()
+    if st not in ("EXPIRED", "NOT_YET_EFFECTIVE"):
+        return answer
+    cno = str(tc.get("contract_no") or "").strip()
+    if not cno:
+        return answer
+    norm_ans = _strip_accents_lower(answer)
+    if st == "EXPIRED":
+        eff_to_vn = fmt_date(tc.get("effective_to")) if tc.get("effective_to") else ""
+        has_status = ("het hieu luc" in norm_ans or "het han" in norm_ans) and (not eff_to_vn or eff_to_vn in answer)
+        if has_status:
+            return answer
+        prefix = f"{cno} đã hết hiệu lực ngày {eff_to_vn}. " if eff_to_vn else f"{cno} đã hết hiệu lực. "
+        return prefix + answer
+    eff_from_vn = fmt_date(tc.get("effective_from")) if tc.get("effective_from") else ""
+    as_of_vn = fmt_date(contract_result.get("as_of")) if contract_result.get("as_of") else ""
+    has_status = "chua co hieu luc" in norm_ans and (not eff_from_vn or eff_from_vn in answer)
+    if has_status:
+        return answer
+    if eff_from_vn and as_of_vn:
+        prefix = f"{cno} chưa có hiệu lực tại ngày {as_of_vn} (hiệu lực từ ngày {eff_from_vn}). "
+    elif eff_from_vn:
+        prefix = f"{cno} chưa có hiệu lực (hiệu lực từ ngày {eff_from_vn}). "
+    else:
+        prefix = f"{cno} chưa có hiệu lực. "
+    return prefix + answer
 
 
 def _extract_contract_number_tokens(text: str) -> set[str]:
@@ -2783,6 +2983,10 @@ def validate_contract_answer(
     if cited_labels and answer_nums:
         allowed_nums: set[str] = set()
         allowed_nums.update(_date_meta_tokens(contract_result.get("as_of")))
+        tc_meta = contract_result.get("target_contract")
+        if isinstance(tc_meta, dict):
+            allowed_nums.update(_date_meta_tokens(tc_meta.get("effective_from")))
+            allowed_nums.update(_date_meta_tokens(tc_meta.get("effective_to")))
         for lbl in cited_labels:
             cl = clause_by_label.get(lbl)
             if not cl:
@@ -3054,9 +3258,25 @@ def build_contract_prompt_instruction(
             "Lưu ý: Khi câu hỏi hỏi về phụ lục (kể cả phụ lục chưa/sắp có hiệu lực), BẮT BUỘC nêu đầy đủ nội dung này bằng ô {phu_luc.thay_doi} kèm {dk_1.nguon}; KHÔNG viết {khong_tim_thay} và KHÔNG nói không có phụ lục.\n"
         )
 
+    target_status_block = ""
+    tc_meta = contract_result.get("target_contract")
+    if isinstance(tc_meta, dict) and str(tc_meta.get("status") or "").upper() in ("EXPIRED", "NOT_YET_EFFECTIVE"):
+        tc_no = tc_meta.get("contract_no")
+        if str(tc_meta["status"]).upper() == "EXPIRED" and tc_meta.get("effective_to"):
+            target_status_block = (
+                f"Lưu ý tình trạng hợp đồng được hỏi: {tc_no} đã hết hiệu lực ngày {fmt_date(tc_meta['effective_to'])}. "
+                "Hãy nêu rõ tình trạng này trước khi trả lời nội dung điều khoản.\n"
+            )
+        elif str(tc_meta["status"]).upper() == "NOT_YET_EFFECTIVE" and tc_meta.get("effective_from"):
+            target_status_block = (
+                f"Lưu ý tình trạng hợp đồng được hỏi: {tc_no} chưa có hiệu lực (hiệu lực từ ngày {fmt_date(tc_meta['effective_from'])}). "
+                "Hãy nêu rõ tình trạng này trước khi trả lời nội dung điều khoản.\n"
+            )
+
     user_msg = (
         f"Câu hỏi của người dùng: {user_prompt}\n"
         f"Ngày xét hiệu lực: {fmt_date(contract_result.get('as_of')) if contract_result.get('as_of') else ''}\n"
+        + target_status_block
         + (f"{topic_note}\n" if topic_note else "")
         + amend_block
         + f"Ô trích dẫn hợp lệ: {slot_names}\n\n"

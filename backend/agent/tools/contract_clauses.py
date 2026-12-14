@@ -3,18 +3,25 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+import time
 import unicodedata
 from collections import defaultdict
 from typing import Any, Dict, Iterable, List, Optional, Tuple, Union
 
 import backend.core.config as config
+from backend.core.business_date import resolve_business_date
 from backend.core.contract_ingest import compute_validity_status
 from backend.core.contract_search import (
+    _get_latest_contract_for_supplier,
+    _query_mentions_unknown_supplier,
     _strip_accents,
     resolve_supplier,
     search_contract_clauses as _core_search_contract_clauses,
 )
 from backend.core.database import execute_sql
+
+# Hằng số ngưỡng sắp hết hạn hợp đồng cho E3 (ngày)
+CONTRACT_EXPIRING_SOON_DAYS = 90
 
 # Cụm từ chung trong câu hỏi hợp đồng (chữ thường NFC, có cả dạng có dấu lẫn không dấu)
 TOPIC_COMMON_PHRASES = (
@@ -161,6 +168,155 @@ _ISO_MONTH_RE = re.compile(r"\b(20\d{2})-(\d{2})\b")
 _YEAR_RE = re.compile(r"\bnăm\s+(20\d{2})\b|\bnam\s+(20\d{2})\b", re.IGNORECASE)
 _WORD_BOUNDARY_CHARS = r"0-9A-Za-zÀ-ỹà-ỹ_"
 
+# 4E (E1): Cache danh sách số hợp đồng chưa lưu trữ từ DB, tự làm mới khi kho đổi
+_known_contracts_cache_key: Optional[Tuple[str, int, int]] = None
+_known_contracts_cache_val: Optional[List[Dict[str, Any]]] = None
+
+_UNKNOWN_CONTRACT_DELIM_RE = re.compile(
+    rf"(?<![{_WORD_BOUNDARY_CHARS}])(?:PL[-/\s]+S[ĐD]\d+[-/\s]+)?H[ĐD][-/\s]*20\d{{2}}[-/][A-Za-z0-9]+(?:[-/][A-Za-z0-9]+)*(?![{_WORD_BOUNDARY_CHARS}])",
+    re.IGNORECASE,
+)
+_UNKNOWN_CONTRACT_SPACE_RE = re.compile(
+    rf"(?<![{_WORD_BOUNDARY_CHARS}])(?:PL\s+S[ĐD]\d+\s+)?H[ĐD]\s+20\d{{2}}\s+([A-Za-z0-9]+)(?:\s+([A-Za-z0-9]+))?(?![{_WORD_BOUNDARY_CHARS}])",
+    re.IGNORECASE,
+)
+_NON_CODE_TAIL_WORDS = frozenset({
+    "quy", "dinh", "cua", "co", "khong", "gom", "la", "bao", "nhieu", "the", "nao",
+    "phat", "giao", "thanh", "toan", "het", "han", "con", "hieu", "luc", "dieu",
+    "khoan", "phu", "va", "hay", "hoac", "voi", "cho", "trong", "tai", "tu", "den",
+})
+
+
+def clear_known_contracts_cache() -> None:
+    """Xóa bộ nhớ đệm danh sách hợp đồng (dùng trong test hoặc khi đổi DB)."""
+    global _known_contracts_cache_key, _known_contracts_cache_val
+    _known_contracts_cache_key = None
+    _known_contracts_cache_val = None
+
+
+def _compile_contract_no_pattern(contract_no: str) -> re.Pattern[str]:
+    """Tạo regex khớp số hợp đồng chịu biến thể HĐ/HD, hoa/thường và dấu '-', '/', khoảng trắng."""
+    nfc = unicodedata.normalize("NFC", str(contract_no or "")).strip()
+    tokens = re.findall(r"[0-9A-Za-zÀ-ỹà-ỹ]+", nfc)
+    parts: List[str] = []
+    for tok in tokens:
+        buf: List[str] = []
+        for ch in tok:
+            low = ch.lower()
+            if low == "đ":
+                buf.append("[dđ]")
+            else:
+                buf.append(re.escape(low))
+        parts.append("".join(buf))
+    body = r"[\s/\-_]+".join(parts)
+    return re.compile(rf"(?<![{_WORD_BOUNDARY_CHARS}]){body}(?![{_WORD_BOUNDARY_CHARS}])", re.IGNORECASE)
+
+
+def _decorate_contracts(rows: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    items: List[Dict[str, Any]] = []
+    for r in rows:
+        cno = str(r.get("contract_no") or "").strip()
+        if not cno:
+            continue
+        item = dict(r)
+        item["contract_no"] = cno
+        item["_pattern"] = _compile_contract_no_pattern(cno)
+        items.append(item)
+    # Ưu tiên số dài nhất để phụ lục (chứa số HĐ gốc) luôn khớp trước HĐ gốc
+    items.sort(key=lambda x: (-len(x["contract_no"]), int(x.get("id") or 0)))
+    return items
+
+
+def get_known_contracts() -> List[Dict[str, Any]]:
+    """Nạp và lưu đệm danh sách hợp đồng chưa lưu trữ từ DB; tự làm mới khi bảng contracts thay đổi."""
+    global _known_contracts_cache_key, _known_contracts_cache_val
+    try:
+        fp = execute_sql(
+            "SELECT COUNT(*) AS cnt, COALESCE(MAX(id), 0) AS max_id FROM contracts WHERE archived_at IS NULL"
+        )
+        if not fp:
+            return []
+        key = (str(config.DATABASE_URL), int(fp[0]["cnt"]), int(fp[0]["max_id"]))
+        if _known_contracts_cache_key == key and _known_contracts_cache_val is not None:
+            return _known_contracts_cache_val
+        if key[1] == 0:
+            _known_contracts_cache_key = key
+            _known_contracts_cache_val = []
+            return []
+        rows = execute_sql(
+            """SELECT c.id, c.contract_no, c.doc_type, c.parent_contract_id,
+                      c.supplier_id, s.code AS supplier_code, s.name AS supplier_name,
+                      c.effective_from, c.effective_to, c.ingest_status
+               FROM contracts c
+               JOIN suppliers s ON s.id = c.supplier_id
+               WHERE c.archived_at IS NULL
+               ORDER BY LENGTH(c.contract_no) DESC, c.id ASC"""
+        )
+        decorated = _decorate_contracts(rows)
+        _known_contracts_cache_key = key
+        _known_contracts_cache_val = decorated
+        return decorated
+    except Exception:
+        return []
+
+
+def _extract_unknown_contract_candidate(text: str) -> Optional[str]:
+    nfc = unicodedata.normalize("NFC", text or "")
+    m = _UNKNOWN_CONTRACT_DELIM_RE.search(nfc)
+    if m:
+        return m.group(0).strip()
+    m2 = _UNKNOWN_CONTRACT_SPACE_RE.search(nfc)
+    if m2:
+        t1 = _strip_accents(m2.group(1) or "")
+        t2 = _strip_accents(m2.group(2) or "")
+        if t1 and t1 not in _NON_CODE_TAIL_WORDS:
+            if t2 and t2 in _NON_CODE_TAIL_WORDS:
+                return nfc[m2.start() : m2.end(1)].strip()
+            return m2.group(0).strip()
+    return None
+
+
+def find_contract_in_text(
+    text: str,
+    known_contracts: Optional[List[Dict[str, Any]]] = None,
+) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+    """
+    Nhận diện số hợp đồng trong câu hỏi (E1):
+    Trả về (matched_contract, unknown_contract_no).
+    """
+    nfc = unicodedata.normalize("NFC", text or "").strip()
+    if not nfc:
+        return None, None
+    contracts = _decorate_contracts(known_contracts) if known_contracts is not None else get_known_contracts()
+    for c in contracts:
+        pat = c.get("_pattern") or _compile_contract_no_pattern(c["contract_no"])
+        if pat.search(nfc):
+            return c, None
+    unknown = _extract_unknown_contract_candidate(nfc)
+    return None, unknown
+
+
+def strip_contract_numbers(
+    text: str,
+    known_contracts: Optional[List[Dict[str, Any]]] = None,
+) -> str:
+    """Loại bỏ số hợp đồng (đã biết hoặc ứng viên) khỏi văn bản trước khi tách chủ đề / kiểm ngày (E1, E4)."""
+    s = unicodedata.normalize("NFC", text or "")
+    if not s:
+        return s
+    contracts = _decorate_contracts(known_contracts) if known_contracts is not None else get_known_contracts()
+    for c in contracts:
+        pat = c.get("_pattern") or _compile_contract_no_pattern(c["contract_no"])
+        s = pat.sub(" , ", s)
+    s = _UNKNOWN_CONTRACT_DELIM_RE.sub(" , ", s)
+    m2 = _UNKNOWN_CONTRACT_SPACE_RE.search(s)
+    if m2:
+        t1 = _strip_accents(m2.group(1) or "")
+        if t1 and t1 not in _NON_CODE_TAIL_WORDS:
+            end_pos = m2.end(1) if (_strip_accents(m2.group(2) or "") in _NON_CODE_TAIL_WORDS) else m2.end()
+            s = s[: m2.start()] + " , " + s[end_pos:]
+    return s
+
 
 def _has_vietnamese_diacritics(text: str) -> bool:
     nfc = unicodedata.normalize("NFC", text or "").lower()
@@ -206,17 +362,21 @@ def extract_topic_terms(
     query: str,
     supplier: Optional[Union[int, str]] = None,
     supplier_name: Optional[str] = None,
+    known_contracts: Optional[List[Dict[str, Any]]] = None,
 ) -> List[str]:
     """
-    Tách các từ/cụm từ chủ đề từ câu hỏi hợp đồng (R5.2b + Fix 15B + Fix 2B S4).
+    Tách các từ/cụm từ chủ đề từ câu hỏi hợp đồng (R5.2b + Fix 15B + Fix 2B S4 + 4E E1).
+    - Loại số hợp đồng khỏi câu trước khi tách chủ đề để không cắt từ từ mã hợp đồng.
     - Câu hỏi có dấu: giữ nguyên dấu tiếng Việt (chữ thường NFC) để 'phạt' không khớp 'phát sinh'.
     - Câu hỏi không dấu: giữ dạng không dấu để kiểm qua UNACCENTED_TOPIC_ACCENT_MAP.
     """
     raw_q = unicodedata.normalize("NFC", query or "").strip()
     if not raw_q:
         return []
-    accented = _has_vietnamese_diacritics(raw_q)
-    s = raw_q.lower() if accented else _strip_accents(raw_q)
+    # E1.2: loại số hợp đồng trước khi kiểm dấu và tách từ chủ đề
+    stripped_q = strip_contract_numbers(raw_q, known_contracts=known_contracts)
+    accented = _has_vietnamese_diacritics(stripped_q)
+    s = stripped_q.lower() if accented else _strip_accents(stripped_q)
 
     # Giữ mã SKU (vd foods_3_795) làm từ chủ đề riêng biệt trước khi lọc nhóm hàng
     skus = [m.lower() for m in _SKU_RE.findall(s)]
@@ -658,10 +818,15 @@ def is_topic_covered(
     ) == 0
 
 
-def _normalize_as_of(as_of: Optional[Union[dt.date, str]], fallback_text: str = "") -> Optional[str]:
-    """Chuẩn hóa ngày xét hiệu lực về YYYY-MM-DD (chấp nhận DD/MM/YYYY, YYYY-MM-DD, năm YYYY)."""
+def _normalize_as_of(
+    as_of: Optional[Union[dt.date, str]],
+    fallback_text: str = "",
+    known_contracts: Optional[List[Dict[str, Any]]] = None,
+) -> Optional[str]:
+    """Chuẩn hóa ngày xét hiệu lực về YYYY-MM-DD (loại số hợp đồng khỏi fallback_text trước khi dò năm — E4)."""
     raw = "" if as_of is None else (as_of.isoformat() if isinstance(as_of, dt.date) else str(as_of).strip())
-    for candidate in (raw, fallback_text):
+    clean_fallback = strip_contract_numbers(fallback_text, known_contracts=known_contracts) if fallback_text else ""
+    for candidate in (raw, clean_fallback):
         if not candidate:
             continue
         m_iso = _DATE_ISO_RE.search(candidate)
@@ -822,9 +987,288 @@ def _load_amendment_changes(
     return changes
 
 
-def _has_explicit_date_or_year(text: str) -> bool:
-    s = text or ""
-    return bool(_DATE_ISO_RE.search(s) or _DATE_VN_RE.search(s) or _YEAR_RE.search(s) or re.search(r"\b20\d{2}\b", s))
+def _has_explicit_date_or_year(
+    text: str,
+    known_contracts: Optional[List[Dict[str, Any]]] = None,
+) -> bool:
+    """E4.1: Loại số hợp đồng trước khi kiểm tra biểu thức ngày/tháng/năm rõ ràng trong câu hỏi."""
+    s = strip_contract_numbers(text or "", known_contracts=known_contracts)
+    return bool(
+        _DATE_ISO_RE.search(s)
+        or _DATE_VN_RE.search(s)
+        or _MONTH_YEAR_RE.search(s)
+        or _ISO_MONTH_RE.search(s)
+        or _YEAR_RE.search(s)
+        or re.search(r"\b20\d{2}\b", s)
+    )
+
+
+# 4E (E2/E3): Phân loại câu hỏi tổng quan 1 hợp đồng, danh sách nhiều hợp đồng, so sánh nhiều hợp đồng
+_OVERVIEW_EXTRA_COMMON_WORDS = frozenset({
+    "noi", "dung", "tong", "quan", "tom", "tat", "hop", "toan", "bo", "chi", "tiet",
+    "danh", "sach", "muc", "luc", "xem", "cho", "biet", "liet", "ke", "gom", "bao",
+    "nhung", "cac", "dieu", "khoan", "nay", "do", "ve", "cua", "nhu", "the", "nao",
+    "gi", "co", "khong", "so", "ma", "van", "ban",
+})
+_SPECIFIC_CLAUSE_CUE_RE = re.compile(
+    r"\b(?:giao\s+hang|bao\s+nhieu\s+ngay|may\s+ngay|bao\s+lau|bao\s+nhieu\s+phan\s+tram|"
+    r"muc\s+nao|khi\s+nao|o\s+dau|vi\s+sao|lam\s+gi|thay\s+doi|sua\s+doi|dieu\s+chinh|"
+    r"con\s+hieu\s+luc|hieu\s+luc\s+den|het\s+han\s+ngay|phat|thanh\s+toan|tra\s+tien|"
+    r"chiet\s+khau|giam\s+gia|gia\s+tran|don\s+gia|moq|toi\s+thieu|toi\s+da|hang\s+loi|"
+    r"doi\s+tra|dung\s+han|tranh\s+chap|cham\s+dut|bat\s+kha\s+khang|bao\s+lut|thien\s+tai|"
+    r"van\s+chuyen|thue|xac\s+nhan|thuong)\b"
+)
+_COMPARE_SUPERLATIVE_RE = re.compile(
+    r"\b(?:cao\s+nhat|thap\s+nhat|nhanh\s+nhat|cham\s+nhat|dai\s+nhat|ngan\s+nhat|"
+    r"nhieu\s+nhat|it\s+nhat|lon\s+nhat|nho\s+nhat|tot\s+nhat|re\s+nhat|so\s+sanh)\b"
+)
+_COMPARE_CLAUSE_TOPIC_RE = re.compile(
+    r"\b(?:phat|thanh\s+toan|tra\s+tien|chiet\s+khau|giam\s+gia|moq|toi\s+thieu|toi\s+da|"
+    r"giao\s+tre|giao\s+hang|hang\s+loi|doi\s+tra|dung\s+han|gia\s+tran|don\s+gia|dieu\s+khoan)\b"
+)
+_CONTRACT_LIST_CUE_RE = re.compile(
+    r"\b(?:tong\s+hop|danh\s+sach|tat\s+ca|toan\s+bo|cac\s+hop\s+dong|nhung\s+hop\s+dong|"
+    r"hop\s+dong\s+nao|bao\s+nhieu\s+hop\s+dong|co\s+may\s+hop\s+dong|liet\s+ke|tinh\s+trang|"
+    r"het\s+hieu\s+luc|het\s+han|sap\s+het|gan\s+het|con\s+hieu\s+luc|dang\s+hieu\s+luc)\b"
+)
+
+
+def _is_contract_overview_query(
+    query: str,
+    matched_contract: Optional[Dict[str, Any]],
+    supplier_val: Optional[Union[int, str]],
+    supplier_name: Optional[str],
+    known_contracts: Optional[List[Dict[str, Any]]] = None,
+) -> bool:
+    """E2: Câu hỏi có số hợp đồng hoặc NCC nhưng không hỏi điều khoản cụ thể -> chế độ tổng quan."""
+    if _SKU_RE.search(query or ""):
+        return False
+    stripped = strip_contract_numbers(query or "", known_contracts=known_contracts)
+    norm = _strip_accents(stripped)
+    if _SPECIFIC_CLAUSE_CUE_RE.search(norm):
+        return False
+    # Loại tên NCC và cụm từ NCC đã biết
+    for sup_v in (supplier_val, supplier_name):
+        if sup_v is not None and not isinstance(sup_v, int):
+            sn = re.sub(r"[^0-9a-z]+", " ", _strip_accents(str(sup_v))).strip()
+            if sn:
+                norm = re.sub(rf"(?<![0-9a-z]){re.escape(sn)}(?![0-9a-z])", " ", norm)
+    for p in _known_supplier_phrases():
+        pn = _strip_accents(p)
+        if pn:
+            norm = re.sub(rf"(?<![0-9a-z]){re.escape(pn)}(?![0-9a-z])", " ", norm)
+    norm = _DATE_VN_RE.sub(" ", norm)
+    norm = _DATE_ISO_RE.sub(" ", norm)
+    norm = re.sub(r"\b20\d{2}\b", " ", norm)
+    for p in sorted(TOPIC_COMMON_PHRASES, key=len, reverse=True):
+        pn = _strip_accents(p)
+        norm = re.sub(rf"(?<![0-9a-z]){re.escape(pn)}(?![0-9a-z])", " ", norm)
+    is_amend = bool(matched_contract and str(matched_contract.get("doc_type") or "").upper() == "AMENDMENT")
+    extra_common = _OVERVIEW_EXTRA_COMMON_WORDS | ({"phu", "luc"} if is_amend else set())
+    common_unacc = {_strip_accents(w) for w in TOPIC_COMMON_WORDS} | extra_common
+    remaining = [t for t in re.findall(r"[a-z0-9]+", norm) if len(t) >= 2 and not t.isdigit() and t not in common_unacc]
+    return len(remaining) == 0
+
+
+def _is_contract_compare_query(query: str) -> bool:
+    """E3.3: Câu hỏi so sánh giá trị điều khoản giữa nhiều hợp đồng (chưa hỗ trợ)."""
+    norm = _strip_accents(query or "")
+    return bool(_COMPARE_SUPERLATIVE_RE.search(norm) and _COMPARE_CLAUSE_TOPIC_RE.search(norm))
+
+
+def _is_contract_list_query(query: str) -> bool:
+    """E3.1: Câu hỏi về danh sách / tổng hợp / tình trạng nhiều hợp đồng (không nêu NCC hay số HĐ)."""
+    norm = _strip_accents(query or "")
+    if "hop dong" not in norm and "phu luc" not in norm:
+        return False
+    return bool(_CONTRACT_LIST_CUE_RE.search(norm))
+
+
+def _detect_contract_list_filter(query: str) -> str:
+    """E3.2: Lọc danh sách hợp đồng theo từ khóa (EXPIRING_SOON | EXPIRED | ACTIVE | ALL)."""
+    norm = _strip_accents(query or "")
+    if any(k in norm for k in ("sap het han", "gan het han", "sap het hieu luc", "gan het hieu luc")):
+        return "EXPIRING_SOON"
+    if any(k in norm for k in ("con hieu luc", "dang hieu luc")):
+        return "ACTIVE"
+    if any(k in norm for k in ("het hieu luc", "het han")):
+        return "EXPIRED"
+    return "ALL"
+
+
+def _compute_contract_status(
+    contract_row: Dict[str, Any],
+    ref_date: dt.date,
+    known_contracts: List[Dict[str, Any]],
+) -> Tuple[str, str, Optional[Dict[str, Any]]]:
+    doc_type = str(contract_row.get("doc_type") or "CONTRACT").upper()
+    parent_row: Optional[Dict[str, Any]] = None
+    if doc_type == "AMENDMENT" and contract_row.get("parent_contract_id") is not None:
+        pid = int(contract_row["parent_contract_id"])
+        parent_row = next((c for c in known_contracts if int(c["id"]) == pid), None)
+    st_code, st_label = compute_validity_status(
+        contract_row.get("effective_from"),
+        contract_row.get("effective_to"),
+        ref_date,
+        doc_type=doc_type,
+        parent_effective_from=parent_row.get("effective_from") if parent_row else None,
+        parent_effective_to=parent_row.get("effective_to") if parent_row else None,
+    )
+    return st_code, st_label, parent_row
+
+
+def _build_contract_overview_data(
+    contract_row: Dict[str, Any],
+    ref_date: dt.date,
+    known_contracts: List[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """E2: Nạp cấu trúc điều (heading / article_no), số mã hàng Phụ lục 01 và phụ lục sửa đổi từ DB."""
+    cid = int(contract_row["id"])
+    doc_type = str(contract_row.get("doc_type") or "CONTRACT").upper()
+    st_code, st_label, parent_row = _compute_contract_status(contract_row, ref_date, known_contracts)
+
+    chunks = execute_sql(
+        """SELECT ord, article_no, clause_ref, heading, text
+           FROM contract_chunks
+           WHERE contract_id = %(cid)s
+           ORDER BY ord ASC""",
+        {"cid": cid},
+    )
+    articles: List[Dict[str, Any]] = []
+    seen_articles: set[int] = set()
+    appendix_skus: set[str] = set()
+    for ch in chunks:
+        art = ch.get("article_no")
+        if art is not None:
+            art_i = int(art)
+            if art_i not in seen_articles:
+                seen_articles.add(art_i)
+                hdg = str(ch.get("heading") or "").strip() or f"Điều {art_i}"
+                articles.append({"article_no": art_i, "heading": hdg})
+        cref = str(ch.get("clause_ref") or "")
+        if "phụ lục" in cref.lower() or "phu luc" in _strip_accents(cref):
+            appendix_skus.update(m.upper() for m in _SKU_RE.findall(str(ch.get("text") or "")))
+
+    amendments: List[Dict[str, Any]] = []
+    if doc_type == "CONTRACT":
+        for c in known_contracts:
+            if str(c.get("doc_type") or "").upper() == "AMENDMENT" and c.get("parent_contract_id") == cid:
+                a_st, a_lbl, _ = _compute_contract_status(c, ref_date, known_contracts)
+                eff_to = c.get("effective_to") or contract_row.get("effective_to")
+                amendments.append({
+                    "contract_id": int(c["id"]),
+                    "contract_no": c["contract_no"],
+                    "effective_from": c["effective_from"].isoformat() if c.get("effective_from") else None,
+                    "effective_to": eff_to.isoformat() if eff_to else None,
+                    "status": a_st,
+                    "status_label": a_lbl,
+                })
+        amendments.sort(key=lambda x: (x.get("effective_from") or "", x["contract_no"]))
+
+    eff_to = contract_row.get("effective_to") or (parent_row.get("effective_to") if parent_row else None)
+    return {
+        "contract_id": cid,
+        "contract_no": contract_row["contract_no"],
+        "doc_type": doc_type,
+        "parent_contract_no": parent_row["contract_no"] if parent_row else None,
+        "supplier_id": int(contract_row["supplier_id"]),
+        "supplier_name": contract_row["supplier_name"],
+        "effective_from": contract_row["effective_from"].isoformat() if contract_row.get("effective_from") else None,
+        "effective_to": eff_to.isoformat() if eff_to else None,
+        "status": st_code,
+        "status_label": st_label,
+        "articles": articles,
+        "appendix_sku_count": len(appendix_skus),
+        "amendments": amendments,
+    }
+
+
+def _build_contract_list_data(ref_date: dt.date, list_filter: str) -> Dict[str, Any]:
+    """E3: Nạp danh sách hợp đồng gốc kèm phụ lục, tình trạng tại ref_date và áp bộ lọc từ khóa."""
+    rows = execute_sql(
+        """SELECT c.id, c.contract_no, c.doc_type, c.parent_contract_id,
+                  c.supplier_id, s.code AS supplier_code, s.name AS supplier_name,
+                  c.effective_from, c.effective_to, c.ingest_status
+           FROM contracts c
+           JOIN suppliers s ON s.id = c.supplier_id
+           WHERE c.archived_at IS NULL
+           ORDER BY c.id ASC"""
+    )
+    parents = [r for r in rows if str(r.get("doc_type") or "").upper() == "CONTRACT"]
+    by_parent_amend: Dict[int, List[Dict[str, Any]]] = defaultdict(list)
+    for r in rows:
+        if str(r.get("doc_type") or "").upper() == "AMENDMENT" and r.get("parent_contract_id") is not None:
+            by_parent_amend[int(r["parent_contract_id"])].append(r)
+
+    all_items: List[Dict[str, Any]] = []
+    active_items: List[Dict[str, Any]] = []
+    for p in parents:
+        st_code, st_label = compute_validity_status(
+            p.get("effective_from"), p.get("effective_to"), ref_date, doc_type="CONTRACT"
+        )
+        eff_to = p.get("effective_to")
+        days_rem = (eff_to - ref_date).days if (st_code == "ACTIVE" and isinstance(eff_to, dt.date)) else None
+        amends_out: List[Dict[str, Any]] = []
+        for a in by_parent_amend.get(int(p["id"]), []):
+            a_eff_to = a.get("effective_to") or eff_to
+            a_st, a_lbl = compute_validity_status(
+                a.get("effective_from"),
+                a_eff_to,
+                ref_date,
+                doc_type="AMENDMENT",
+                parent_effective_from=p.get("effective_from"),
+                parent_effective_to=eff_to,
+            )
+            amends_out.append({
+                "contract_id": int(a["id"]),
+                "contract_no": a["contract_no"],
+                "effective_from": a["effective_from"].isoformat() if a.get("effective_from") else None,
+                "effective_to": a_eff_to.isoformat() if a_eff_to else None,
+                "status": a_st,
+                "status_label": a_lbl,
+            })
+        item = {
+            "contract_id": int(p["id"]),
+            "contract_no": p["contract_no"],
+            "supplier_id": int(p["supplier_id"]),
+            "supplier_name": p["supplier_name"],
+            "effective_from": p["effective_from"].isoformat() if p.get("effective_from") else None,
+            "effective_to": eff_to.isoformat() if eff_to else None,
+            "status": st_code,
+            "status_label": st_label,
+            "days_remaining": days_rem,
+            "amendments": amends_out,
+        }
+        all_items.append(item)
+        if st_code == "ACTIVE":
+            active_items.append(item)
+
+    if list_filter == "EXPIRED":
+        filtered = [x for x in all_items if x["status"] == "EXPIRED"]
+    elif list_filter == "ACTIVE":
+        filtered = list(active_items)
+    elif list_filter == "EXPIRING_SOON":
+        filtered = [
+            x for x in active_items
+            if x["days_remaining"] is not None and 0 <= int(x["days_remaining"]) <= CONTRACT_EXPIRING_SOON_DAYS
+        ]
+    else:
+        filtered = all_items
+
+    soonest_active = min(
+        (x for x in active_items if x["days_remaining"] is not None),
+        key=lambda x: int(x["days_remaining"]),
+        default=None,
+    )
+    return {
+        "filter": list_filter,
+        "expiring_soon_days": CONTRACT_EXPIRING_SOON_DAYS,
+        "total_parent_contracts": len(all_items),
+        "active_count": len(active_items),
+        "soonest_active_expiry": soonest_active["effective_to"] if soonest_active else None,
+        "soonest_active_days_remaining": soonest_active["days_remaining"] if soonest_active else None,
+        "contracts": filtered,
+    }
 
 
 def search_contract_clauses(
@@ -835,22 +1279,60 @@ def search_contract_clauses(
     context: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
-    Công cụ Agent tìm điều khoản hợp đồng: gọi core/contract_search.py và gắn
-    topic_terms, topic_hits, topic_covered (R5.1 + R5.2b).
+    Công cụ Agent tìm điều khoản hợp đồng: nhận diện số hợp đồng (E1), tổng quan hợp đồng (E2),
+    danh sách hợp đồng (E3), chuẩn hóa ngày xét (E4) và gọi core/contract_search.py (R5.1 + R5.2b).
     """
+    t0 = time.perf_counter()
     user_prompt = str((context or {}).get("user_prompt") or "").strip()
     # Dùng câu hỏi đầy đủ của người dùng khi có để tránh mô hình làm rơi mã SKU hoặc từ khóa
     effective_query = (user_prompt or query or "").strip()
+    topic_source = user_prompt or effective_query
 
-    # Chỉ nhận as_of khi người dùng thật sự nêu ngày/năm (tránh mô hình tự điền năm 2023)
-    if user_prompt and not _has_explicit_date_or_year(user_prompt):
+    known_contracts = get_known_contracts()
+
+    # E1.1: Nhận diện số hợp đồng trong câu hỏi của người dùng (ưu tiên) hoặc query của mô hình
+    matched_contract, unknown_contract_no = find_contract_in_text(user_prompt, known_contracts=known_contracts) if user_prompt else (None, None)
+    if matched_contract is None and unknown_contract_no is None and query:
+        matched_contract, unknown_contract_no = find_contract_in_text(query, known_contracts=known_contracts)
+
+    # E4.1: Chỉ nhận as_of khi người dùng thật sự nêu ngày/năm (đã loại số hợp đồng)
+    if user_prompt and not _has_explicit_date_or_year(user_prompt, known_contracts=known_contracts):
         norm_as_of = None
     else:
-        norm_as_of = _normalize_as_of(as_of, fallback_text=user_prompt or effective_query)
+        norm_as_of = _normalize_as_of(as_of, fallback_text=topic_source, known_contracts=known_contracts)
 
-    # Chuẩn hóa supplier từ câu hỏi gốc nếu mô hình truyền thiếu hoặc rút gọn thành tên nhóm hàng (tương tự SKU guard)
-    effective_supplier = supplier
-    if user_prompt:
+    ref_date = dt.date.fromisoformat(norm_as_of[:10]) if norm_as_of else resolve_business_date()
+
+    def _ms() -> int:
+        return int((time.perf_counter() - t0) * 1000)
+
+    # E1.4: Số hợp đồng không có trong DB -> trả CONTRACT_NOT_FOUND, không tìm tiếp theo NCC
+    if unknown_contract_no is not None:
+        return {
+            "found": False,
+            "reason": "CONTRACT_NOT_FOUND",
+            "contract_no_query": unknown_contract_no,
+            "as_of": ref_date.isoformat(),
+            "query": effective_query,
+            "clauses": [],
+            "topic_terms": [],
+            "uncovered_topic_terms": [],
+            "topic_covered": False,
+            "amendment_changes": [],
+            "search_ms": _ms(),
+        }
+
+    # Chuẩn hóa supplier: nếu có matched_contract thì NCC bắt buộc lấy theo hợp đồng (E1.3)
+    effective_supplier: Optional[Union[int, str]] = supplier
+    supplier_overridden_by_contract = False
+    if matched_contract is not None:
+        contract_sup_id = int(matched_contract["supplier_id"])
+        if supplier is not None and str(supplier).strip() != "":
+            sup_arg, sup_arg_err, _ = resolve_supplier(supplier)
+            if sup_arg is None or sup_arg_err is not None or int(sup_arg["id"]) != contract_sup_id:
+                supplier_overridden_by_contract = True
+        effective_supplier = matched_contract["supplier_name"]
+    elif user_prompt:
         sup_prompt, sup_prompt_err, _ = resolve_supplier(user_prompt)
         if sup_prompt is not None and sup_prompt_err is None:
             if effective_supplier is None or str(effective_supplier).strip() == "":
@@ -864,17 +1346,164 @@ def search_contract_clauses(
         if sup_match is not None and sup_err is None:
             effective_supplier = sup_match["name"]
 
+    # E3: Câu hỏi nhiều hợp đồng (không có số hợp đồng và không có NCC cụ thể)
+    resolved_sup_obj: Optional[Dict[str, Any]] = None
+    if matched_contract is None and effective_supplier is not None and str(effective_supplier).strip() != "":
+        s_obj, s_err, _ = resolve_supplier(effective_supplier)
+        if s_obj is not None and s_err is None:
+            resolved_sup_obj = s_obj
+
+    if matched_contract is None and resolved_sup_obj is None and not _SKU_RE.search(topic_source):
+        # Giữ nguyên hành vi SUPPLIER_NOT_FOUND nếu câu hỏi nêu đích danh NCC không tồn tại (vd 'NCC ABC Logistics')
+        is_unk_sup, _ = _query_mentions_unknown_supplier(topic_source)
+        if not is_unk_sup:
+            if _is_contract_compare_query(topic_source):
+                return {
+                    "found": True,
+                    "reason": None,
+                    "mode": "CONTRACT_COMPARE_UNSUPPORTED",
+                    "as_of": ref_date.isoformat(),
+                    "query": effective_query,
+                    "clauses": [],
+                    "topic_terms": [],
+                    "uncovered_topic_terms": [],
+                    "topic_covered": True,
+                    "amendment_changes": [],
+                    "search_ms": _ms(),
+                }
+            if _is_contract_list_query(topic_source):
+                list_filter = _detect_contract_list_filter(topic_source)
+                list_data = _build_contract_list_data(ref_date, list_filter)
+                return {
+                    "found": True,
+                    "reason": None,
+                    "mode": "CONTRACT_LIST",
+                    "as_of": ref_date.isoformat(),
+                    "query": effective_query,
+                    "contract_list": list_data,
+                    "clauses": [],
+                    "topic_terms": [],
+                    "uncovered_topic_terms": [],
+                    "topic_covered": True,
+                    "amendment_changes": [],
+                    "search_ms": _ms(),
+                }
+
+    # E2: Tổng quan 1 hợp đồng (theo số hợp đồng hoặc theo NCC khi không có từ chủ đề điều khoản)
+    if (matched_contract is not None or resolved_sup_obj is not None) and _is_contract_overview_query(
+        topic_source,
+        matched_contract=matched_contract,
+        supplier_val=effective_supplier,
+        supplier_name=(matched_contract["supplier_name"] if matched_contract else resolved_sup_obj["name"]),
+        known_contracts=known_contracts,
+    ):
+        target_row = matched_contract
+        if target_row is None and resolved_sup_obj is not None:
+            sid = int(resolved_sup_obj["id"])
+            active_for_sup = [
+                c for c in known_contracts
+                if int(c["supplier_id"]) == sid
+                and str(c.get("doc_type") or "").upper() == "CONTRACT"
+                and _compute_contract_status(c, ref_date, known_contracts)[0] == "ACTIVE"
+            ]
+            if not active_for_sup:
+                latest = _get_latest_contract_for_supplier(sid, ref_date)
+                return {
+                    "found": False,
+                    "reason": "NO_ACTIVE_CONTRACT",
+                    "as_of": ref_date.isoformat(),
+                    "supplier": {
+                        "id": sid,
+                        "code": resolved_sup_obj["code"],
+                        "name": resolved_sup_obj["name"],
+                    },
+                    "latest_contract": latest,
+                    "query": effective_query,
+                    "clauses": [],
+                    "topic_terms": [],
+                    "uncovered_topic_terms": [],
+                    "topic_covered": False,
+                    "amendment_changes": [],
+                    "search_ms": _ms(),
+                }
+            target_row = active_for_sup[0]
+
+        overview_data = _build_contract_overview_data(target_row, ref_date, known_contracts)
+        out_ov: Dict[str, Any] = {
+            "found": True,
+            "reason": None,
+            "mode": "CONTRACT_OVERVIEW",
+            "as_of": ref_date.isoformat(),
+            "supplier": {
+                "id": int(target_row["supplier_id"]),
+                "code": target_row["supplier_code"],
+                "name": target_row["supplier_name"],
+            },
+            "contract_overview": overview_data,
+            "query": effective_query,
+            "clauses": [],
+            "topic_terms": [],
+            "uncovered_topic_terms": [],
+            "topic_covered": True,
+            "amendment_changes": [],
+            "search_ms": _ms(),
+        }
+        if supplier_overridden_by_contract:
+            out_ov["supplier_overridden_by_contract"] = True
+        return out_ov
+
+    # E1.3: Khi có số hợp đồng -> khóa phạm vi tìm kiếm vào đúng hợp đồng đó (+ phụ lục nếu là HĐ gốc)
+    restrict_contract_ids: Optional[List[int]] = None
+    include_inactive = False
+    target_contract_meta: Optional[Dict[str, Any]] = None
+    search_query = effective_query
+    if matched_contract is not None:
+        cid = int(matched_contract["id"])
+        doc_type = str(matched_contract.get("doc_type") or "CONTRACT").upper()
+        st_code, st_label, parent_row = _compute_contract_status(matched_contract, ref_date, known_contracts)
+        eff_to = matched_contract.get("effective_to") or (parent_row.get("effective_to") if parent_row else None)
+        target_contract_meta = {
+            "id": cid,
+            "contract_no": matched_contract["contract_no"],
+            "doc_type": doc_type,
+            "supplier_name": matched_contract["supplier_name"],
+            "effective_from": matched_contract["effective_from"].isoformat() if matched_contract.get("effective_from") else None,
+            "effective_to": eff_to.isoformat() if eff_to else None,
+            "status": st_code,
+            "status_label": st_label,
+        }
+        if doc_type == "AMENDMENT":
+            restrict_contract_ids = [cid]
+            include_inactive = True
+        else:
+            child_amends = [
+                int(c["id"]) for c in known_contracts
+                if str(c.get("doc_type") or "").upper() == "AMENDMENT" and c.get("parent_contract_id") == cid
+            ]
+            restrict_contract_ids = [cid] + child_amends
+            include_inactive = st_code != "ACTIVE"
+        stripped_search = re.sub(r"\s+", " ", strip_contract_numbers(effective_query, known_contracts=known_contracts).replace(",", " ")).strip()
+        if stripped_search:
+            search_query = stripped_search
+
     res = _core_search_contract_clauses(
-        query=effective_query,
+        query=search_query,
         supplier=effective_supplier,
         as_of=norm_as_of,
         top_k=top_k,
+        include_inactive=include_inactive,
+        contract_ids=restrict_contract_ids,
     )
 
     sup_name = (res.get("supplier") or {}).get("name") if isinstance(res.get("supplier"), dict) else None
-    topic_source = user_prompt or effective_query
-    query_has_accents = _has_vietnamese_diacritics(topic_source)
-    topic_terms = extract_topic_terms(topic_source, supplier=effective_supplier, supplier_name=sup_name)
+    stripped_topic_src = strip_contract_numbers(topic_source, known_contracts=known_contracts)
+    query_has_accents = _has_vietnamese_diacritics(stripped_topic_src)
+    topic_terms = extract_topic_terms(
+        topic_source,
+        supplier=effective_supplier,
+        supplier_name=sup_name,
+        known_contracts=known_contracts,
+    )
 
     clauses = res.get("clauses") or []
     corpus_stats = get_corpus_topic_stats()
@@ -901,6 +1530,9 @@ def search_contract_clauses(
         as_of_iso=res.get("as_of"),
         query_text=topic_source,
     )
+    if restrict_contract_ids is not None and amendment_changes:
+        allowed_cids = set(restrict_contract_ids)
+        amendment_changes = [ch for ch in amendment_changes if ch.get("contract_id") in allowed_cids]
 
     # Fix 15 (B3.3): Khi amendment_changes không rỗng (vd phụ lục chưa hiệu lực H16/V11) thì luôn found=true
     if amendment_changes:
@@ -923,6 +1555,11 @@ def search_contract_clauses(
                 "topic_hits": topic_terms[:1],
             }]
             res["clauses"] = clauses
+
+    if target_contract_meta is not None:
+        res["target_contract"] = target_contract_meta
+    if supplier_overridden_by_contract:
+        res["supplier_overridden_by_contract"] = True
 
     res["query"] = effective_query
     res["query_has_accents"] = query_has_accents

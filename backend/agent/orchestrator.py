@@ -20,13 +20,17 @@ from backend.agent.answer_slots import (
     build_audit_fallback_answer,
     build_audit_prompt_instruction,
     build_audit_slots,
+    build_contract_compare_unsupported_answer,
+    build_contract_list_answer,
     build_contract_not_found_answer,
+    build_contract_overview_answer,
     build_contract_prompt_instruction,
     build_contract_slots,
     build_pending_amendment_fallback,
     build_slot_prompt_instruction,
     build_viewer_pr_fallback,
     compute_supplier_compare,
+    ensure_contract_status_prefix,
     extract_citations,
     format_option_unit_price,
     format_recommendation_basis,
@@ -51,6 +55,7 @@ from backend.agent.answer_slots import (
     validate_slot_answer,
 )
 from backend.agent.tool_registry import TOOLS, execute_tool, normalize_sku_mentions
+from backend.agent.tools.contract_clauses import _has_explicit_date_or_year, find_contract_in_text
 
 logger = logging.getLogger("procurement_backend")
 _AGENT_RUNS_SCHEMA_CHECKED = False
@@ -694,14 +699,34 @@ def has_audit_intent(prompt: str) -> bool:
     return False
 
 
+def sanitize_contract_tool_args(
+    tool_name: str,
+    t_args: Dict[str, Any],
+    user_prompt: str,
+) -> Tuple[Dict[str, Any], bool]:
+    """4E (E4.2): Bỏ as_of mô hình truyền cho search_contract_clauses khi câu hỏi gốc (đã loại số HĐ) không có ngày/năm rõ ràng."""
+    cleaned = dict(t_args or {})
+    if tool_name != "search_contract_clauses":
+        return cleaned, False
+    raw_as_of = cleaned.get("as_of")
+    if raw_as_of is not None and str(raw_as_of).strip() != "":
+        if user_prompt and not _has_explicit_date_or_year(user_prompt):
+            cleaned.pop("as_of", None)
+            return cleaned, True
+    return cleaned, False
+
+
 def has_contract_intent(prompt: str) -> bool:
     """
-    Xác định câu hỏi hợp đồng (Fix 15 B3.1):
-    1. Chứa từ khóa hợp đồng/điều khoản; HOẶC
+    Xác định câu hỏi hợp đồng (Fix 15 B3.1 + 4E E1):
+    1. Chứa từ khóa hợp đồng/điều khoản hoặc số hợp đồng; HOẶC
     2. Nhắc tên nhà cung cấp, KHÔNG có mã SKU và KHÔNG hỏi dự báo / tồn kho / đặt hàng.
     """
     p_low = (prompt or "").lower()
     if any(k in p_low for k in _CONTRACT_INTENT_KEYWORDS):
+        return True
+    matched_c, unknown_c = find_contract_in_text(prompt or "")
+    if matched_c is not None or unknown_c is not None:
         return True
     p_norm = _strip_accents_lower(prompt or "")
     has_sku = bool(_SKU_PROMPT_RE.search(prompt or ""))
@@ -1419,6 +1444,8 @@ def compact_tool_result_for_llm(tool_name: str, result_obj: Any, user_prompt: st
             "topic_covered": bool(result_obj.get("topic_covered", False)),
             "clauses": compact_clauses,
         }
+        if result_obj.get("mode"):
+            out_c["mode"] = result_obj["mode"]
         if result_obj.get("amendment_changes"):
             out_c["amendment_changes"] = result_obj["amendment_changes"]
         return json.dumps(out_c, ensure_ascii=False, default=str)
@@ -1633,6 +1660,7 @@ def run_agent(
         args, arg_notes = sanitize_audit_tool_args(t_name, t_args, prompt)
         if arg_notes:
             audit_notes.extend(arg_notes)
+        args, contract_as_of_overridden = sanitize_contract_tool_args(t_name, args, prompt)
 
         if t_name != "create_purchase_request":
             if (
@@ -1712,6 +1740,8 @@ def run_agent(
         err_val = None
         try:
             t_res_obj = json.loads(t_result_str)
+            if contract_as_of_overridden and isinstance(t_res_obj, dict):
+                t_res_obj["as_of_overridden"] = True
             if isinstance(t_res_obj, dict) and "error" in t_res_obj:
                 err_val = str(t_res_obj["error"])
                 if err_val in (
@@ -2482,6 +2512,23 @@ def run_agent(
                 final_citations = []
                 final_answer_unverified = []
                 slot_handled = True
+            elif latest_contract_res.get("mode") == "CONTRACT_OVERVIEW":
+                final_answer, final_citations = build_contract_overview_answer(latest_contract_res)
+                final_answer_source = "SERVER_TEMPLATE"
+                final_answer_unverified = []
+                slot_handled = True
+            elif latest_contract_res.get("mode") == "CONTRACT_LIST":
+                final_answer = build_contract_list_answer(latest_contract_res)
+                final_answer_source = "SERVER_TEMPLATE"
+                final_citations = []
+                final_answer_unverified = []
+                slot_handled = True
+            elif latest_contract_res.get("mode") == "CONTRACT_COMPARE_UNSUPPORTED":
+                final_answer = build_contract_compare_unsupported_answer()
+                final_answer_source = "SERVER_TEMPLATE"
+                final_citations = []
+                final_answer_unverified = []
+                slot_handled = True
             else:
                 c_slots, clause_by_label = build_contract_slots(latest_contract_res)
                 if c_slots and not timed_out:
@@ -2641,6 +2688,8 @@ def run_agent(
                         final_answer_source = "SERVER_TEMPLATE"
                         final_citations = extract_citations(final_answer_slots_used, clause_by_label)
                     final_answer_unverified = []
+                if slot_handled and final_answer_source in ("MODEL_SLOTS", "SERVER_TEMPLATE") and latest_contract_res.get("target_contract"):
+                    final_answer = ensure_contract_status_prefix(final_answer, latest_contract_res)
 
         if (
             not slot_handled

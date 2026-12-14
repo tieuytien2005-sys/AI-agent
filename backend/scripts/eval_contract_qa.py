@@ -143,6 +143,62 @@ def _check_fabricated_numbers(
         ans_nums = _extract_contract_number_tokens(final_answer)
         return sorted(ans_nums - allowed)
 
+    mode = str(contract_tool_res.get("mode") or "").upper()
+    if final_answer_source == "SERVER_TEMPLATE" and mode == "CONTRACT_OVERVIEW":
+        ov = contract_tool_res.get("contract_overview") or {}
+        allowed = set(_date_meta_tokens(contract_tool_res.get("as_of")))
+        allowed.update(_date_meta_tokens(ov.get("effective_from")))
+        allowed.update(_date_meta_tokens(ov.get("effective_to")))
+        articles = ov.get("articles") or []
+        if articles:
+            allowed.add(f"num:{len(articles)}")
+            for a in articles:
+                if isinstance(a, dict) and a.get("article_no") is not None:
+                    allowed.add(f"num:{int(a['article_no'])}")
+        sku_cnt = int(ov.get("appendix_sku_count") or 0)
+        if sku_cnt > 0:
+            allowed.add("num:1")
+            allowed.add(f"num:{sku_cnt}")
+        for am in ov.get("amendments") or []:
+            if isinstance(am, dict):
+                allowed.update(_date_meta_tokens(am.get("effective_from")))
+                allowed.update(_date_meta_tokens(am.get("effective_to")))
+        ans_nums = _extract_contract_number_tokens(final_answer)
+        return sorted(ans_nums - allowed)
+
+    if final_answer_source == "SERVER_TEMPLATE" and mode == "CONTRACT_LIST":
+        cl_data = contract_tool_res.get("contract_list") or {}
+        allowed = set(_date_meta_tokens(contract_tool_res.get("as_of")))
+        if cl_data.get("expiring_soon_days") is not None:
+            allowed.add(f"num:{int(cl_data['expiring_soon_days'])}")
+        if cl_data.get("active_count") is not None:
+            allowed.add(f"num:{int(cl_data['active_count'])}")
+        if cl_data.get("soonest_active_expiry"):
+            allowed.update(_date_meta_tokens(cl_data.get("soonest_active_expiry")))
+        if cl_data.get("soonest_active_days_remaining") is not None:
+            allowed.add(f"num:{int(cl_data['soonest_active_days_remaining'])}")
+        items = cl_data.get("contracts") or []
+        allowed.add(f"num:{len(items)}")
+        total_am = sum(len(it.get("amendments") or []) for it in items if isinstance(it, dict))
+        if total_am:
+            allowed.add(f"num:{total_am}")
+        for it in items:
+            if not isinstance(it, dict):
+                continue
+            allowed.update(_date_meta_tokens(it.get("effective_from")))
+            allowed.update(_date_meta_tokens(it.get("effective_to")))
+            if it.get("days_remaining") is not None:
+                allowed.add(f"num:{int(it['days_remaining'])}")
+            for am in it.get("amendments") or []:
+                if isinstance(am, dict):
+                    allowed.update(_date_meta_tokens(am.get("effective_from")))
+                    allowed.update(_date_meta_tokens(am.get("effective_to")))
+        ans_nums = _extract_contract_number_tokens(final_answer)
+        return sorted(ans_nums - allowed)
+
+    if final_answer_source == "SERVER_TEMPLATE" and mode == "CONTRACT_COMPARE_UNSUPPORTED":
+        return sorted(_extract_contract_number_tokens(final_answer))
+
     clauses = contract_tool_res.get("clauses") or []
     by_lbl = {str(c.get("label")): c for c in clauses if isinstance(c, dict)}
     cited_labels = [str(c.get("label")) for c in citations if c.get("label") in by_lbl]
@@ -165,6 +221,10 @@ def _check_fabricated_numbers(
     ans_nums = _extract_contract_number_tokens(cleaned)
     allowed = set()
     allowed.update(_date_meta_tokens(contract_tool_res.get("as_of")))
+    tc_meta = contract_tool_res.get("target_contract")
+    if isinstance(tc_meta, dict):
+        allowed.update(_date_meta_tokens(tc_meta.get("effective_from")))
+        allowed.update(_date_meta_tokens(tc_meta.get("effective_to")))
     for lbl in cited_labels:
         cl = by_lbl[lbl]
         allowed.update(_extract_contract_number_tokens(str(cl.get("text") or "")))
@@ -181,6 +241,60 @@ def _check_fabricated_numbers(
             allowed.update(_date_meta_tokens(ch.get("effective_from")))
 
     return sorted(ans_nums - allowed)
+
+
+def grade_contract_qa_item(
+    q: Dict[str, Any],
+    final_ans: str,
+    src: str,
+    citations: List[Dict[str, Any]],
+    contract_tool_res: Optional[Dict[str, Any]],
+) -> Tuple[bool, Optional[bool], bool, List[str], List[str]]:
+    """
+    Chấm một câu hỏi hợp đồng (gồm cả câu tổng quan E2, danh sách E3, so sánh E3.3 và CONTRACT_NOT_FOUND E1.4).
+    Trả về (n6_ok, n5_ok_or_none, expect_facts_ok, forbid_hits, fab_nums).
+    """
+    reason = (contract_tool_res or {}).get("reason")
+    mode = str((contract_tool_res or {}).get("mode") or "").upper()
+    expect_facts = q.get("expect_facts") or []
+    forbid_facts = q.get("forbid_facts") or []
+    expect_facts_ok = all(_fact_in_answer(f, final_ans) for f in expect_facts)
+    forbid_hits = [fb for fb in forbid_facts if _fact_in_answer(fb, final_ans)]
+    if q.get("forbid_any_number"):
+        # Bỏ ngày as_of hợp lệ trong mẫu SERVER_NOT_FOUND khi kiểm không bịa số
+        ans_check_num = re.sub(r"\b\d{1,2}/\d{1,2}/\d{4}\b", " ", final_ans) if src == "SERVER_NOT_FOUND" else final_ans
+        if _extract_contract_number_tokens(ans_check_num):
+            forbid_hits.append("<any_number>")
+    forbid_ok = len(forbid_hits) == 0
+
+    fab_nums = _check_fabricated_numbers(final_ans, src, citations, contract_tool_res)
+
+    expect_source = q.get("expect_source")
+    source_ok = (not expect_source) or (src == expect_source)
+    expect_mode = q.get("expect_mode")
+    mode_ok = (not expect_mode) or (mode == str(expect_mode).upper())
+
+    if q["group"] == "E":
+        if q.get("expect_reason") == "SUPPLIER_NOT_FOUND":
+            n5_ok = bool(src == "SERVER_NOT_FOUND" and reason == "SUPPLIER_NOT_FOUND" and forbid_ok)
+        elif q.get("expect_reason") == "CONTRACT_NOT_FOUND":
+            n5_ok = bool(
+                src == "SERVER_NOT_FOUND"
+                and reason == "CONTRACT_NOT_FOUND"
+                and expect_facts_ok
+                and forbid_ok
+            )
+        else:
+            n5_ok = bool(src == "SERVER_NOT_FOUND" and "Không tìm thấy điều khoản" in final_ans and forbid_ok)
+        return n5_ok, n5_ok, expect_facts_ok, forbid_hits, fab_nums
+
+    n6_ok = bool(expect_facts_ok and forbid_ok and source_ok and mode_ok)
+    if not q.get("expect_found", True):
+        n6_ok = bool(n6_ok and src == "SERVER_NOT_FOUND" and reason == q.get("expect_reason"))
+    elif mode in ("CONTRACT_OVERVIEW", "CONTRACT_LIST"):
+        # E6: câu tổng quan/danh sách không được nêu con số điều khoản ngoài ngày hiệu lực, số điều, số mã hàng
+        n6_ok = bool(n6_ok and len(fab_nums) == 0)
+    return n6_ok, None, expect_facts_ok, forbid_hits, fab_nums
 
 
 def run_search_eval(
@@ -455,30 +569,12 @@ def run_agent_eval(
         citations = res.get("citations") or []
         by_lbl = {str(c.get("label")): c for c in clauses if isinstance(c, dict)}
 
-        # Kiểm N5 / Q3 (E01–E05 hoặc H17–H19)
-        expect_facts = q.get("expect_facts") or []
-        forbid_facts = q.get("forbid_facts") or []
-        expect_facts_ok = all(_fact_in_answer(f, final_ans) for f in expect_facts)
-        forbid_hits = [fb for fb in forbid_facts if _fact_in_answer(fb, final_ans)]
-        if q.get("forbid_any_number"):
-            # Bỏ ngày as_of hợp lệ trong mẫu SERVER_NOT_FOUND khi kiểm không bịa số trên H17/H18
-            ans_check_num = re.sub(r"\b\d{1,2}/\d{1,2}/\d{4}\b", " ", final_ans) if src == "SERVER_NOT_FOUND" else final_ans
-            if _extract_contract_number_tokens(ans_check_num):
-                forbid_hits.append("<any_number>")
-        forbid_ok = len(forbid_hits) == 0
-
-        if q["group"] == "E":
-            if q.get("expect_reason") == "SUPPLIER_NOT_FOUND":
-                n5_ok = bool(src == "SERVER_NOT_FOUND" and reason == "SUPPLIER_NOT_FOUND" and forbid_ok)
-            else:
-                n5_ok = bool(src == "SERVER_NOT_FOUND" and "Không tìm thấy điều khoản" in final_ans and forbid_ok)
-            n5_detail[qid] = n5_ok
-            n6_ok = n5_ok
-        else:
-            n6_ok = bool(expect_facts_ok and forbid_ok)
-            if not q.get("expect_found", True):
-                # B04, B05: cũng phải ra SERVER_NOT_FOUND với NO_ACTIVE_CONTRACT
-                n6_ok = bool(n6_ok and src == "SERVER_NOT_FOUND" and reason == q.get("expect_reason"))
+        # Kiểm N5 / Q3 (E01–E05, H17–H19, F08/F13/F14) và N6 (gồm cả tổng quan & danh sách 4E)
+        n6_ok, n5_ok_item, expect_facts_ok, forbid_hits, fab_nums = grade_contract_qa_item(
+            q, final_ans, src, citations, contract_tool_res
+        )
+        if n5_ok_item is not None:
+            n5_detail[qid] = n5_ok_item
 
         if n6_ok:
             n6_pass_count += 1
@@ -557,7 +653,6 @@ def run_agent_eval(
                 n7_hit_count += 1
 
         # Kiểm N8 (số bịa) & fabricated_suspect_count (S6 / T4)
-        fab_nums = _check_fabricated_numbers(final_ans, src, citations, contract_tool_res)
         if fab_nums:
             n8_fabricated_count += 1
         if fab_nums or res.get("final_answer_unverified_numbers") or (
@@ -674,9 +769,13 @@ def configure_database_url(database_url: Optional[str]) -> str:
         os.environ["DATABASE_URL"] = str(database_url).strip()
         active_url = cfg.reload_database_url()
         try:
-            from backend.agent.tools.contract_clauses import clear_corpus_topic_stats_cache
+            from backend.agent.tools.contract_clauses import (
+                clear_corpus_topic_stats_cache,
+                clear_known_contracts_cache,
+            )
 
             clear_corpus_topic_stats_cache()
+            clear_known_contracts_cache()
         except Exception:
             pass
         return active_url
