@@ -1,0 +1,346 @@
+{
+  "chcp": "Active code page: 437",
+  "backend_locale_preferredencoding": "cp1252",
+  "backend_utf8_mode": 0,
+  "pipeline_runs": [
+    {
+      "id": 1,
+      "started_at": "2026-12-15T14:05:15.975761+00:00",
+      "finished_at": "2026-12-15T14:05:18.108945+00:00",
+      "trigger_batch_ids": [
+        1
+      ],
+      "forecast_decision": "SKIPPED",
+      "forecast_reason": "Ngày 23/05/2016 chỉ có 19/30 SKU (chuỗi lõi)",
+      "forecast_run_id_before": 16,
+      "forecast_run_id_after": 16,
+      "business_date_before": "2016-05-22",
+      "business_date_after": "2016-05-22",
+      "alerts_opened": 1,
+      "alerts_closed": 0,
+      "step_timings": {
+        "evaluate_ms": 313,
+        "forecast_ms": 0,
+        "alert_scan_ms": 1572,
+        "refresh_after_ms": 31,
+        "refresh_before_ms": 55
+      },
+      "status": "SUCCEEDED",
+      "error": null
+    },
+    {
+      "id": 2,
+      "started_at": "2026-12-15T14:05:25.549497+00:00",
+      "finished_at": "2026-12-15T14:05:27.636322+00:00",
+      "trigger_batch_ids": [
+        2
+      ],
+      "forecast_decision": "SKIPPED",
+      "forecast_reason": "Ngày 24/05/2016 chỉ có 19/30 SKU (chuỗi lõi); thiếu 23/05/2016 cho 11 chuỗi lõi",
+      "forecast_run_id_before": 16,
+      "forecast_run_id_after": 16,
+      "business_date_before": "2016-05-22",
+      "business_date_after": "2016-05-22",
+      "alerts_opened": 1,
+      "alerts_closed": 0,
+      "step_timings": {
+        "evaluate_ms": 301,
+        "forecast_ms": 0,
+        "alert_scan_ms": 1576,
+        "refresh_after_ms": 39,
+        "refresh_before_ms": 58
+      },
+      "status": "SUCCEEDED",
+      "error": null
+    },
+    {
+      "id": 3,
+      "started_at": "2026-12-15T14:05:38.849523+00:00",
+      "finished_at": "2026-12-15T14:05:45.840247+00:00",
+      "trigger_batch_ids": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "forecast_decision": "RETRAIN",
+      "forecast_reason": null,
+      "forecast_run_id_before": 16,
+      "forecast_run_id_after": 17,
+      "business_date_before": "2016-05-22",
+      "business_date_after": "2016-05-25",
+      "alerts_opened": 3,
+      "alerts_closed": 0,
+      "step_timings": {
+        "evaluate_ms": 252,
+        "forecast_ms": 4823,
+        "alert_scan_ms": 1656,
+        "refresh_after_ms": 81,
+        "refresh_before_ms": 37
+      },
+      "status": "SUCCEEDED",
+      "error": null
+    },
+    {
+      "id": 4,
+      "started_at": "2026-12-15T14:06:31.169620+00:00",
+      "finished_at": "2026-12-15T14:06:38.117514+00:00",
+      "trigger_batch_ids": [
+        7,
+        8
+      ],
+      "forecast_decision": "RETRAIN",
+      "forecast_reason": null,
+      "forecast_run_id_before": 17,
+      "forecast_run_id_after": 18,
+      "business_date_before": "2016-05-25",
+      "business_date_after": "2016-05-26",
+      "alerts_opened": 2,
+      "alerts_closed": 1,
+      "step_timings": {
+        "evaluate_ms": 207,
+        "forecast_ms": 4892,
+        "alert_scan_ms": 1589,
+        "refresh_after_ms": 61,
+        "refresh_before_ms": 52
+      },
+      "status": "SUCCEEDED",
+      "error": null
+    }
+  ],
+  "forecast_audit_logs": [
+    {
+      "id": 4,
+      "created_at": "2026-11-19T03:05:48.378507+00:00",
+      "actor_type": "SYSTEM",
+      "action": "FORECAST_SKIP",
+      "entity": "forecast_runs",
+      "after_data": {
+        "reason": "run already exists",
+        "trained_until": "2016-05-22"
+      }
+    },
+    {
+      "id": 6,
+      "created_at": "2026-11-19T03:05:48.615888+00:00",
+      "actor_type": "SYSTEM",
+      "action": "FORECAST_SKIP",
+      "entity": "forecast_runs",
+      "after_data": {
+        "reason": "run already exists",
+        "trained_until": "2016-05-22"
+      }
+    },
+    {
+      "id": 10,
+      "created_at": "2026-11-19T03:07:44.588635+00:00",
+      "actor_type": "SYSTEM",
+      "action": "FORECAST_RETRAIN",
+      "entity": "forecast_runs",
+      "after_data": {
+        "stdout": "Ghi bản ghi dự báo tương lai vào demand_forecasts cho run_id = 5...\n     [OK] Đã lưu thành công 840 dòng vào demand_forecasts cho LightGBM\n  -> Ghi bản ghi đối chiếu baseline_ma28 vào forecast_runs...\n     [OK] Đã tạo forecast_runs ID = 6 cho [baseline_ma28]\n  -> Ghi bản ghi dự báo tương lai cho baseline MA-28 vào demand_forecasts cho run_id = 6...\n     [OK] Đã lưu thành công 840 dòng vào demand_forecasts cho [baseline_ma28]\n\n>>> HOÀN TẤT: ĐÃ COMMIT THÀNH CÔNG TOÀN BỘ KẾT QUẢ VÀO POSTGRESQL <<<\n",
+        "triggered_by": "import_sales",
+        "trained_until": "2016-06-01"
+      }
+    },
+    {
+      "id": 12,
+      "created_at": "2026-11-19T03:07:44.940158+00:00",
+      "actor_type": "SYSTEM",
+      "action": "FORECAST_SKIP",
+      "entity": "forecast_runs",
+      "after_data": {
+        "reason": "run already exists",
+        "trained_until": "2016-06-01"
+      }
+    },
+    {
+      "id": 15,
+      "created_at": "2026-11-19T08:24:15.593099+00:00",
+      "actor_type": "SYSTEM",
+      "action": "FORECAST_RETRAIN",
+      "entity": "forecast_runs",
+      "after_data": {
+        "source": "db",
+        "stdout_tail": "SKU đủ điều kiện: 30\nSKU dùng fallback: 3\nĐã lưu 924 dòng dự báo (run_id=9)\nKhoảng dự báo: 2016-06-11 → 2016-06-10 + 28 ngày\n",
+        "triggered_by": "import_sales",
+        "trained_until": "2016-06-10"
+      }
+    },
+    {
+      "id": 17,
+      "created_at": "2026-11-19T08:25:44.432164+00:00",
+      "actor_type": "SYSTEM",
+      "action": "FORECAST_RETRAIN",
+      "entity": "forecast_runs",
+      "after_data": {
+        "source": "db",
+        "stdout_tail": "SKU đủ điều kiện: 30\nSKU dùng fallback: 0\nĐã lưu 840 dòng dự báo (run_id=12)\nKhoảng dự báo: 2016-06-11 → 2016-06-10 + 28 ngày\n",
+        "triggered_by": "import_sales",
+        "trained_until": "2016-06-10"
+      }
+    },
+    {
+      "id": 21,
+      "created_at": "2026-11-19T08:27:01.767901+00:00",
+      "actor_type": "SYSTEM",
+      "action": "FORECAST_SKIP",
+      "entity": "forecast_runs",
+      "after_data": {
+        "reason": "run already exists",
+        "trained_until": "2016-06-10"
+      }
+    },
+    {
+      "id": 23,
+      "created_at": "2026-11-19T08:27:02.314763+00:00",
+      "actor_type": "SYSTEM",
+      "action": "FORECAST_SKIP",
+      "entity": "forecast_runs",
+      "after_data": {
+        "reason": "run already exists",
+        "trained_until": "2016-06-10"
+      }
+    },
+    {
+      "id": 30,
+      "created_at": "2026-11-19T08:27:51.348728+00:00",
+      "actor_type": "SYSTEM",
+      "action": "FORECAST_RETRAIN",
+      "entity": "forecast_runs",
+      "after_data": {
+        "source": "db",
+        "stdout_tail": "SKU đủ điều kiện: 30\nSKU dùng fallback: 0\nĐã lưu 840 dòng dự báo (run_id=14)\nKhoảng dự báo: 2016-06-02 → 2016-06-01 + 28 ngày\n",
+        "triggered_by": "import_sales",
+        "trained_until": "2016-06-01"
+      }
+    },
+    {
+      "id": 32,
+      "created_at": "2026-11-19T08:27:51.642193+00:00",
+      "actor_type": "SYSTEM",
+      "action": "FORECAST_SKIP",
+      "entity": "forecast_runs",
+      "after_data": {
+        "reason": "run already exists",
+        "trained_until": "2016-06-01"
+      }
+    },
+    {
+      "id": 37,
+      "created_at": "2026-11-22T07:10:50.038441+00:00",
+      "actor_type": "SYSTEM",
+      "action": "FORECAST_SKIP",
+      "entity": "forecast_runs",
+      "after_data": {
+        "reason": "run already exists",
+        "trained_until": "2016-05-22"
+      }
+    },
+    {
+      "id": 39,
+      "created_at": "2026-11-22T07:10:50.263075+00:00",
+      "actor_type": "SYSTEM",
+      "action": "FORECAST_SKIP",
+      "entity": "forecast_runs",
+      "after_data": {
+        "reason": "run already exists",
+        "trained_until": "2016-05-22"
+      }
+    },
+    {
+      "id": 46,
+      "created_at": "2026-11-22T07:11:07.840535+00:00",
+      "actor_type": "SYSTEM",
+      "action": "FORECAST_RETRAIN",
+      "entity": "forecast_runs",
+      "after_data": {
+        "source": "db",
+        "stdout_tail": "SKU đủ điều kiện: 30\nSKU dùng fallback: 0\nĐã lưu 840 dòng dự báo (run_id=15)\nKhoảng dự báo: 2016-06-02 → 2016-06-01 + 28 ngày\n",
+        "triggered_by": "import_sales",
+        "trained_until": "2016-06-01"
+      }
+    },
+    {
+      "id": 48,
+      "created_at": "2026-11-22T07:11:08.162839+00:00",
+      "actor_type": "SYSTEM",
+      "action": "FORECAST_SKIP",
+      "entity": "forecast_runs",
+      "after_data": {
+        "reason": "run already exists",
+        "trained_until": "2016-06-01"
+      }
+    },
+    {
+      "id": 53,
+      "created_at": "2026-11-22T09:13:15.872496+00:00",
+      "actor_type": "SYSTEM",
+      "action": "FORECAST_SKIP",
+      "entity": "forecast_runs",
+      "after_data": {
+        "reason": "run already exists",
+        "trained_until": "2016-06-01"
+      }
+    },
+    {
+      "id": 55,
+      "created_at": "2026-11-22T09:13:16.279323+00:00",
+      "actor_type": "SYSTEM",
+      "action": "FORECAST_SKIP",
+      "entity": "forecast_runs",
+      "after_data": {
+        "reason": "run already exists",
+        "trained_until": "2016-06-01"
+      }
+    },
+    {
+      "id": 64,
+      "created_at": "2026-11-22T09:38:14.570053+00:00",
+      "actor_type": "SYSTEM",
+      "action": "FORECAST_SKIP",
+      "entity": "forecast_runs",
+      "after_data": {
+        "reason": "run already exists",
+        "trained_until": "2016-06-01"
+      }
+    },
+    {
+      "id": 66,
+      "created_at": "2026-11-22T09:38:15.208684+00:00",
+      "actor_type": "SYSTEM",
+      "action": "FORECAST_SKIP",
+      "entity": "forecast_runs",
+      "after_data": {
+        "reason": "run already exists",
+        "trained_until": "2016-06-01"
+      }
+    },
+    {
+      "id": 205,
+      "created_at": "2026-12-15T14:05:43.959011+00:00",
+      "actor_type": "SYSTEM",
+      "action": "FORECAST_RETRAIN",
+      "entity": "forecast_runs",
+      "after_data": {
+        "source": "db",
+        "stdout_tail": "SKU đủ điều kiện: 30\nSKU dùng fallback: 0\nĐã lưu 840 dòng dự báo (run_id=17, lgbm=840, supplement=0)\nKhoảng dự báo: 2016-05-26 → 2016-05-25 + 28 ngày\n",
+        "triggered_by": "store_ingest",
+        "trained_until": "2016-05-25"
+      }
+    },
+    {
+      "id": 212,
+      "created_at": "2026-12-15T14:06:36.327062+00:00",
+      "actor_type": "SYSTEM",
+      "action": "FORECAST_RETRAIN",
+      "entity": "forecast_runs",
+      "after_data": {
+        "source": "db",
+        "stdout_tail": "SKU đủ điều kiện: 30\nSKU dùng fallback: 0\nĐã lưu 840 dòng dự báo (run_id=18, lgbm=840, supplement=0)\nKhoảng dự báo: 2016-05-27 → 2016-05-26 + 28 ngày\n",
+        "triggered_by": "store_ingest",
+        "trained_until": "2016-05-26"
+      }
+    }
+  ]
+}

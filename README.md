@@ -237,6 +237,7 @@ Tệp workflow nằm tại `.github/workflows/ci.yml`. Pipeline tự động kí
    ```powershell
    $env:POSTGRES_DB = "procurement_demo"; uvicorn backend.main:app --port 8001
    ```
+   > **Lưu ý:** Từ bản 5C, backend tự ép UTF-8 khi gọi tiến trình huấn luyện; không cần `chcp 65001`.
 3. **Chạy frontend demo (cổng 5174)** trong thư mục `frontend/`:
    ```powershell
    $env:VITE_API_TARGET = "http://localhost:8001"; npm run dev -- --port 5174

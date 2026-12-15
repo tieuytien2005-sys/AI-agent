@@ -1,9 +1,13 @@
 import asyncio
 import datetime as dt
 import json
+import logging
+import os
 import subprocess
 import sys
 from typing import Any, Dict, List, Optional, Tuple
+
+logger = logging.getLogger("procurement_backend.forecaster")
 
 import backend.core.config as config
 from backend.core.database import _clean_dsn, execute_sql
@@ -350,6 +354,8 @@ def run_forecast_retrain_sync(*, triggered_by: str = "import_sales", raise_on_er
 
     dsn = _clean_dsn(config.get_database_url())
     min_hist = int(get_setting("forecast.min_history_days_lgbm"))
+    # Ép UTF-8 cho cả tiến trình con lẫn bộ giải mã đầu ra (tránh lỗi cp1252 trên PowerShell Windows)
+    child_env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
 
     result = subprocess.run(
         [
@@ -370,22 +376,31 @@ def run_forecast_retrain_sync(*, triggered_by: str = "import_sales", raise_on_er
         ],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=child_env,
         timeout=300,
     )
 
+    stdout_tail = (result.stdout or "")[-500:]
+    stderr_tail = (result.stderr or "")[-500:]
+
     if result.returncode == 0:
-        _write_audit(
-            "FORECAST_RETRAIN",
-            {
-                "trained_until": latest_date,
-                "triggered_by": triggered_by,
-                "source": "db",
-                "stdout_tail": result.stdout[-500:],
-            },
-        )
+        try:
+            _write_audit(
+                "FORECAST_RETRAIN",
+                {
+                    "trained_until": latest_date,
+                    "triggered_by": triggered_by,
+                    "source": "db",
+                    "stdout_tail": stdout_tail,
+                },
+            )
+        except Exception as audit_err:
+            logger.warning("Ghi audit FORECAST_RETRAIN thất bại sau khi huấn luyện xong: %s", audit_err)
         return {"status": "SUCCEEDED", "trained_until": latest_date}
 
-    err_tail = (result.stderr or result.stdout or f"returncode={result.returncode}")[-500:]
+    err_tail = stderr_tail or stdout_tail or f"returncode={result.returncode}"
     _write_audit(
         "FORECAST_RETRAIN_FAILED",
         {

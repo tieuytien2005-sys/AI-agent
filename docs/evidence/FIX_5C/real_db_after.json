@@ -1,0 +1,10 @@
+{
+  "database": "procurement",
+  "business_date": "2016-05-22",
+  "agent_runs": 1438,
+  "max_agent_run_id": 1439,
+  "purchase_requests": 2032,
+  "max_purchase_request_id": 2069,
+  "open_stock_alerts": 8,
+  "forecast_runs": 11
+}
