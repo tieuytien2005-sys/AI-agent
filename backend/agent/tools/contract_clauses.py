@@ -1027,9 +1027,49 @@ _COMPARE_CLAUSE_TOPIC_RE = re.compile(
     r"giao\s+tre|giao\s+hang|hang\s+loi|doi\s+tra|dung\s+han|gia\s+tran|don\s+gia|dieu\s+khoan)\b"
 )
 _CONTRACT_LIST_CUE_RE = re.compile(
-    r"\b(?:tong\s+hop|danh\s+sach|tat\s+ca|toan\s+bo|cac\s+hop\s+dong|nhung\s+hop\s+dong|"
-    r"hop\s+dong\s+nao|bao\s+nhieu\s+hop\s+dong|co\s+may\s+hop\s+dong|liet\s+ke|tinh\s+trang|"
-    r"het\s+hieu\s+luc|het\s+han|sap\s+het|gan\s+het|con\s+hieu\s+luc|dang\s+hieu\s+luc)\b"
+    r"\b(?:tong\s+hop|tong\s+quan|danh\s+sach|tat\s+ca|toan\s+bo|cac\s+hop\s+dong|nhung\s+hop\s+dong|"
+    r"hop\s+dong\s+nao|bao\s+nhieu\s+hop\s+dong|co\s+may\s+hop\s+dong|liet\s+ke|tinh\s+trang)\b"
+)
+
+# 4F (F2.1–F2.2): Nhóm từ ý câu hỏi cho bộ lọc danh sách hợp đồng và câu đánh giá rủi ro (<= 10 mục/nhóm, không trùng nhau)
+CONTRACT_LIST_SOON_WORDS: Tuple[str, ...] = (
+    "gan",
+    "sap",
+    "con bao lau",
+    "sap toi",
+)
+CONTRACT_LIST_END_WORDS: Tuple[str, ...] = (
+    "het han",
+    "het hieu luc",
+    "ket thuc",
+    "den han",
+    "het thoi gian",
+    "het thoi han",
+)
+CONTRACT_LIST_PAST_WORDS: Tuple[str, ...] = (
+    "da",
+    "roi",
+)
+CONTRACT_LIST_ACTIVE_WORDS: Tuple[str, ...] = (
+    "con hieu luc",
+    "dang hieu luc",
+    "con ap dung",
+    "dang ap dung",
+    "hien hanh",
+)
+CONTRACT_EVALUATIVE_WORDS: Tuple[str, ...] = (
+    "nguy hiem",
+    "rui ro",
+    "co van de",
+    "tot nhat",
+    "te nhat",
+    "dang tin",
+    "uy tin",
+    "nen chon",
+)
+_MULTI_ENTITY_CUE_RE = re.compile(
+    r"\b(?:hop\s+dong|phu\s+luc|ncc\s+nao|nha\s+cung\s+cap\s+nao|"
+    r"(?:cac|nhung|nhieu)\s+(?:ncc|nha\s+cung\s+cap))\b"
 )
 
 
@@ -1070,30 +1110,99 @@ def _is_contract_overview_query(
     return len(remaining) == 0
 
 
-def _is_contract_compare_query(query: str) -> bool:
+def _normalize_for_list_intent(
+    query: str,
+    known_contracts: Optional[List[Dict[str, Any]]] = None,
+) -> str:
+    """4F (F2.1): Chuẩn hóa câu hỏi — bỏ dấu, chữ thường, bỏ số hợp đồng và tên NCC."""
+    stripped = strip_contract_numbers(query or "", known_contracts=known_contracts)
+    norm = _strip_accents(stripped)
+    norm = re.sub(r"[^0-9a-z]+", " ", norm).strip()
+    for p in _known_supplier_phrases():
+        pn = re.sub(r"[^0-9a-z]+", " ", _strip_accents(p)).strip()
+        if pn:
+            norm = re.sub(rf"(?<![0-9a-z]){re.escape(pn)}(?![0-9a-z])", " ", norm)
+    return re.sub(r"\s+", " ", norm).strip()
+
+
+def _has_any_phrase(norm_text: str, phrases: Tuple[str, ...]) -> bool:
+    if not norm_text:
+        return False
+    return any(
+        bool(re.search(rf"(?<![0-9a-z]){re.escape(p)}(?![0-9a-z])", norm_text))
+        for p in phrases
+    )
+
+
+def _is_contract_compare_query(
+    query: str,
+    known_contracts: Optional[List[Dict[str, Any]]] = None,
+) -> bool:
     """E3.3: Câu hỏi so sánh giá trị điều khoản giữa nhiều hợp đồng (chưa hỗ trợ)."""
-    norm = _strip_accents(query or "")
+    norm = _normalize_for_list_intent(query, known_contracts=known_contracts)
     return bool(_COMPARE_SUPERLATIVE_RE.search(norm) and _COMPARE_CLAUSE_TOPIC_RE.search(norm))
 
 
-def _is_contract_list_query(query: str) -> bool:
-    """E3.1: Câu hỏi về danh sách / tổng hợp / tình trạng nhiều hợp đồng (không nêu NCC hay số HĐ)."""
-    norm = _strip_accents(query or "")
+def _is_contract_evaluative_query(
+    query: str,
+    known_contracts: Optional[List[Dict[str, Any]]] = None,
+) -> bool:
+    """4F (F2.2): Câu hỏi đánh giá rủi ro / xếp hạng nhiều hợp đồng hoặc nhiều NCC (chưa hỗ trợ)."""
+    norm = _normalize_for_list_intent(query, known_contracts=known_contracts)
+    return bool(_MULTI_ENTITY_CUE_RE.search(norm) and _has_any_phrase(norm, CONTRACT_EVALUATIVE_WORDS))
+
+
+def _is_contract_list_query(
+    query: str,
+    known_contracts: Optional[List[Dict[str, Any]]] = None,
+) -> bool:
+    """E3.1 + 4F (F2.1): Câu hỏi về danh sách / tổng hợp / tình trạng nhiều hợp đồng (không nêu NCC hay số HĐ)."""
+    norm = _normalize_for_list_intent(query, known_contracts=known_contracts)
     if "hop dong" not in norm and "phu luc" not in norm:
         return False
-    return bool(_CONTRACT_LIST_CUE_RE.search(norm))
+    return bool(
+        _CONTRACT_LIST_CUE_RE.search(norm)
+        or _has_any_phrase(norm, CONTRACT_LIST_END_WORDS)
+        or _has_any_phrase(norm, CONTRACT_LIST_ACTIVE_WORDS)
+    )
 
 
-def _detect_contract_list_filter(query: str) -> str:
-    """E3.2: Lọc danh sách hợp đồng theo từ khóa (EXPIRING_SOON | EXPIRED | ACTIVE | ALL)."""
-    norm = _strip_accents(query or "")
-    if any(k in norm for k in ("sap het han", "gan het han", "sap het hieu luc", "gan het hieu luc")):
+def _detect_contract_list_filter(
+    query: str,
+    known_contracts: Optional[List[Dict[str, Any]]] = None,
+) -> str:
+    """4F (F2.1): Lọc danh sách hợp đồng theo nhóm từ ý câu hỏi, không đòi cụm đứng liền nhau."""
+    norm = _normalize_for_list_intent(query, known_contracts=known_contracts)
+    has_soon = _has_any_phrase(norm, CONTRACT_LIST_SOON_WORDS)
+    has_end = _has_any_phrase(norm, CONTRACT_LIST_END_WORDS)
+    has_past = _has_any_phrase(norm, CONTRACT_LIST_PAST_WORDS)
+    has_active = _has_any_phrase(norm, CONTRACT_LIST_ACTIVE_WORDS)
+    if has_soon and has_end:
         return "EXPIRING_SOON"
-    if any(k in norm for k in ("con hieu luc", "dang hieu luc")):
-        return "ACTIVE"
-    if any(k in norm for k in ("het hieu luc", "het han")):
+    if has_end and (has_past or not has_soon):
         return "EXPIRED"
+    if has_active:
+        return "ACTIVE"
     return "ALL"
+
+
+def classify_multi_contract_mode(
+    query: str,
+    known_contracts: Optional[List[Dict[str, Any]]] = None,
+) -> Tuple[Optional[str], Optional[str]]:
+    """
+    4F (F2.3): Chọn chế độ cho câu hỏi không nêu số hợp đồng hay NCC cụ thể theo đúng thứ tự ưu tiên:
+    1. So sánh giá trị điều khoản -> CONTRACT_COMPARE_UNSUPPORTED
+    2. Đánh giá rủi ro / xếp hạng -> CONTRACT_EVALUATIVE_UNSUPPORTED
+    3. Danh sách hợp đồng -> CONTRACT_LIST kèm bộ lọc (EXPIRING_SOON | EXPIRED | ACTIVE | ALL)
+    """
+    if _is_contract_compare_query(query, known_contracts=known_contracts):
+        return "CONTRACT_COMPARE_UNSUPPORTED", None
+    if _is_contract_evaluative_query(query, known_contracts=known_contracts):
+        return "CONTRACT_EVALUATIVE_UNSUPPORTED", None
+    if _is_contract_list_query(query, known_contracts=known_contracts):
+        return "CONTRACT_LIST", _detect_contract_list_filter(query, known_contracts=known_contracts)
+    return None, None
 
 
 def _compute_contract_status(
@@ -1354,14 +1463,21 @@ def search_contract_clauses(
             resolved_sup_obj = s_obj
 
     if matched_contract is None and resolved_sup_obj is None and not _SKU_RE.search(topic_source):
-        # Giữ nguyên hành vi SUPPLIER_NOT_FOUND nếu câu hỏi nêu đích danh NCC không tồn tại (vd 'NCC ABC Logistics')
+        # 4F (F2.3): Phân loại so sánh / đánh giá rủi ro / danh sách nhiều hợp đồng; giữ SUPPLIER_NOT_FOUND nếu nêu đích danh NCC lạ
+        is_multi_ncc_q = bool(
+            re.search(
+                r"\b(?:(?:ncc|nha\s+cung\s+cap)\s+nao|(?:cac|nhung|nhieu)\s+(?:ncc|nha\s+cung\s+cap))\b",
+                _strip_accents(topic_source),
+            )
+        )
         is_unk_sup, _ = _query_mentions_unknown_supplier(topic_source)
-        if not is_unk_sup:
-            if _is_contract_compare_query(topic_source):
+        if not is_unk_sup or is_multi_ncc_q:
+            multi_mode, list_filter = classify_multi_contract_mode(topic_source, known_contracts=known_contracts)
+            if multi_mode in ("CONTRACT_COMPARE_UNSUPPORTED", "CONTRACT_EVALUATIVE_UNSUPPORTED"):
                 return {
                     "found": True,
                     "reason": None,
-                    "mode": "CONTRACT_COMPARE_UNSUPPORTED",
+                    "mode": multi_mode,
                     "as_of": ref_date.isoformat(),
                     "query": effective_query,
                     "clauses": [],
@@ -1371,9 +1487,8 @@ def search_contract_clauses(
                     "amendment_changes": [],
                     "search_ms": _ms(),
                 }
-            if _is_contract_list_query(topic_source):
-                list_filter = _detect_contract_list_filter(topic_source)
-                list_data = _build_contract_list_data(ref_date, list_filter)
+            if multi_mode == "CONTRACT_LIST":
+                list_data = _build_contract_list_data(ref_date, list_filter or "ALL")
                 return {
                     "found": True,
                     "reason": None,

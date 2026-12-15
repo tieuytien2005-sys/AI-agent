@@ -2582,6 +2582,15 @@ def build_contract_compare_unsupported_answer() -> str:
     )
 
 
+def build_contract_evaluative_unsupported_answer() -> str:
+    """4F (F2.2): Mẫu hướng dẫn phạm vi cho câu hỏi đánh giá rủi ro hoặc xếp hạng hợp đồng."""
+    return (
+        'Agent chưa chấm mức rủi ro hay xếp hạng hợp đồng. Bạn có thể hỏi: '
+        '«hợp đồng nào sắp hết hạn», «hợp đồng nào đã hết hiệu lực», hoặc '
+        '«Đối chiếu hợp đồng NCC giao nhanh (FOODS): có giao đúng hạn như cam kết không?» (mục kiểm toán).'
+    )
+
+
 def ensure_contract_status_prefix(
     answer: str,
     contract_result: Dict[str, Any],

@@ -196,7 +196,10 @@ def _check_fabricated_numbers(
         ans_nums = _extract_contract_number_tokens(final_answer)
         return sorted(ans_nums - allowed)
 
-    if final_answer_source == "SERVER_TEMPLATE" and mode == "CONTRACT_COMPARE_UNSUPPORTED":
+    if final_answer_source == "SERVER_TEMPLATE" and mode in (
+        "CONTRACT_COMPARE_UNSUPPORTED",
+        "CONTRACT_EVALUATIVE_UNSUPPORTED",
+    ):
         return sorted(_extract_contract_number_tokens(final_answer))
 
     clauses = contract_tool_res.get("clauses") or []

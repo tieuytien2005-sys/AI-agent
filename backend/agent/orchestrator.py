@@ -21,6 +21,7 @@ from backend.agent.answer_slots import (
     build_audit_prompt_instruction,
     build_audit_slots,
     build_contract_compare_unsupported_answer,
+    build_contract_evaluative_unsupported_answer,
     build_contract_list_answer,
     build_contract_not_found_answer,
     build_contract_overview_answer,
@@ -2525,6 +2526,12 @@ def run_agent(
                 slot_handled = True
             elif latest_contract_res.get("mode") == "CONTRACT_COMPARE_UNSUPPORTED":
                 final_answer = build_contract_compare_unsupported_answer()
+                final_answer_source = "SERVER_TEMPLATE"
+                final_citations = []
+                final_answer_unverified = []
+                slot_handled = True
+            elif latest_contract_res.get("mode") == "CONTRACT_EVALUATIVE_UNSUPPORTED":
+                final_answer = build_contract_evaluative_unsupported_answer()
                 final_answer_source = "SERVER_TEMPLATE"
                 final_citations = []
                 final_answer_unverified = []
