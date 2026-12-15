@@ -56,7 +56,11 @@ from backend.agent.answer_slots import (
     validate_slot_answer,
 )
 from backend.agent.tool_registry import TOOLS, execute_tool, normalize_sku_mentions
-from backend.agent.tools.contract_clauses import _has_explicit_date_or_year, find_contract_in_text
+from backend.agent.tools.contract_clauses import (
+    _has_explicit_date_or_year,
+    classify_multi_contract_mode,
+    find_contract_in_text,
+)
 
 logger = logging.getLogger("procurement_backend")
 _AGENT_RUNS_SCHEMA_CHECKED = False
@@ -395,9 +399,21 @@ def build_no_tool_data_fallback(sku_code: Optional[str] = None, user_prompt: str
         cleaned_q = re.sub(r"\d+(?:[.,]\d+)*", "", (user_prompt or "").strip())
         cleaned_q = re.sub(r"\s+", " ", cleaned_q).strip(" ?.!,:;")
         target = cleaned_q[:60] if cleaned_q else "yêu cầu này"
+    p_norm = _strip_accents_lower(user_prompt or "")
+    is_ops_q = bool(
+        sku_code
+        or _SKU_PROMPT_RE.search(user_prompt or "")
+        or any(k in p_norm for k in _NON_CONTRACT_OPS_KEYWORDS)
+        or any(k in p_norm for k in ("sku", "ban duoc"))
+    ) and not has_contract_intent(user_prompt) and not has_audit_intent(user_prompt)
+    if is_ops_q:
+        return (
+            f"Chưa lấy được dữ liệu cho {target}. "
+            "Vui lòng thử lại hoặc ghi rõ mã hàng và cửa hàng, ví dụ FOODS_3_795 tại CA_1."
+        )
     return (
         f"Chưa lấy được dữ liệu cho {target}. "
-        "Vui lòng thử lại hoặc ghi rõ mã hàng và cửa hàng, ví dụ FOODS_3_795 tại CA_1."
+        "Vui lòng thử lại hoặc nêu rõ nội dung cần tra cứu."
     )
 
 
@@ -2313,8 +2329,20 @@ def run_agent(
         final_citations: List[Dict[str, Any]] = []
         slot_handled = False
 
-        # S3 (Fix 15B): Chặn cứng số liệu / lời gọi công cụ bằng chữ khi chưa có lượt gọi công cụ dữ liệu nào thành công
+        # S3 (Fix 15B) + 5A (A0): Chặn cứng số liệu / lời gọi công cụ bằng chữ; tự gọi search_contract_clauses cho câu hỏi hợp đồng/NCC khi mô hình không gọi công cụ
         has_data_tool = any(t_n in DATA_TOOL_NAMES for t_n, _ in tool_results_history)
+        is_contract_auto_eligible = (
+            not audit_intent
+            and not is_direct_po
+            and (
+                contract_intent
+                or (
+                    sku_match is None
+                    and not any(k in _strip_accents_lower(prompt or "") for k in _NON_CONTRACT_OPS_KEYWORDS)
+                    and classify_multi_contract_mode(prompt or "")[0] is not None
+                )
+            )
+        )
         if not has_data_tool and not timed_out and last_guard_error is None:
             no_tool_errs_pre, no_tool_unv_pre = check_no_tool_data_numbers(
                 final_response_text, has_data_tool=False, user_prompt=prompt
@@ -2384,7 +2412,7 @@ def run_agent(
                         pass
 
                 has_data_tool = any(t_n in DATA_TOOL_NAMES for t_n, _ in tool_results_history)
-                if not has_data_tool and contract_intent and not is_direct_po and last_guard_error is None:
+                if not has_data_tool and is_contract_auto_eligible and last_guard_error is None:
                     _exec_and_log("search_contract_clauses", {"query": prompt})
                     has_data_tool = any(t_n in DATA_TOOL_NAMES for t_n, _ in tool_results_history)
                 if not has_data_tool and last_guard_error is None:
@@ -2403,6 +2431,10 @@ def run_agent(
                     )
                     final_answer_source = "SERVER_TEMPLATE"
                     final_answer_unverified = list(no_tool_unv_pre)
+            elif is_contract_auto_eligible:
+                # 5A (A0): Mô hình trả văn bản không có số (bỏ qua nhánh S3 trên) -> vẫn tự gọi search_contract_clauses
+                _exec_and_log("search_contract_clauses", {"query": prompt})
+                has_data_tool = any(t_n in DATA_TOOL_NAMES for t_n, _ in tool_results_history)
 
         if viewer_shortcut_done:
             latest_rk_v = next(

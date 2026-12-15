@@ -7,7 +7,14 @@ from backend.agent.answer_slots import (
     _extract_contract_number_tokens,
     build_contract_evaluative_unsupported_answer,
 )
-from backend.agent.orchestrator import has_audit_intent
+from backend.agent.orchestrator import (
+    build_no_tool_data_fallback,
+    has_audit_intent,
+    run_agent,
+)
+import backend.core.config as config
+from backend.core.database import execute_sql
+from backend.tests.test_agent_timeout import _FakeLLMServer
 from backend.agent.tools.contract_clauses import (
     CONTRACT_EVALUATIVE_WORDS,
     CONTRACT_LIST_ACTIVE_WORDS,
@@ -139,3 +146,51 @@ def test_f2_tool_db_integration_and_unknown_supplier_preserved():
         context={"user_prompt": "Hợp đồng với NCC ABC Logistics có rủi ro gì không?"},
     )
     assert r_unk["found"] is False and r_unk["reason"] == "SUPPLIER_NOT_FOUND"
+
+
+def test_a0_auto_calls_search_contract_clauses_when_model_returns_text_without_numbers(monkeypatch):
+    """5A (A0): Mô hình trả văn bản không có số (kể cả nhắc tên công cụ) -> máy chủ tự gọi search_contract_clauses."""
+    prose_no_nums = "Để trả lời câu hỏi này, cần dùng công cụ search_contract_clauses để tra cứu điều khoản hợp đồng."
+
+    def stubborn_prose(call_idx, payload, _stop):
+        return {
+            "id": f"a0-{call_idx}",
+            "object": "chat.completion",
+            "created": 1,
+            "model": "fake",
+            "choices": [{"index": 0, "message": {"role": "assistant", "content": prose_no_nums}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 50, "completion_tokens": 20, "total_tokens": 70},
+        }
+
+    uid = execute_sql("SELECT id FROM users WHERE email = 'manager@poc.local' LIMIT 1")[0]["id"]
+    with _FakeLLMServer(stubborn_prose) as srv:
+        monkeypatch.setattr(config, "OLLAMA_BASE_URL", srv.base_url)
+
+        res_l09 = run_agent("hệ thống hiện có bao nhiêu hợp đồng?", user_id=uid, user_role="MANAGER")
+        assert res_l09["final_answer_source"] == "SERVER_TEMPLATE"
+        ans_l09 = res_l09.get("final_answer") or ""
+        assert "Danh sách hợp đồng tại ngày" in ans_l09 and "hợp đồng gốc" in ans_l09
+        assert "HĐ-2016/FOOD-FAST" in ans_l09
+        assert "FOODS_3_795" not in ans_l09
+        tc_l09 = [r["tool_name"] for r in execute_sql("SELECT tool_name FROM agent_tool_calls WHERE run_id = %(id)s", {"id": res_l09["run_id"]})]
+        assert tc_l09 == ["search_contract_clauses"]
+
+        res_l12 = run_agent("ncc nao rui ro nhat", user_id=uid, user_role="MANAGER")
+        assert res_l12["final_answer_source"] == "SERVER_TEMPLATE"
+        assert "chưa chấm mức rủi ro" in (res_l12.get("final_answer") or "")
+        assert "FOODS_3_795" not in (res_l12.get("final_answer") or "")
+        tc_l12 = [r["tool_name"] for r in execute_sql("SELECT tool_name FROM agent_tool_calls WHERE run_id = %(id)s", {"id": res_l12["run_id"]})]
+        assert tc_l12 == ["search_contract_clauses"]
+
+
+def test_a0_no_tool_fallback_suggests_sku_only_for_ops_queries():
+    """5A (A0): Gợi ý mã hàng & cửa hàng chỉ xuất hiện với câu hỏi tồn kho / dự báo / lập phiếu."""
+    fb_ops = build_no_tool_data_fallback(None, "kiểm tra tồn kho mặt hàng này giúp tôi")
+    assert "FOODS_3_795 tại CA_1" in fb_ops
+    fb_sku = build_no_tool_data_fallback("HOBBIES_1_014", "tuần sau bán được bao nhiêu")
+    assert "FOODS_3_795 tại CA_1" in fb_sku
+
+    fb_contract = build_no_tool_data_fallback(None, "hệ thống hiện có bao nhiêu hợp đồng?")
+    assert "FOODS_3_795" not in fb_contract and "mã hàng và cửa hàng" not in fb_contract
+    fb_general = build_no_tool_data_fallback(None, "xin chào hệ thống")
+    assert "FOODS_3_795" not in fb_general and "mã hàng và cửa hàng" not in fb_general
