@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import httpx
 from backend.core.config import OLLAMA_BASE_URL, OLLAMA_MODEL
 from backend.core.database import get_db, text
+from backend.core.ingest_pipeline import check_stale_stores_once, pipeline_coordinator
 from backend.core.lead_time import check_policy_consistency
 from backend.agent.orchestrator import cleanup_stale_agent_runs
 from backend.agent.tools.contract_clauses import get_corpus_topic_stats, get_known_contracts
@@ -20,6 +21,7 @@ from backend.routers.system import router as system_router
 from backend.routers.contracts import router as contracts_router
 from backend.routers.settings import router as settings_router
 from backend.routers.dashboard import router as dashboard_router
+from backend.routers.ingest import router as ingest_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("procurement_backend")
@@ -45,6 +47,16 @@ async def _periodic_stale_runs_cleanup(interval_seconds: int = STALE_CLEANUP_INT
             logger.warning("Không thể dọn phiên Agent bị kẹt định kỳ: %s", exc)
 
 
+async def _periodic_stale_stores_check(interval_seconds: int = STALE_CLEANUP_INTERVAL_SECONDS) -> None:
+    """5A (A5): Kiểm tra định kỳ cửa hàng chậm dữ liệu mỗi 60 giây (tự bỏ qua khi DB thiếu bảng 5A)."""
+    while True:
+        await asyncio.sleep(interval_seconds)
+        try:
+            await asyncio.to_thread(check_stale_stores_once)
+        except Exception as exc:
+            logger.warning("Không thể kiểm tra cửa hàng chậm dữ liệu định kỳ: %s", exc)
+
+
 def _preload_contract_caches_sync() -> tuple[int, int]:
     """4E (E5): Nạp sẵn bộ nhớ đệm thống kê DF K5 và danh sách số hợp đồng (không gọi mô hình nhúng)."""
     stats = get_corpus_topic_stats()
@@ -67,6 +79,7 @@ async def _preload_contract_caches_background() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     cleanup_task: asyncio.Task | None = None
+    stale_stores_task: asyncio.Task | None = None
     preload_task: asyncio.Task | None = None
     # 1. Kiểm tra kết nối CSDL PostgreSQL
     try:
@@ -101,19 +114,21 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.warning("Cảnh báo: Chưa thể kết nối tới Ollama API tại %s (%s). Vui lòng đảm bảo Ollama đang chạy.", OLLAMA_BASE_URL, e)
 
-    # 3. Tác vụ nền dọn phiên Agent bị kẹt mỗi 60 giây (Phần C) và nạp sẵn cache hợp đồng (E5)
+    # 3. Tác vụ nền dọn phiên Agent bị kẹt & kiểm tra cửa hàng chậm mỗi 60 giây và nạp sẵn cache hợp đồng (E5)
     cleanup_task = asyncio.create_task(_periodic_stale_runs_cleanup(STALE_CLEANUP_INTERVAL_SECONDS))
+    stale_stores_task = asyncio.create_task(_periodic_stale_stores_check(STALE_CLEANUP_INTERVAL_SECONDS))
     preload_task = asyncio.create_task(_preload_contract_caches_background())
     try:
         yield
     finally:
-        for bg_task in (preload_task, cleanup_task):
+        for bg_task in (preload_task, stale_stores_task, cleanup_task):
             if bg_task is not None and not bg_task.done():
                 bg_task.cancel()
                 try:
                     await bg_task
                 except asyncio.CancelledError:
                     pass
+        pipeline_coordinator.shutdown(timeout=5.0)
     logger.info("Ứng dụng FastAPI đang dừng.")
 
 
@@ -144,6 +159,7 @@ app.include_router(system_router)
 app.include_router(contracts_router)
 app.include_router(settings_router)
 app.include_router(dashboard_router)
+app.include_router(ingest_router)
 
 
 @app.get("/", summary="Healthcheck và thông tin hệ thống")

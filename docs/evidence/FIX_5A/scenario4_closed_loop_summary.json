@@ -1,0 +1,58 @@
+{
+  "pr": {
+    "id": 2068,
+    "code": "PR-20261214-0001",
+    "status": "DRAFT",
+    "qty": 42,
+    "eta_date": "2016-05-25"
+  },
+  "inv_before": {
+    "on_hand": 6,
+    "on_order": 50
+  },
+  "alert_before": {
+    "id": 4,
+    "alert_type": "SHORTAGE",
+    "severity": "MEDIUM",
+    "status": "OPEN"
+  },
+  "inv_after_approve": {
+    "on_hand": 6,
+    "on_order": 92
+  },
+  "ship_after_approve": {
+    "id": 1,
+    "pr_id": 2068,
+    "qty_ordered": 42,
+    "qty_received": 0,
+    "status": "OPEN",
+    "eta_date": "2016-05-25"
+  },
+  "agent_after_approve": {
+    "pr_count_before": 2032,
+    "pr_count_after": 2032,
+    "duplicate_pr_created": false,
+    "run_id": 1440,
+    "final_answer_source": "MODEL_SLOTS",
+    "final_answer": "Dự báo nhu cầu cho FOODS_2_285 tại TX_1 là 83,9 đv (28 ngày, 23/05–19/06/2016), với khoảng thấp–cao 67,3–112,0 đv (khoảng 80%, 28 ngày). Tồn tại kho 6 đv (đủ 2,0 ngày (chỉ tính tồn tại kho)), rủi ro mức Trung bình. Số lượng đề xuất là 0 đv; không cần lập phiếu vì tổng tồn 98 đv (gồm 92 đv đang về) đã đủ so với mức cần có 97,5 đv; tồn tại kho chỉ đủ 2,0 ngày nên cần theo dõi ngày hàng về."
+  },
+  "inv_after_arrival": {
+    "on_hand": 47,
+    "on_order": 50
+  },
+  "ship_after_arrival": {
+    "id": 1,
+    "pr_id": 2068,
+    "qty_ordered": 42,
+    "qty_received": 42,
+    "status": "RECEIVED",
+    "eta_date": "2016-05-25",
+    "received_at": "2026-12-15 08:02:02.725169+00"
+  },
+  "alert_after_arrival": {
+    "id": 4,
+    "alert_type": "SHORTAGE",
+    "severity": "MEDIUM",
+    "status": "RESOLVED"
+  }
+}

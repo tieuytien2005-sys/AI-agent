@@ -71,3 +71,33 @@ DATA_SOURCE_NAME = (os.getenv("DATA_SOURCE_NAME") or "Walmart M5").strip() or "W
 EXCESS_DAYS_MEDIUM = float(os.getenv("EXCESS_DAYS_MEDIUM", "56"))
 EXCESS_DAYS_HIGH = float(os.getenv("EXCESS_DAYS_HIGH", "90"))
 
+
+# 5A (A4.7): Thông số kết nối cửa hàng đặt qua biến môi trường (không thêm vào system_settings)
+def _env_bool(name: str, default: bool) -> bool:
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() not in ("0", "false", "no", "off", "")
+
+
+def get_ingest_auto_forecast() -> bool:
+    return _env_bool("INGEST_AUTO_FORECAST", True)
+
+
+def get_ingest_auto_scan_alerts() -> bool:
+    return _env_bool("INGEST_AUTO_SCAN_ALERTS", True)
+
+
+def get_ingest_debounce_seconds() -> float:
+    try:
+        return max(0.0, float(os.getenv("INGEST_DEBOUNCE_SECONDS", "20")))
+    except ValueError:
+        return 20.0
+
+
+def get_ingest_stale_days() -> int:
+    try:
+        return max(1, int(os.getenv("INGEST_STALE_DAYS", "2")))
+    except ValueError:
+        return 2
+

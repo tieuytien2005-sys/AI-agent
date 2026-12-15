@@ -898,7 +898,7 @@ def preload_scan_cache(
                           ip.default_supplier_id, ip.lead_time_days AS policy_lead_time_days,
                           s.code AS def_supplier_code, s.name AS def_supplier_name,
                           s.lead_time_days AS def_supplier_lt,
-                          ss.forecast_method, ss.data_status, ss.history_days, ss.lag_days
+                          ss.forecast_method, ss.data_status, ss.history_days, ss.lag_days, ss.last_sales_date
                    FROM inventory_levels il
                    JOIN products p ON p.id = il.product_id
                    JOIN locations l ON l.id = il.location_id
@@ -1030,6 +1030,7 @@ def resolve_order_option(
     series_data_status: Optional[str] = None
     series_history_days: Optional[int] = None
     series_lag_days: Optional[int] = None
+    series_last_sales_date: Any = None
     if cached_pair is not None:
         sku_code = str(cached_pair["sku_code"])
         store_code = str(cached_pair["store_code"])
@@ -1053,6 +1054,7 @@ def resolve_order_option(
             series_history_days = int(cached_pair["history_days"])
         if cached_pair.get("lag_days") is not None:
             series_lag_days = int(cached_pair["lag_days"])
+        series_last_sales_date = cached_pair.get("last_sales_date")
     else:
         ensure_policy_lead_time_schema()
         meta_rows = execute_sql(
@@ -1145,6 +1147,7 @@ def resolve_order_option(
                 series_history_days = int(ss_entry["history_days"])
             if ss_entry.get("lag_days") is not None:
                 series_lag_days = int(ss_entry["lag_days"])
+            series_last_sales_date = ss_entry.get("last_sales_date")
 
     if not forecast_rows:
         return {
@@ -1180,7 +1183,11 @@ def resolve_order_option(
     target_cover_val: Union[int, float] = int(target_cover_days) if float(target_cover_days).is_integer() else target_cover_days
     basis = "MEAN" if (use_mean and interval_calibration) else "P50"
     forecast_method_note = format_forecast_method_note(
-        series_method, series_history_days or 0, series_lag_days
+        series_method,
+        series_history_days or 0,
+        series_lag_days,
+        data_status=series_data_status,
+        last_sales_date=series_last_sales_date,
     )
 
     plan_inputs = {

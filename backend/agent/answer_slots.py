@@ -710,21 +710,23 @@ def build_answer_slots(
                     "desc": f"khoảng dự báo thấp–cao cho kỳ {h} ngày",
                 }
 
-    # S6.3: Ô du_bao.cach chỉ có khi chuỗi KHÔNG dùng LGBM chuẩn (LGBM_SUPPLEMENT hoặc FALLBACK_MEAN7)
+    # S6.3 + 5A (A5): Ô du_bao.cach khi chuỗi không dùng LGBM chuẩn hoặc đang chậm dữ liệu (LAGGING)
     fc_method_note: Optional[str] = None
     for prod in forecasts_by_h.values():
         fm = str(prod.get("forecast_method") or "LGBM").upper()
-        if fm != "LGBM" and prod.get("forecast_method_note"):
+        ds = str(prod.get("data_status") or "").upper()
+        if (fm != "LGBM" or ds == "LAGGING") and prod.get("forecast_method_note"):
             fc_method_note = str(prod["forecast_method_note"]).strip()
             break
     if not fc_method_note and latest_rk:
         fm_rk = str(latest_rk.get("forecast_method") or "LGBM").upper()
-        if fm_rk != "LGBM" and latest_rk.get("forecast_method_note"):
+        ds_rk = str(latest_rk.get("data_status") or "").upper()
+        if (fm_rk != "LGBM" or ds_rk == "LAGGING") and latest_rk.get("forecast_method_note"):
             fc_method_note = str(latest_rk["forecast_method_note"]).strip()
     if fc_method_note:
         slots["du_bao.cach"] = {
             "value": fc_method_note,
-            "desc": "cách dự báo của chuỗi mới/ít lịch sử (đặt thành câu riêng ở cuối: 'Cách dự báo: {du_bao.cach}.', KHÔNG đặt trong ngoặc)",
+            "desc": "cách dự báo của chuỗi mới/ít lịch sử hoặc ghi chú ngày dữ liệu khi trễ (đặt thành câu riêng ở cuối: 'Cách dự báo: {du_bao.cach}.', KHÔNG đặt trong ngoặc)",
         }
 
     # 2. Tồn kho & Rủi ro & Kế hoạch

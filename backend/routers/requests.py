@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from backend.core.database import execute_sql, get_db, text
+from backend.core.ingest_pipeline import inbound_shipments_ready
 from backend.core.security import get_current_user, require_role
 from backend.core.settings import get_current_settings_version, get_setting, validate_reason_length
 
@@ -748,24 +749,101 @@ def approve_request(
     snap_json = _build_snapshot(req)
     now = dt.datetime.now(dt.timezone.utc)
 
-    execute_sql(
-        """UPDATE purchase_requests
-           SET status = 'APPROVED', decided_at = %(now)s, decided_by = %(actor_id)s
-           WHERE id = %(id)s""",
-        {"now": now, "actor_id": current_user["id"], "id": id},
-    )
+    with get_db() as session:
+        session.execute(
+            text(
+                """UPDATE purchase_requests
+                   SET status = 'APPROVED', decided_at = %(now)s, decided_by = %(actor_id)s
+                   WHERE id = %(id)s"""
+            ),
+            {"now": now, "actor_id": current_user["id"], "id": id},
+        )
+        session.execute(
+            text(
+                """INSERT INTO request_decisions (request_id, actor_id, action, reason, snapshot, created_at)
+                   VALUES (%(req_id)s, %(actor_id)s, 'APPROVE', %(reason)s, %(snap)s::jsonb, %(now)s)"""
+            ),
+            {
+                "req_id": id,
+                "actor_id": current_user["id"],
+                "reason": body.reason,
+                "snap": snap_json,
+                "now": now,
+            },
+        )
 
-    execute_sql(
-        """INSERT INTO request_decisions (request_id, actor_id, action, reason, snapshot, created_at)
-           VALUES (%(req_id)s, %(actor_id)s, 'APPROVE', %(reason)s, %(snap)s::jsonb, %(now)s)""",
-        {
-            "req_id": id,
-            "actor_id": current_user["id"],
-            "reason": body.reason,
-            "snap": snap_json,
-            "now": now,
-        },
-    )
+        # 5A (A3b): Cộng on_order một lần qua inbound_shipments (chỉ khi DB có bảng 5A và không phải PR-SIM-)
+        if not str(req.get("code") or "").startswith("PR-SIM-") and inbound_shipments_ready():
+            sel_rows = session.execute(
+                text(
+                    """
+                    SELECT prl.product_id,
+                           prl.location_id,
+                           COALESCE(pro.qty, prl.qty) AS qty_ordered,
+                           COALESCE(pro.eta_date, prl.needed_by_date) AS eta_date
+                    FROM purchase_request_lines prl
+                    LEFT JOIN purchase_request_options pro
+                      ON pro.purchase_request_id = prl.request_id
+                     AND pro.is_selected = TRUE
+                    WHERE prl.request_id = %(rid)s
+                      AND prl.is_selected = TRUE
+                    ORDER BY prl.id ASC
+                    """
+                ),
+                {"rid": id},
+            ).cursor.fetchall()
+            if not sel_rows:
+                sel_rows = session.execute(
+                    text(
+                        """
+                        SELECT prl.product_id,
+                               prl.location_id,
+                               COALESCE(pro.qty, prl.qty) AS qty_ordered,
+                               COALESCE(pro.eta_date, prl.needed_by_date) AS eta_date
+                        FROM purchase_request_lines prl
+                        LEFT JOIN purchase_request_options pro
+                          ON pro.purchase_request_id = prl.request_id
+                         AND pro.is_selected = TRUE
+                        WHERE prl.request_id = %(rid)s
+                        ORDER BY prl.id ASC
+                        LIMIT 1
+                        """
+                    ),
+                    {"rid": id},
+                ).cursor.fetchall()
+            for sr in sel_rows:
+                pid = int(sr["product_id"])
+                lid = int(sr["location_id"])
+                qty_ord = int(sr["qty_ordered"] or 0)
+                eta_d = sr["eta_date"]
+                if qty_ord <= 0 or eta_d is None:
+                    continue
+                ins_ship = session.execute(
+                    text(
+                        """
+                        INSERT INTO inbound_shipments
+                          (pr_id, product_id, location_id, qty_ordered, eta_date, qty_received, status, approved_at)
+                        VALUES
+                          (%(pr_id)s, %(pid)s, %(lid)s, %(qty)s, %(eta)s, 0, 'OPEN', %(now)s)
+                        ON CONFLICT (pr_id, product_id, location_id) DO NOTHING
+                        RETURNING id
+                        """
+                    ),
+                    {"pr_id": id, "pid": pid, "lid": lid, "qty": qty_ord, "eta": eta_d, "now": now},
+                ).cursor.fetchone()
+                if ins_ship is not None:
+                    session.execute(
+                        text(
+                            """
+                            INSERT INTO inventory_levels (product_id, location_id, on_hand, on_order, updated_at)
+                            VALUES (%(pid)s, %(lid)s, 0, %(qty)s, now())
+                            ON CONFLICT (product_id, location_id) DO UPDATE
+                            SET on_order   = inventory_levels.on_order + EXCLUDED.on_order,
+                                updated_at = now()
+                            """
+                        ),
+                        {"pid": pid, "lid": lid, "qty": qty_ord},
+                    )
 
     return {
         "id": req["id"],

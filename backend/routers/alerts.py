@@ -248,6 +248,7 @@ def run_alert_scan_internal(settings_version: Optional[int] = None) -> Dict[str,
         "scanned": len(pair_order),
         "new_alerts": new_count,
         "updated_alerts": updated_count,
+        "resolved_alerts": len(to_resolve),
         "alerts_by_severity": severity_counts,
         "settings_version": eff_ver,
     }

@@ -2,7 +2,7 @@ import calendar
 from dataclasses import dataclass, field
 import json
 import time
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 import pandas as pd
 
 from backend.core.business_date import resolve_business_date
@@ -61,14 +61,15 @@ def _get_supplier_map() -> dict:
     return {r["code"]: r["id"] for r in rows}
 
 
-def _write_audit_log(user_id: int, action: str, entity: str, after_data: dict):
+def _write_audit_log(user_id: Optional[int], action: str, entity: str, after_data: dict):
     execute_sql(
         """
         INSERT INTO audit_logs
           (actor_type, actor_id, action, entity, after_data)
-        VALUES ('USER', %(uid)s, %(action)s, %(entity)s, %(data)s::jsonb)
+        VALUES (%(atype)s, %(uid)s, %(action)s, %(entity)s, %(data)s::jsonb)
         """,
         {
+            "atype": "SYSTEM" if user_id is None else "USER",
             "uid": user_id,
             "action": action,
             "entity": entity,
@@ -317,7 +318,7 @@ def import_suppliers(df: pd.DataFrame, user_id: int) -> ImportResult:
     return result
 
 
-def import_sales(df: pd.DataFrame, user_id: int) -> ImportResult:
+def import_sales(df: pd.DataFrame, user_id: Optional[int]) -> ImportResult:
     t0 = time.perf_counter()
     result = ImportResult(rows_total=len(df))
     product_map = _get_product_map()
@@ -499,7 +500,7 @@ def _resolve_default_policy_values(category: str, location_id: int, store_code: 
     }
 
 
-def import_inventory(df: pd.DataFrame, user_id: int) -> ImportResult:
+def import_inventory(df: pd.DataFrame, user_id: Optional[int], *, update_on_order: bool = True) -> ImportResult:
     t0 = time.perf_counter()
     result = ImportResult(rows_total=len(df))
     prod_rows = execute_sql("SELECT id, sku_code, category FROM products", {})
@@ -527,26 +528,43 @@ def import_inventory(df: pd.DataFrame, user_id: int) -> ImportResult:
 
         pid, category = pinfo
         on_hand = int(float(row["on_hand"]))
-        on_order = int(float(row["on_order"]))
 
-        # S2: UPSERT vào bảng tồn kho thật inventory_levels
-        upserted = execute_sql(
-            """
-            INSERT INTO inventory_levels (product_id, location_id, on_hand, on_order, updated_at)
-            VALUES (%(pid)s, %(lid)s, %(on_hand)s, %(on_order)s, now())
-            ON CONFLICT (product_id, location_id) DO UPDATE
-            SET on_hand    = EXCLUDED.on_hand,
-                on_order   = EXCLUDED.on_order,
-                updated_at = now()
-            RETURNING (xmax = 0) AS inserted
-            """,
-            {
-                "on_hand": on_hand,
-                "on_order": on_order,
-                "pid": pid,
-                "lid": lid,
-            },
-        )
+        # S2 + 5A (A3 cách a): API kết nối cửa hàng chỉ cập nhật on_hand, giữ nguyên on_order nguyên tử trên DB
+        if update_on_order:
+            on_order = int(float(row["on_order"]))
+            upserted = execute_sql(
+                """
+                INSERT INTO inventory_levels (product_id, location_id, on_hand, on_order, updated_at)
+                VALUES (%(pid)s, %(lid)s, %(on_hand)s, %(on_order)s, now())
+                ON CONFLICT (product_id, location_id) DO UPDATE
+                SET on_hand    = EXCLUDED.on_hand,
+                    on_order   = EXCLUDED.on_order,
+                    updated_at = now()
+                RETURNING (xmax = 0) AS inserted
+                """,
+                {
+                    "on_hand": on_hand,
+                    "on_order": on_order,
+                    "pid": pid,
+                    "lid": lid,
+                },
+            )
+        else:
+            upserted = execute_sql(
+                """
+                INSERT INTO inventory_levels (product_id, location_id, on_hand, on_order, updated_at)
+                VALUES (%(pid)s, %(lid)s, %(on_hand)s, 0, now())
+                ON CONFLICT (product_id, location_id) DO UPDATE
+                SET on_hand    = EXCLUDED.on_hand,
+                    updated_at = now()
+                RETURNING (xmax = 0) AS inserted
+                """,
+                {
+                    "on_hand": on_hand,
+                    "pid": pid,
+                    "lid": lid,
+                },
+            )
         if upserted and upserted[0]["inserted"]:
             result.rows_inserted += 1
             existing_pol = execute_sql(

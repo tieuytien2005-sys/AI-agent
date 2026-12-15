@@ -80,12 +80,16 @@ def format_forecast_method_note(
     history_days: int = 0,
     lag_days: Optional[int] = None,
     min_history_days: Optional[int] = None,
+    *,
+    data_status: Optional[str] = None,
+    last_sales_date: Any = None,
 ) -> Optional[str]:
-    """Tạo chuỗi mô tả cho ô {du_bao.cach} khi chuỗi không dùng LGBM lõi."""
+    """Tạo chuỗi mô tả cho ô {du_bao.cach} khi chuỗi không dùng LGBM lõi hoặc đang chậm dữ liệu (LAGGING)."""
     m = (forecast_method or "").upper()
+    base: Optional[str] = None
     if m == "LGBM_SUPPLEMENT":
-        return "dự báo bằng mô hình chung, mã hàng mới chưa có trong dữ liệu huấn luyện"
-    if m == "FALLBACK_MEAN7":
+        base = "dự báo bằng mô hình chung, mã hàng mới chưa có trong dữ liệu huấn luyện"
+    elif m == "FALLBACK_MEAN7":
         if min_history_days is None:
             try:
                 from backend.core.settings import get_setting
@@ -94,20 +98,27 @@ def format_forecast_method_note(
             except Exception:
                 min_history_days = 90
         if history_days < min_history_days:
-            return (
+            base = (
                 f"dự báo đơn giản bằng trung bình 7 ngày gần nhất do mới có {int(history_days)} ngày lịch sử; "
                 "khoảng thấp–cao chưa được hiệu chỉnh"
             )
-        if lag_days is not None and int(lag_days) > 0:
-            return (
+        elif lag_days is not None and int(lag_days) > 0:
+            base = (
                 f"dự báo đơn giản bằng trung bình 7 ngày gần nhất do dữ liệu trễ {int(lag_days)} ngày; "
                 "khoảng thấp–cao chưa được hiệu chỉnh"
             )
-        return (
-            "dự báo đơn giản bằng trung bình 7 ngày gần nhất do thiếu ngày bán trong 60 ngày gần nhất; "
-            "khoảng thấp–cao chưa được hiệu chỉnh"
-        )
-    return None
+        else:
+            base = (
+                "dự báo đơn giản bằng trung bình 7 ngày gần nhất do thiếu ngày bán trong 60 ngày gần nhất; "
+                "khoảng thấp–cao chưa được hiệu chỉnh"
+            )
+
+    if str(data_status or "").upper() == "LAGGING" and last_sales_date is not None:
+        from backend.core.vn_format import fmt_date
+
+        lag_note = f"dữ liệu đến ngày {fmt_date(last_sales_date)}"
+        return f"{base}; {lag_note}" if base else lag_note
+    return base
 
 
 def refresh_series_state(
@@ -288,7 +299,9 @@ def refresh_series_state(
             ):
                 note = str(r["prev_note"])
             else:
-                note = format_forecast_method_note(f_method, h_days, lag_days)
+                note = format_forecast_method_note(
+                    f_method, h_days, lag_days, data_status=data_status, last_sales_date=last_d
+                )
 
         _exec_write(
             conn,

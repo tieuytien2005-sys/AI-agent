@@ -78,7 +78,14 @@ def get_forecasts_summary(
         data_status = ss_entry.get("data_status") if ss_entry else None
         history_days = int(ss_entry["history_days"]) if ss_entry and ss_entry.get("history_days") is not None else None
         lag_days = int(ss_entry["lag_days"]) if ss_entry and ss_entry.get("lag_days") is not None else None
-        forecast_method_note = format_forecast_method_note(forecast_method, history_days or 0, lag_days)
+        last_sales_date = ss_entry.get("last_sales_date") if ss_entry else None
+        forecast_method_note = format_forecast_method_note(
+            forecast_method,
+            history_days or 0,
+            lag_days,
+            data_status=data_status,
+            last_sales_date=last_sales_date,
+        )
         is_fallback = forecast_method.upper() == "FALLBACK_MEAN7"
 
         if not rows:

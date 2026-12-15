@@ -260,8 +260,14 @@ def validate_sales_csv(df: pd.DataFrame) -> Tuple[bool, List[dict]]:
     return len(errors) == 0, errors
 
 
-def validate_inventory_csv(df: pd.DataFrame, check_db: bool = True) -> Tuple[bool, List[dict]]:
-    required = ["item_id", "store_id", "on_hand", "on_order"]
+def validate_inventory_csv(
+    df: pd.DataFrame,
+    check_db: bool = True,
+    *,
+    require_on_order: bool = True,
+    allow_new_pair: bool = False,
+) -> Tuple[bool, List[dict]]:
+    required = ["item_id", "store_id", "on_hand", "on_order"] if require_on_order else ["item_id", "store_id", "on_hand"]
     missing = _check_required_columns(df, required)
     if missing:
         return False, [
@@ -274,24 +280,26 @@ def validate_inventory_csv(df: pd.DataFrame, check_db: bool = True) -> Tuple[boo
     if check_db:
         valid_skus = {r["sku_code"] for r in execute_sql("SELECT sku_code FROM products", {})}
         valid_stores = {r["code"] for r in execute_sql("SELECT code FROM locations", {})}
-        pair_rows = execute_sql(
-            """SELECT p.sku_code, l.code AS store_code
-               FROM inventory_levels il
-               JOIN products p ON il.product_id = p.id
-               JOIN locations l ON il.location_id = l.id""",
-            {},
-        )
-        existing_pairs = {(r["sku_code"], r["store_code"]) for r in pair_rows}
+        if not allow_new_pair:
+            pair_rows = execute_sql(
+                """SELECT p.sku_code, l.code AS store_code
+                   FROM inventory_levels il
+                   JOIN products p ON il.product_id = p.id
+                   JOIN locations l ON il.location_id = l.id""",
+                {},
+            )
+            existing_pairs = {(r["sku_code"], r["store_code"]) for r in pair_rows}
 
     errors: List[dict] = []
     seen_keys = set()
+    qty_cols = ("on_hand", "on_order") if require_on_order else ("on_hand",)
 
     for idx, row in df.iterrows():
         item_id = "" if pd.isna(row["item_id"]) else str(row["item_id"]).strip()
         store_id = "" if pd.isna(row["store_id"]) else str(row["store_id"]).strip()
 
-        # 1. on_hand >= 0, on_order >= 0, cả hai là số nguyên
-        for col in ("on_hand", "on_order"):
+        # 1. on_hand >= 0 (và on_order >= 0 nếu yêu cầu), là số nguyên
+        for col in qty_cols:
             raw_val = row[col]
             try:
                 ival = _parse_int(raw_val)
@@ -327,8 +335,8 @@ def validate_inventory_csv(df: pd.DataFrame, check_db: bool = True) -> Tuple[boo
                     )
                 )
 
-            # 4. Cặp (item_id, store_id) đã có trong inventory_levels
-            if sku_ok and store_ok and (item_id, store_id) not in existing_pairs:
+            # 4. Cặp (item_id, store_id) đã có trong inventory_levels (trừ khi allow_new_pair=True)
+            if not allow_new_pair and sku_ok and store_ok and (item_id, store_id) not in existing_pairs:
                 errors.append(
                     _build_error(
                         idx,

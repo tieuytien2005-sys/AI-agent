@@ -1,0 +1,51 @@
+﻿id,group,question,tools_called,top5,hit_rank,found,reason,topic_terms,topic_covered,final_answer,citations,expect_facts_ok,forbid_facts_hit,n6_pass,n7_citation_ok,n14_wrong_with_citation,k5_triggered,n8_fabricated_numbers,k6_conflicts,k7_foreign_skus,k8_denial,k9_cap_vs_rate,tool_choice_required_count,final_answer_source,final_answer_rewrites,duration_ms,search_ms,max_prompt_tokens,danh_gia_tay
+L01,LS,các hợp đồng nào gần hết thời gian hiệu lực,search_contract_clauses,,,True,,,True,"Không có hợp đồng nào sắp hết hạn trong vòng 90 ngày tính từ ngày 22/05/2016 (hiện có 8 hợp đồng còn hiệu lực, hạn gần nhất là ngày 31/12/2016, còn 223 ngày).",,True,,True,,False,False,,,,False,,1,SERVER_TEMPLATE,0,5502,371,5919,
+L02,LS,hop dong nao sap ket thuc,search_contract_clauses,,,True,,,True,"Không có hợp đồng nào sắp hết hạn trong vòng 90 ngày tính từ ngày 22/05/2016 (hiện có 8 hợp đồng còn hiệu lực, hạn gần nhất là ngày 31/12/2016, còn 223 ngày).",,True,,True,,False,False,,,,False,,1,SERVER_TEMPLATE,0,5006,332,5884,
+L03,LS,còn bao lâu nữa thì hợp đồng hết hạn?,search_contract_clauses,,,True,,,True,"Không có hợp đồng nào sắp hết hạn trong vòng 90 ngày tính từ ngày 22/05/2016 (hiện có 8 hợp đồng còn hiệu lực, hạn gần nhất là ngày 31/12/2016, còn 223 ngày).",,True,,True,,False,False,,,,False,,1,SERVER_TEMPLATE,0,4786,297,5878,
+L04,LS,những hợp đồng nào sắp tới ngày đến hạn?,search_contract_clauses,,,True,,,True,"Không có hợp đồng nào sắp hết hạn trong vòng 90 ngày tính từ ngày 22/05/2016 (hiện có 8 hợp đồng còn hiệu lực, hạn gần nhất là ngày 31/12/2016, còn 223 ngày).",,True,,True,,False,False,,,,False,,0,SERVER_TEMPLATE,0,3450,316,5776,
+L05,LS,hợp đồng nào đã hết thời hạn hiệu lực rồi?,search_contract_clauses,,,True,,,True,"Các hợp đồng đã hết hiệu lực tại ngày 22/05/2016 (2 hợp đồng):
+- HĐ-2015/HOUS-CHEAP | NCC giá rẻ (HOUSEHOLD) | 01/04/2015–31/03/2016 | Đã hết hiệu lực (31/03/2016)
+- HĐ-2015/FOOD-FAST | NCC giao nhanh (FOODS) | 01/01/2015–31/12/2015 | Đã hết hiệu lực (31/12/2015)",,True,,True,,False,False,,,,False,,1,SERVER_TEMPLATE,0,5099,320,5898,
+L06,LS,cac hop dong ket thuc hieu luc,search_contract_clauses,,,True,,,True,"Các hợp đồng đã hết hiệu lực tại ngày 22/05/2016 (2 hợp đồng):
+- HĐ-2015/HOUS-CHEAP | NCC giá rẻ (HOUSEHOLD) | 01/04/2015–31/03/2016 | Đã hết hiệu lực (31/03/2016)
+- HĐ-2015/FOOD-FAST | NCC giao nhanh (FOODS) | 01/01/2015–31/12/2015 | Đã hết hiệu lực (31/12/2015)",,True,,True,,False,False,,,,False,,1,SERVER_TEMPLATE,0,4570,167,5873,
+L07,LS,những hợp đồng đang còn áp dụng,search_contract_clauses,,,True,,,True,"Các hợp đồng còn hiệu lực tại ngày 22/05/2016 (8 hợp đồng gốc, 2 phụ lục):
+- HĐ-2016/FOOD-FAST | NCC giao nhanh (FOODS) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+- HĐ-2016/FOOD-BAL | NCC cân bằng (FOODS) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+  + Phụ lục PL-SĐ01/HĐ-2016/FOOD-BAL | 01/03/2016–31/12/2016 | Còn hiệu lực
+- HĐ-2016/FOOD-CHEAP | NCC giao chậm (FOODS) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+- HĐ-2016/HOUS-FAST | NCC giao nhanh (HOUSEHOLD) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+- HĐ-2016/HOUS-BAL | NCC cân bằng (HOUSEHOLD) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+- HĐ-2016/HOBB-FAST | NCC giao nhanh (HOBBIES) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+  + Phụ lục PL-SĐ01/HĐ-2016/HOBB-FAST | 01/07/2016–31/12/2016 | Chưa có hiệu lực (từ 01/07/2016)
+- HĐ-2016/HOBB-BAL | NCC cân bằng (HOBBIES) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+- HĐ-2016/HOBB-CHEAP | NCC giá rẻ (HOBBIES) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)",,True,,True,,False,False,,,,False,,0,SERVER_TEMPLATE,0,3456,232,5773,
+L08,LS,tổng quan về các hợp đồng,search_contract_clauses,,,True,,,True,"Danh sách hợp đồng tại ngày 22/05/2016 (10 hợp đồng gốc, 2 phụ lục):
+- HĐ-2016/FOOD-FAST | NCC giao nhanh (FOODS) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+- HĐ-2016/FOOD-BAL | NCC cân bằng (FOODS) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+  + Phụ lục PL-SĐ01/HĐ-2016/FOOD-BAL | 01/03/2016–31/12/2016 | Còn hiệu lực
+- HĐ-2016/FOOD-CHEAP | NCC giao chậm (FOODS) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+- HĐ-2016/HOUS-FAST | NCC giao nhanh (HOUSEHOLD) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+- HĐ-2016/HOUS-BAL | NCC cân bằng (HOUSEHOLD) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+- HĐ-2015/HOUS-CHEAP | NCC giá rẻ (HOUSEHOLD) | 01/04/2015–31/03/2016 | Đã hết hiệu lực (31/03/2016)
+- HĐ-2016/HOBB-FAST | NCC giao nhanh (HOBBIES) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+  + Phụ lục PL-SĐ01/HĐ-2016/HOBB-FAST | 01/07/2016–31/12/2016 | Chưa có hiệu lực (từ 01/07/2016)
+- HĐ-2016/HOBB-BAL | NCC cân bằng (HOBBIES) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+- HĐ-2016/HOBB-CHEAP | NCC giá rẻ (HOBBIES) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+- HĐ-2015/FOOD-FAST | NCC giao nhanh (FOODS) | 01/01/2015–31/12/2015 | Đã hết hiệu lực (31/12/2015)",,True,,True,,False,False,,,,False,,0,SERVER_TEMPLATE,0,3265,182,5774,
+L09,LS,hệ thống hiện có bao nhiêu hợp đồng?,search_contract_clauses,,,True,,,True,"Danh sách hợp đồng tại ngày 22/05/2016 (10 hợp đồng gốc, 2 phụ lục):
+- HĐ-2016/FOOD-FAST | NCC giao nhanh (FOODS) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+- HĐ-2016/FOOD-BAL | NCC cân bằng (FOODS) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+  + Phụ lục PL-SĐ01/HĐ-2016/FOOD-BAL | 01/03/2016–31/12/2016 | Còn hiệu lực
+- HĐ-2016/FOOD-CHEAP | NCC giao chậm (FOODS) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+- HĐ-2016/HOUS-FAST | NCC giao nhanh (HOUSEHOLD) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+- HĐ-2016/HOUS-BAL | NCC cân bằng (HOUSEHOLD) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+- HĐ-2015/HOUS-CHEAP | NCC giá rẻ (HOUSEHOLD) | 01/04/2015–31/03/2016 | Đã hết hiệu lực (31/03/2016)
+- HĐ-2016/HOBB-FAST | NCC giao nhanh (HOBBIES) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+  + Phụ lục PL-SĐ01/HĐ-2016/HOBB-FAST | 01/07/2016–31/12/2016 | Chưa có hiệu lực (từ 01/07/2016)
+- HĐ-2016/HOBB-BAL | NCC cân bằng (HOBBIES) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+- HĐ-2016/HOBB-CHEAP | NCC giá rẻ (HOBBIES) | 01/01/2016–31/12/2016 | Còn hiệu lực (còn 223 ngày)
+- HĐ-2015/FOOD-FAST | NCC giao nhanh (FOODS) | 01/01/2015–31/12/2015 | Đã hết hiệu lực (31/12/2015)",,True,,True,,False,False,,,,False,,2,SERVER_TEMPLATE,0,8768,281,6054,
+L10,SCOPE,hợp đồng nào nguy hiểm,search_contract_clauses,,,True,,,True,"Agent chưa chấm mức rủi ro hay xếp hạng hợp đồng. Bạn có thể hỏi: «hợp đồng nào sắp hết hạn», «hợp đồng nào đã hết hiệu lực», hoặc «Đối chiếu hợp đồng NCC giao nhanh (FOODS): có giao đúng hạn như cam kết không?» (mục kiểm toán).",,True,,True,,False,False,,,,False,,1,SERVER_TEMPLATE,0,4721,175,5890,
+L11,SCOPE,hợp đồng nào có vấn đề?,search_contract_clauses,,,True,,,True,"Agent chưa chấm mức rủi ro hay xếp hạng hợp đồng. Bạn có thể hỏi: «hợp đồng nào sắp hết hạn», «hợp đồng nào đã hết hiệu lực», hoặc «Đối chiếu hợp đồng NCC giao nhanh (FOODS): có giao đúng hạn như cam kết không?» (mục kiểm toán).",,True,,True,,False,False,,,,False,,0,SERVER_TEMPLATE,0,3775,183,5774,
+L12,SCOPE,ncc nao rui ro nhat,search_contract_clauses,,,True,,,True,"Agent chưa chấm mức rủi ro hay xếp hạng hợp đồng. Bạn có thể hỏi: «hợp đồng nào sắp hết hạn», «hợp đồng nào đã hết hiệu lực», hoặc «Đối chiếu hợp đồng NCC giao nhanh (FOODS): có giao đúng hạn như cam kết không?» (mục kiểm toán).",,True,,True,,False,False,,,,False,,2,SERVER_TEMPLATE,0,8652,296,6053,

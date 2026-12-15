@@ -1,0 +1,36 @@
+{
+  "captured_at": "2026-12-15T13:45:52+07:00",
+  "database": "procurement",
+  "business_date": "2016-05-22",
+  "settings_version": 1,
+  "is_default_settings": true,
+  "settings_diffs": [],
+  "settings_hash": "432216638b479786b52407c33343ba3a0645c19ffd86b3eeb3c53756f2cab405",
+  "purchase_requests_by_status": {
+    "APPROVED": 1931,
+    "DRAFT": 75,
+    "PENDING_APPROVAL": 19,
+    "REJECTED": 7
+  },
+  "purchase_requests_total": 2032,
+  "purchase_request_options_count": 9,
+  "contract_terms_by_status": {
+    "CONFIRMED": 101,
+    "PENDING": 115
+  },
+  "system_settings_count": 19,
+  "settings_versions_count": 1,
+  "open_stock_alerts_count": 8,
+  "open_stock_alerts_breakdown": {
+    "EXCESS_MEDIUM": 2,
+    "SHORTAGE_HIGH": 1,
+    "SHORTAGE_MEDIUM": 5
+  },
+  "agent_runs_count": 1438,
+  "max_purchase_request_id": 2069,
+  "max_agent_run_id": 1439,
+  "max_stock_alert_id": 23,
+  "demand_history_count": 44425,
+  "inventory_levels_count": 30,
+  "new_ingest_tables_present": []
+}

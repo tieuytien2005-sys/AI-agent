@@ -310,16 +310,92 @@ def evaluate_forecast_action(rows_written: int, *, allow_retrain: bool = True) -
     }
 
 
+def run_forecast_supplement_sync() -> Dict[str, Any]:
+    """S4 + 5A: Chạy đồng bộ dự báo bổ sung và chờ hoàn tất."""
+    from ml.supplement_forecasts import run_supplement_forecasts
+
+    dsn = _clean_dsn(config.get_database_url())
+    min_hist = int(get_setting("forecast.min_history_days_lgbm"))
+    return run_supplement_forecasts(dsn=dsn, min_history=min_hist)
+
+
 async def trigger_forecast_supplement():
     """S4: Chạy dự báo bổ sung ở nền cho các chuỗi chưa có dự báo trong run đang dùng."""
     try:
-        from ml.supplement_forecasts import run_supplement_forecasts
-
-        dsn = _clean_dsn(config.get_database_url())
-        min_hist = int(get_setting("forecast.min_history_days_lgbm"))
-        await asyncio.to_thread(run_supplement_forecasts, dsn=dsn, min_history=min_hist)
+        await asyncio.to_thread(run_forecast_supplement_sync)
     except Exception as e:
         _write_audit("FORECAST_SUPPLEMENT_ERROR", {"error": str(e)})
+
+
+def run_forecast_retrain_sync(*, triggered_by: str = "import_sales", raise_on_error: bool = False) -> Dict[str, Any]:
+    """Chạy đồng bộ pipeline huấn luyện lại LightGBM và chờ hoàn tất."""
+    latest_date = get_latest_sale_date_sync()
+    if latest_date is None:
+        return {"status": "SKIPPED", "reason": "no_sales_data"}
+
+    if not should_retrain_sync(latest_date):
+        _write_audit(
+            "FORECAST_SKIP",
+            {"reason": "run already exists", "trained_until": latest_date},
+        )
+        return {"status": "SKIPPED", "reason": "run already exists", "trained_until": latest_date}
+
+    ready, skip_reason = check_retrain_readiness(latest_date)
+    if not ready:
+        _write_audit(
+            "FORECAST_SKIP",
+            {"reason": skip_reason, "trained_until": latest_date},
+        )
+        return {"status": "SKIPPED", "reason": skip_reason, "trained_until": latest_date}
+
+    dsn = _clean_dsn(config.get_database_url())
+    min_hist = int(get_setting("forecast.min_history_days_lgbm"))
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "ml/save_forecasts.py",
+            "--dsn",
+            dsn,
+            "--mode",
+            "production",
+            "--source",
+            "db",
+            "--train-until",
+            latest_date,
+            "--horizon",
+            "28",
+            "--min-history",
+            str(min_hist),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+
+    if result.returncode == 0:
+        _write_audit(
+            "FORECAST_RETRAIN",
+            {
+                "trained_until": latest_date,
+                "triggered_by": triggered_by,
+                "source": "db",
+                "stdout_tail": result.stdout[-500:],
+            },
+        )
+        return {"status": "SUCCEEDED", "trained_until": latest_date}
+
+    err_tail = (result.stderr or result.stdout or f"returncode={result.returncode}")[-500:]
+    _write_audit(
+        "FORECAST_RETRAIN_FAILED",
+        {
+            "trained_until": latest_date,
+            "stderr_tail": err_tail,
+        },
+    )
+    if raise_on_error:
+        raise RuntimeError(f"Huấn luyện lại thất bại (code={result.returncode}): {err_tail}")
+    return {"status": "FAILED", "trained_until": latest_date, "error": err_tail}
 
 
 async def trigger_forecast_rerun():
@@ -328,70 +404,7 @@ async def trigger_forecast_rerun():
     Chạy trong BackgroundTasks, không block request.
     """
     try:
-        latest_date = await get_latest_sale_date()
-        if latest_date is None:
-            return
-
-        if not await should_retrain(latest_date):
-            _write_audit(
-                "FORECAST_SKIP",
-                {"reason": "run already exists", "trained_until": latest_date},
-            )
-            return
-
-        ready, skip_reason = check_retrain_readiness(latest_date)
-        if not ready:
-            _write_audit(
-                "FORECAST_SKIP",
-                {"reason": skip_reason, "trained_until": latest_date},
-            )
-            return
-
-        dsn = _clean_dsn(config.get_database_url())
-        min_hist = int(get_setting("forecast.min_history_days_lgbm"))
-
-        result = await asyncio.to_thread(
-            subprocess.run,
-            [
-                sys.executable,
-                "ml/save_forecasts.py",
-                "--dsn",
-                dsn,
-                "--mode",
-                "production",
-                "--source",
-                "db",
-                "--train-until",
-                latest_date,
-                "--horizon",
-                "28",
-                "--min-history",
-                str(min_hist),
-            ],
-            capture_output=True,
-            text=True,
-            timeout=300,
-        )
-
-        if result.returncode == 0:
-            _write_audit(
-                "FORECAST_RETRAIN",
-                {
-                    "trained_until": latest_date,
-                    "triggered_by": "import_sales",
-                    "source": "db",
-                    "stdout_tail": result.stdout[-500:],
-                },
-            )
-        else:
-            _write_audit(
-                "FORECAST_RETRAIN_FAILED",
-                {
-                    "trained_until": latest_date,
-                    "stderr_tail": result.stderr[-500:],
-                },
-            )
-
+        await asyncio.to_thread(run_forecast_retrain_sync, triggered_by="import_sales", raise_on_error=False)
     except subprocess.TimeoutExpired:
         _write_audit("FORECAST_RETRAIN_TIMEOUT", {"timeout_seconds": 300})
     except Exception as e:

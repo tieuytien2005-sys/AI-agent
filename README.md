@@ -223,6 +223,31 @@ Tệp workflow nằm tại `.github/workflows/ci.yml`. Pipeline tự động kí
 
 ---
 
+---
+
+## 9. Chạy demo kết nối cửa hàng
+
+Để thử nghiệm kết nối cửa hàng tự động mà **không làm thay đổi DB thật `procurement`** (giữ nguyên mốc `2016-05-22`), chạy song song bộ demo trên DB riêng `procurement_demo` (cổng backend `8001`, frontend `5174`):
+
+1. **Khởi tạo / đặt lại DB demo** (chỉ đọc từ `procurement`, áp migration `db/migrations/2026121501_store_ingest.sql` riêng lên `procurement_demo`):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts/tao_lai_db_demo.ps1
+   ```
+2. **Chạy backend demo (cổng 8001)** — biến môi trường `$env:POSTGRES_DB` được ưu tiên hơn `.env` (`load_dotenv` mặc định không ghi đè):
+   ```powershell
+   $env:POSTGRES_DB = "procurement_demo"; uvicorn backend.main:app --port 8001
+   ```
+3. **Chạy frontend demo (cổng 5174)** trong thư mục `frontend/`:
+   ```powershell
+   $env:VITE_API_TARGET = "http://localhost:8001"; npm run dev -- --port 5174
+   ```
+4. **Chạy bộ giả lập điểm bán** (gửi dữ liệu CA_1 và TX_1 qua API, không ghi thẳng vào DB):
+   ```powershell
+   python backend/scripts/simulate_store_push.py --api http://localhost:8001 --dsn "postgresql://app:<DB_PASSWORD>@localhost:5432/procurement_demo" --days 7
+   ```
+
+---
+
 ## Quy tắc SQL (bắt buộc tuân thủ)
 
 - Dùng `%(param)s` cho mọi parameterized query với psycopg 3

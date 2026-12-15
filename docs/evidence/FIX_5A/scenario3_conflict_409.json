@@ -1,0 +1,20 @@
+{
+  "status_code": 409,
+  "response": {
+    "detail": {
+      "message": "batch_id 'CA_1-2016-05-23' đã tồn tại cho cửa hàng 'CA_1' với nội dung khác.",
+      "ingest_batch_id": 2,
+      "batch_id": "CA_1-2016-05-23"
+    }
+  },
+  "demand_history_counts_after": [
+    {
+      "sale_date": "2016-05-23",
+      "rows_cnt": 30
+    },
+    {
+      "sale_date": "2016-05-24",
+      "rows_cnt": 30
+    }
+  ]
+}

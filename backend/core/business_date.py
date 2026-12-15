@@ -165,6 +165,9 @@ def get_business_context(db: Any = None) -> Dict[str, Any]:
             source = "SYSTEM_CLOCK"
 
     history_start, history_end, data_label = _get_history_bounds(db)
+    db_rows = _query(db, "SELECT current_database() AS db_name")
+    database_name = str(db_rows[0]["db_name"]) if db_rows and db_rows[0].get("db_name") else "procurement"
+    is_demo_db = database_name != "procurement"
 
     return {
         "business_date": business_date,
@@ -177,6 +180,8 @@ def get_business_context(db: Any = None) -> Dict[str, Any]:
         "history_start": history_start,
         "history_end": history_end,
         "data_label": data_label,
+        "database_name": database_name,
+        "is_demo_db": is_demo_db,
     }
 
 
