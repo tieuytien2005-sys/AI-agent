@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { AlertTriangle, Bot, CheckCircle2, FilterX, RefreshCw, Store } from 'lucide-react'
 import { scanAlerts } from '../api/alerts'
+import { listStoreConnections, resolveStoreDataDate } from '../api/ingest'
 import { getDashboardSeries, getStoreSummary, rescanAlerts } from '../api/settings'
+import { getBusinessDate } from '../api/system'
 import { runAgent } from '../api/agent'
 import Badge from '../components/Badge'
 import Modal from '../components/Modal'
@@ -12,7 +14,14 @@ import PageHeader from '../components/PageHeader'
 import RunSlip from '../components/RunSlip'
 import Spinner from '../components/Spinner'
 import ToolTimeline from '../components/ToolTimeline'
-import { fmtNumber, fmtQty, getSeriesBadges, SERIES_LEGEND_TEXT } from '../components/format'
+import {
+  fmtBizDate,
+  fmtNumber,
+  fmtQty,
+  fmtVnShortTime,
+  getSeriesBadges,
+  SERIES_LEGEND_TEXT,
+} from '../components/format'
 import { useAuthStore } from '../store/authStore'
 import type { AgentRun, DashboardSeriesItem } from '../types'
 
@@ -192,6 +201,37 @@ export const Dashboard: React.FC = () => {
     queryKey: ['dashboard-store-summary'],
     queryFn: getStoreSummary,
   })
+
+  const { data: bizCtx } = useQuery({
+    queryKey: ['business-date'],
+    queryFn: getBusinessDate,
+    staleTime: 5 * 60_000,
+  })
+
+  const { data: ingestStoresResp } = useQuery({
+    queryKey: ['ingest-stores'],
+    queryFn: listStoreConnections,
+    enabled: isAdmin,
+    refetchInterval: (query) => (query.state.data?.enabled === false ? false : 15_000),
+    refetchIntervalInBackground: false,
+  })
+
+  const ingestSummary = useMemo(() => {
+    if (!isAdmin || ingestStoresResp?.enabled !== true) return null
+    const items = ingestStoresResp.items ?? []
+    let latestPushAt: string | null = null
+    let latestDataDate: string | null = null
+    for (const s of items) {
+      if (s.last_push_at && (!latestPushAt || s.last_push_at > latestPushAt)) {
+        latestPushAt = s.last_push_at
+      }
+      if (s.last_data_date && (!latestDataDate || s.last_data_date > latestDataDate)) {
+        latestDataDate = s.last_data_date
+      }
+    }
+    const laggingStores = items.filter((s) => s.status === 'LAGGING')
+    return { latestPushAt, latestDataDate, laggingStores }
+  }, [isAdmin, ingestStoresResp])
 
   useEffect(() => {
     if (!storeSummary || defaultsApplied) return
@@ -424,6 +464,70 @@ export const Dashboard: React.FC = () => {
           </button>
         }
       />
+
+      {/* Dòng trạng thái kết nối cửa hàng & cảnh báo chậm dữ liệu (5B B3, chỉ ADMIN & khi bật 5A) */}
+      {ingestSummary && (
+        <div className="space-y-2.5">
+          <div
+            data-testid="dashboard-ingest-status"
+            className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-sm border border-rule bg-sunk/45 font-mono text-xs text-ink-2"
+          >
+            <span>
+              Dữ liệu cửa hàng cập nhật tự động · lần gửi cuối{' '}
+              <strong className="text-ink tabular-nums">
+                {ingestSummary.latestPushAt ? fmtVnShortTime(ingestSummary.latestPushAt) : 'chưa có'}
+              </strong>{' '}
+              · dữ liệu đến ngày{' '}
+              <strong className="text-ink tabular-nums">
+                {ingestSummary.latestDataDate
+                  ? fmtBizDate(ingestSummary.latestDataDate)
+                  : bizCtx?.business_date
+                    ? fmtBizDate(bizCtx.business_date)
+                    : '—'}
+              </strong>
+            </span>
+            <Link
+              to="/stores"
+              data-testid="dashboard-ingest-link"
+              className="text-brand font-semibold hover:underline underline-offset-2 shrink-0"
+            >
+              Xem kết nối cửa hàng
+            </Link>
+          </div>
+
+          {ingestSummary.laggingStores.length > 0 && (
+            <div
+              role="status"
+              data-testid="dashboard-lagging-banner"
+              className="px-4 py-3 rounded-sm border-2 border-med bg-med-soft/75 text-ink space-y-1.5"
+            >
+              {ingestSummary.laggingStores.map((st) => {
+                const effDate = resolveStoreDataDate(
+                  st,
+                  ingestSummary.latestDataDate,
+                  bizCtx?.business_date
+                )
+                return (
+                  <div
+                    key={st.location_id}
+                    className="flex items-start gap-2.5 text-xs sm:text-sm font-medium"
+                  >
+                    <AlertTriangle className="w-4 h-4 text-med shrink-0 mt-0.5" />
+                    <span>
+                      <strong className="font-mono">{st.store_code}</strong> chậm dữ liệu{' '}
+                      <strong className="font-mono tabular-nums">{st.lag_days ?? 0}</strong> ngày
+                      (dữ liệu đến{' '}
+                      <strong className="font-mono tabular-nums">{fmtBizDate(effDate)}</strong>).
+                      Dự báo và cảnh báo của cửa hàng này dựa trên dữ liệu cũ; hệ thống sẽ tự huấn
+                      luyện lại khi cửa hàng gửi bù.
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Stale Alerts Banner (F3) */}
       {isAlertsStale && (

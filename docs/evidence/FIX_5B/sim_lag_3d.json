@@ -1,0 +1,353 @@
+{
+  "api": "http://127.0.0.1:8001",
+  "database_name": "procurement_demo",
+  "days_requested": 3,
+  "days_executed": 3,
+  "options": {
+    "lag_store": "TX_1",
+    "lag_days": 2,
+    "resend": false,
+    "bad_row": false,
+    "pause": 22.0
+  },
+  "special_events": [],
+  "daily_logs": [
+    {
+      "day_index": 1,
+      "date": "2016-05-23",
+      "batches": [
+        {
+          "store_code": "CA_1",
+          "batch_id": "CA_1-2016-05-23",
+          "sales_rows": 19,
+          "inventory_rows": 19,
+          "receipts_rows": 0,
+          "status_code": 202,
+          "response": {
+            "status": "ACCEPTED",
+            "ingest_batch_id": 1,
+            "batch_id": "CA_1-2016-05-23",
+            "store_code": "CA_1",
+            "date": "2016-05-23",
+            "sales_rows": 19,
+            "inventory_rows": 19,
+            "receipts_applied": 0
+          }
+        },
+        {
+          "store_code": "TX_1",
+          "batch_id": "TX_1-2016-05-23",
+          "skipped_due_to_lag": true
+        }
+      ],
+      "arrivals": [],
+      "lost_demand_total": 0,
+      "lost_demand_items": [],
+      "pipeline_run": {
+        "id": 1,
+        "started_at": "2026-12-15T12:40:40.527037+00:00",
+        "finished_at": "2026-12-15T12:40:43.114799+00:00",
+        "trigger_batch_ids": [
+          1
+        ],
+        "forecast_decision": "SKIPPED",
+        "forecast_reason": "Ngày 23/05/2016 chỉ có 19/30 SKU (chuỗi lõi)",
+        "forecast_run_id_before": 16,
+        "forecast_run_id_after": 16,
+        "business_date_before": "2016-05-22",
+        "business_date_after": "2016-05-22",
+        "alerts_opened": 1,
+        "alerts_closed": 0,
+        "step_timings": {
+          "evaluate_ms": 291,
+          "forecast_ms": 0,
+          "alert_scan_ms": 2092,
+          "refresh_after_ms": 37,
+          "refresh_before_ms": 61
+        },
+        "status": "SUCCEEDED",
+        "error": null
+      },
+      "store_statuses": [
+        {
+          "location_id": 1,
+          "store_code": "CA_1",
+          "name": "CA_1",
+          "region": "CA",
+          "status": "ACTIVE",
+          "is_active": true,
+          "created_at": "2026-12-15T12:40:32.028231+00:00",
+          "revoked_at": null,
+          "last_push_at": "2026-12-15T12:40:35.350558+00:00",
+          "last_data_date": "2016-05-23",
+          "lag_days": 0,
+          "stale_threshold_days": 2
+        },
+        {
+          "location_id": 2,
+          "store_code": "TX_1",
+          "name": "TX_1",
+          "region": "TX",
+          "status": "ACTIVE",
+          "is_active": true,
+          "created_at": "2026-12-15T12:40:32.403388+00:00",
+          "revoked_at": null,
+          "last_push_at": null,
+          "last_data_date": null,
+          "lag_days": 1,
+          "stale_threshold_days": 2
+        }
+      ]
+    },
+    {
+      "day_index": 2,
+      "date": "2016-05-24",
+      "batches": [
+        {
+          "store_code": "CA_1",
+          "batch_id": "CA_1-2016-05-24",
+          "sales_rows": 19,
+          "inventory_rows": 19,
+          "receipts_rows": 0,
+          "status_code": 202,
+          "response": {
+            "status": "ACCEPTED",
+            "ingest_batch_id": 2,
+            "batch_id": "CA_1-2016-05-24",
+            "store_code": "CA_1",
+            "date": "2016-05-24",
+            "sales_rows": 19,
+            "inventory_rows": 19,
+            "receipts_applied": 0
+          }
+        },
+        {
+          "store_code": "TX_1",
+          "batch_id": "TX_1-2016-05-24",
+          "skipped_due_to_lag": true
+        }
+      ],
+      "arrivals": [],
+      "lost_demand_total": 5,
+      "lost_demand_items": [
+        {
+          "store_code": "CA_1",
+          "sku": "FOODS_3_795",
+          "demand": 5,
+          "sold": 0,
+          "lost": 5
+        }
+      ],
+      "pipeline_run": {
+        "id": 2,
+        "started_at": "2026-12-15T12:41:04.969614+00:00",
+        "finished_at": "2026-12-15T12:41:07.621078+00:00",
+        "trigger_batch_ids": [
+          2
+        ],
+        "forecast_decision": "SKIPPED",
+        "forecast_reason": "Ngày 24/05/2016 chỉ có 19/30 SKU (chuỗi lõi); thiếu 23/05/2016 cho 11 chuỗi lõi",
+        "forecast_run_id_before": 16,
+        "forecast_run_id_after": 16,
+        "business_date_before": "2016-05-22",
+        "business_date_after": "2016-05-22",
+        "alerts_opened": 1,
+        "alerts_closed": 0,
+        "step_timings": {
+          "evaluate_ms": 259,
+          "forecast_ms": 0,
+          "alert_scan_ms": 2130,
+          "refresh_after_ms": 35,
+          "refresh_before_ms": 60
+        },
+        "status": "SUCCEEDED",
+        "error": null
+      },
+      "store_statuses": [
+        {
+          "location_id": 1,
+          "store_code": "CA_1",
+          "name": "CA_1",
+          "region": "CA",
+          "status": "ACTIVE",
+          "is_active": true,
+          "created_at": "2026-12-15T12:40:32.028231+00:00",
+          "revoked_at": null,
+          "last_push_at": "2026-12-15T12:40:59.733363+00:00",
+          "last_data_date": "2016-05-24",
+          "lag_days": 0,
+          "stale_threshold_days": 2
+        },
+        {
+          "location_id": 2,
+          "store_code": "TX_1",
+          "name": "TX_1",
+          "region": "TX",
+          "status": "LAGGING",
+          "is_active": true,
+          "created_at": "2026-12-15T12:40:32.403388+00:00",
+          "revoked_at": null,
+          "last_push_at": null,
+          "last_data_date": null,
+          "lag_days": 2,
+          "stale_threshold_days": 2
+        }
+      ]
+    },
+    {
+      "day_index": 3,
+      "date": "2016-05-25",
+      "batches": [
+        {
+          "store_code": "CA_1",
+          "batch_id": "CA_1-2016-05-25",
+          "sales_rows": 19,
+          "inventory_rows": 19,
+          "receipts_rows": 0,
+          "status_code": 202,
+          "response": {
+            "status": "ACCEPTED",
+            "ingest_batch_id": 3,
+            "batch_id": "CA_1-2016-05-25",
+            "store_code": "CA_1",
+            "date": "2016-05-25",
+            "sales_rows": 19,
+            "inventory_rows": 19,
+            "receipts_applied": 0
+          }
+        },
+        {
+          "store_code": "TX_1",
+          "batch_id": "TX_1-2016-05-23",
+          "sales_rows": 11,
+          "inventory_rows": 11,
+          "receipts_rows": 0,
+          "status_code": 202,
+          "response": {
+            "status": "ACCEPTED",
+            "ingest_batch_id": 4,
+            "batch_id": "TX_1-2016-05-23",
+            "store_code": "TX_1",
+            "date": "2016-05-23",
+            "sales_rows": 11,
+            "inventory_rows": 11,
+            "receipts_applied": 0
+          }
+        },
+        {
+          "store_code": "TX_1",
+          "batch_id": "TX_1-2016-05-24",
+          "sales_rows": 11,
+          "inventory_rows": 11,
+          "receipts_rows": 0,
+          "status_code": 202,
+          "response": {
+            "status": "ACCEPTED",
+            "ingest_batch_id": 5,
+            "batch_id": "TX_1-2016-05-24",
+            "store_code": "TX_1",
+            "date": "2016-05-24",
+            "sales_rows": 11,
+            "inventory_rows": 11,
+            "receipts_applied": 0
+          }
+        },
+        {
+          "store_code": "TX_1",
+          "batch_id": "TX_1-2016-05-25",
+          "sales_rows": 11,
+          "inventory_rows": 11,
+          "receipts_rows": 0,
+          "status_code": 202,
+          "response": {
+            "status": "ACCEPTED",
+            "ingest_batch_id": 6,
+            "batch_id": "TX_1-2016-05-25",
+            "store_code": "TX_1",
+            "date": "2016-05-25",
+            "sales_rows": 11,
+            "inventory_rows": 11,
+            "receipts_applied": 0
+          }
+        }
+      ],
+      "arrivals": [],
+      "lost_demand_total": 10,
+      "lost_demand_items": [
+        {
+          "store_code": "CA_1",
+          "sku": "FOODS_3_625",
+          "demand": 4,
+          "sold": 1,
+          "lost": 3
+        },
+        {
+          "store_code": "CA_1",
+          "sku": "FOODS_3_795",
+          "demand": 2,
+          "sold": 0,
+          "lost": 2
+        },
+        {
+          "store_code": "CA_1",
+          "sku": "HOUSEHOLD_1_459",
+          "demand": 16,
+          "sold": 11,
+          "lost": 5
+        }
+      ],
+      "pipeline_run": {
+        "id": 3,
+        "started_at": "2026-12-15T12:41:33.111424+00:00",
+        "finished_at": null,
+        "trigger_batch_ids": [
+          3,
+          4,
+          5,
+          6
+        ],
+        "forecast_decision": null,
+        "forecast_reason": null,
+        "forecast_run_id_before": 16,
+        "forecast_run_id_after": null,
+        "business_date_before": "2016-05-22",
+        "business_date_after": null,
+        "alerts_opened": 0,
+        "alerts_closed": 0,
+        "step_timings": null,
+        "status": "RUNNING",
+        "error": null
+      },
+      "store_statuses": [
+        {
+          "location_id": 1,
+          "store_code": "CA_1",
+          "name": "CA_1",
+          "region": "CA",
+          "status": "ACTIVE",
+          "is_active": true,
+          "created_at": "2026-12-15T12:40:32.028231+00:00",
+          "revoked_at": null,
+          "last_push_at": "2026-12-15T12:41:23.644670+00:00",
+          "last_data_date": "2016-05-25",
+          "lag_days": 0,
+          "stale_threshold_days": 2
+        },
+        {
+          "location_id": 2,
+          "store_code": "TX_1",
+          "name": "TX_1",
+          "region": "TX",
+          "status": "ACTIVE",
+          "is_active": true,
+          "created_at": "2026-12-15T12:40:32.403388+00:00",
+          "revoked_at": null,
+          "last_push_at": "2026-12-15T12:41:27.955968+00:00",
+          "last_data_date": "2016-05-25",
+          "lag_days": 0,
+          "stale_threshold_days": 2
+        }
+      ]
+    }
+  ]
+}

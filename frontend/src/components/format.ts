@@ -43,6 +43,44 @@ export function fmtAuditTime(iso?: string | null): string {
   return `${hh}:${mi} · ${dd}/${mm}/${d.getFullYear()}`
 }
 
+const VN_TZ = 'Asia/Ho_Chi_Minh'
+
+function getVnDateParts(iso?: string | null): Record<string, string> | null {
+  if (!iso) return null
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return null
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: VN_TZ,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(d)
+  const map: Record<string, string> = {}
+  for (const p of parts) {
+    if (p.type !== 'literal') map[p.type] = p.value
+  }
+  return map
+}
+
+/** Định dạng thời gian giờ Việt Nam: "HH:mm · dd/MM/yyyy" */
+export function fmtVnTime(iso?: string | null): string {
+  if (!iso) return '—'
+  const p = getVnDateParts(iso)
+  if (!p) return String(iso)
+  return `${p.hour}:${p.minute} · ${p.day}/${p.month}/${p.year}`
+}
+
+/** Định dạng ngắn giờ Việt Nam: "HH:mm dd/MM" */
+export function fmtVnShortTime(iso?: string | null): string {
+  if (!iso) return '—'
+  const p = getVnDateParts(iso)
+  if (!p) return String(iso)
+  return `${p.hour}:${p.minute} ${p.day}/${p.month}`
+}
+
 /** Định dạng số theo chuẩn vi-VN (dấu chấm hàng nghìn, dấu phẩy thập phân) */
 export function fmtNumber(value?: number | null, digits = 1): string {
   if (value === null || value === undefined || !Number.isFinite(Number(value))) return '—'

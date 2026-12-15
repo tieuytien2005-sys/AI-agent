@@ -31,18 +31,15 @@ docs/evidence/FIX_4E/
 docs/evidence/FIX_4F/
 
 # Local prompts & reports (do not push)
-docs/PROMPT_FIX_4D1_SUA_K5.md
-docs/PROMPT_FIX_4D2_DO_CHINH_THUC.md
-docs/PROMPT_FIX_4E_SO_HOP_DONG.md
-docs/PROMPT_FIX_4F_BO_LOC_DANH_SACH_HOP_DONG.md
-docs/PROMPT_KIEM_CHUNG_CUOI_A_FRONTEND.md
-docs/PROMPT_KIEM_CHUNG_CUOI_B_BACKEND.md
-BACKEND_FIX_REPORT_4D1.md
-BACKEND_FIX_REPORT_4E.md
-BACKEND_FIX_REPORT_4F.md
-BACKEND_REPORT_CHOT_SO_LIEU.md
-BACKEND_REPORT_CHOT_SO_LIEU_2.md
-REDESIGN_REPORT_V19.md
+docs/PROMPT_*.md
+*_REPORT_*.md
+
+# Demo simulator state & models trained during demo runs
+out/
+ml/saved_models/label_encoders_full_*.json
+ml/saved_models/lgbm_full_*.txt
+ml/saved_models/lgbm_mean_*.txt
+!ml/saved_models/*2016-05-22*
 
 # IDE & Editor files
 .vscode/

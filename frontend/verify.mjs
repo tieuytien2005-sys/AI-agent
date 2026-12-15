@@ -16,6 +16,8 @@ const requiredFiles = [
   'src/api/requests.ts',
   'src/api/suppliers.ts',
   'src/api/agent.ts',
+  'src/api/ingest.ts',
+  'src/api/system.ts',
   'src/components/Badge.tsx',
   'src/components/Modal.tsx',
   'src/components/Spinner.tsx',
@@ -32,6 +34,7 @@ const requiredFiles = [
   'src/pages/SupplierDetail.tsx',
   'src/pages/AgentChat.tsx',
   'src/pages/AdminUsers.tsx',
+  'src/pages/StoreConnections.tsx',
   'src/router/AppRouter.tsx',
   'src/App.tsx',
   'src/main.tsx',
@@ -50,7 +53,7 @@ const authStoreSrc = fs.readFileSync(path.join(root, 'src/store/authStore.ts'), 
 assert.ok(authStoreSrc.includes('procurement_token'), 'authStore must persist procurement_token')
 
 const routerSrc = fs.readFileSync(path.join(root, 'src/router/AppRouter.tsx'), 'utf8')
-for (const route of ['/login', 'dashboard', 'requests', 'requests/:id', 'suppliers', 'suppliers/:id', 'agent', 'users']) {
+for (const route of ['/login', 'dashboard', 'requests', 'requests/:id', 'suppliers', 'suppliers/:id', 'agent', 'users', 'stores']) {
   assert.ok(routerSrc.includes(route), `Route ${route} missing in AppRouter.tsx`)
 }
 
@@ -124,5 +127,60 @@ const mixedRes = classifyToolCalls([
 assert.equal(mixedRes.kind, 'pr_flow')
 assert.equal(mixedRes.prStepCount, 1)
 assert.equal(mixedRes.lookupCalls.length, 1)
+
+// Runtime self-check for 5B ingest helpers & VN time formatting
+const ingestBuilt = await build({
+  entryPoints: [path.join(root, 'src/api/ingest.ts')],
+  bundle: true,
+  write: false,
+  format: 'esm',
+  plugins: [
+    {
+      name: 'stub-client',
+      setup(b) {
+        b.onResolve({ filter: /^\.\/client$/ }, () => ({ path: 'client', namespace: 'stub' }))
+        b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({
+          contents: 'export default { get: async () => ({}), post: async () => ({}) };',
+        }))
+      },
+    },
+  ],
+})
+const ingestMod = await import(
+  `data:text/javascript;base64,${Buffer.from(ingestBuilt.outputFiles[0].text).toString('base64')}`
+)
+assert.equal(
+  ingestMod.isStoreIngestNotEnabled({ response: { status: 503, data: { code: 'STORE_INGEST_NOT_ENABLED' } } }),
+  true
+)
+assert.equal(ingestMod.isStoreIngestNotEnabled({ response: { status: 403, data: {} } }), false)
+assert.equal(ingestMod.sumStepTimingsMs({ refresh_before_ms: 60, forecast_ms: 5300 }), 5360)
+assert.equal(ingestMod.sumStepTimingsMs(null), null)
+assert.equal(
+  ingestMod.resolveStoreDataDate({ last_data_date: null, lag_days: 2 }, '2016-05-24', '2016-05-22'),
+  '2016-05-22'
+)
+assert.equal(
+  ingestMod.resolveStoreDataDate({ last_data_date: '2016-05-23', lag_days: 1 }, '2016-05-24', '2016-05-22'),
+  '2016-05-23'
+)
+
+const fmtBuilt = await build({
+  entryPoints: [path.join(root, 'src/components/format.ts')],
+  bundle: true,
+  write: false,
+  format: 'esm',
+})
+const fmtMod = await import(
+  `data:text/javascript;base64,${Buffer.from(fmtBuilt.outputFiles[0].text).toString('base64')}`
+)
+assert.equal(fmtMod.fmtVnTime('2026-12-15T07:55:10+00:00'), '14:55 · 15/12/2026')
+assert.equal(fmtMod.fmtVnShortTime('2026-12-15T07:55:10+00:00'), '14:55 15/12')
+assert.equal(fmtMod.fmtVnTime(null), '—')
+
+// Static checks: no new icons in StoreConnections, no localStorage for api_key
+const scSrc = fs.readFileSync(path.join(root, 'src/pages/StoreConnections.tsx'), 'utf8')
+assert.ok(!scSrc.includes('lucide-react'), 'StoreConnections.tsx must not add new icons')
+assert.ok(!scSrc.includes('localStorage'), 'StoreConnections.tsx must never store keys in localStorage')
 
 console.log('All frontend self-check assertions passed.')

@@ -1,0 +1,166 @@
+{
+  "api": "http://127.0.0.1:8001",
+  "database_name": "procurement_demo",
+  "days_requested": 1,
+  "days_executed": 1,
+  "options": {
+    "lag_store": null,
+    "lag_days": 0,
+    "resend": false,
+    "bad_row": true,
+    "pause": null
+  },
+  "special_events": [
+    {
+      "event": "BAD_ROW",
+      "date": "2016-05-26",
+      "store_code": "CA_1",
+      "batch_id": "CA_1-2016-05-26-bad",
+      "status_code": 422,
+      "response": {
+        "detail": {
+          "message": "Lô dữ liệu bị từ chối do có dòng lỗi; không có dòng nào được ghi.",
+          "ingest_batch_id": 7,
+          "batch_id": "CA_1-2016-05-26-bad",
+          "status": "REJECTED",
+          "errors": [
+            {
+              "section": "sales",
+              "row": 21,
+              "column": "qty_sold",
+              "value": "-5",
+              "message": "qty_sold phải >= 0",
+              "hint": null
+            },
+            {
+              "section": "sales",
+              "row": 21,
+              "column": "item_id",
+              "value": "SKU_KHONG_TON_TAI",
+              "message": "SKU 'SKU_KHONG_TON_TAI' chưa có trong hệ thống",
+              "hint": "Gọi POST /api/import/products trước"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "daily_logs": [
+    {
+      "day_index": 1,
+      "date": "2016-05-26",
+      "batches": [
+        {
+          "store_code": "CA_1",
+          "batch_id": "CA_1-2016-05-26",
+          "sales_rows": 19,
+          "inventory_rows": 19,
+          "receipts_rows": 0,
+          "status_code": 202,
+          "response": {
+            "status": "ACCEPTED",
+            "ingest_batch_id": 8,
+            "batch_id": "CA_1-2016-05-26",
+            "store_code": "CA_1",
+            "date": "2016-05-26",
+            "sales_rows": 19,
+            "inventory_rows": 19,
+            "receipts_applied": 0
+          }
+        },
+        {
+          "store_code": "TX_1",
+          "batch_id": "TX_1-2016-05-26",
+          "sales_rows": 11,
+          "inventory_rows": 11,
+          "receipts_rows": 0,
+          "status_code": 202,
+          "response": {
+            "status": "ACCEPTED",
+            "ingest_batch_id": 9,
+            "batch_id": "TX_1-2016-05-26",
+            "store_code": "TX_1",
+            "date": "2016-05-26",
+            "sales_rows": 11,
+            "inventory_rows": 11,
+            "receipts_applied": 0
+          }
+        }
+      ],
+      "arrivals": [],
+      "lost_demand_total": 13,
+      "lost_demand_items": [
+        {
+          "store_code": "CA_1",
+          "sku": "FOODS_3_795",
+          "demand": 3,
+          "sold": 0,
+          "lost": 3
+        },
+        {
+          "store_code": "CA_1",
+          "sku": "HOUSEHOLD_1_459",
+          "demand": 10,
+          "sold": 0,
+          "lost": 10
+        }
+      ],
+      "pipeline_run": {
+        "id": 4,
+        "started_at": "2026-12-15T12:42:26.003637+00:00",
+        "finished_at": "2026-12-15T12:42:37.030585+00:00",
+        "trigger_batch_ids": [
+          8,
+          9
+        ],
+        "forecast_decision": "RETRAIN",
+        "forecast_reason": null,
+        "forecast_run_id_before": 17,
+        "forecast_run_id_after": 18,
+        "business_date_before": "2016-05-25",
+        "business_date_after": "2016-05-26",
+        "alerts_opened": 2,
+        "alerts_closed": 1,
+        "step_timings": {
+          "evaluate_ms": 303,
+          "forecast_ms": 8638,
+          "alert_scan_ms": 1872,
+          "refresh_after_ms": 32,
+          "refresh_before_ms": 68
+        },
+        "status": "SUCCEEDED",
+        "error": null
+      },
+      "store_statuses": [
+        {
+          "location_id": 1,
+          "store_code": "CA_1",
+          "name": "CA_1",
+          "region": "CA",
+          "status": "ACTIVE",
+          "is_active": true,
+          "created_at": "2026-12-15T12:40:32.028231+00:00",
+          "revoked_at": null,
+          "last_push_at": "2026-12-15T12:42:19.186016+00:00",
+          "last_data_date": "2016-05-26",
+          "lag_days": 0,
+          "stale_threshold_days": 2
+        },
+        {
+          "location_id": 2,
+          "store_code": "TX_1",
+          "name": "TX_1",
+          "region": "TX",
+          "status": "ACTIVE",
+          "is_active": true,
+          "created_at": "2026-12-15T12:40:32.403388+00:00",
+          "revoked_at": null,
+          "last_push_at": "2026-12-15T12:42:20.810374+00:00",
+          "last_data_date": "2016-05-26",
+          "lag_days": 0,
+          "stale_threshold_days": 2
+        }
+      ]
+    }
+  ]
+}

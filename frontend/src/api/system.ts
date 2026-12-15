@@ -11,6 +11,8 @@ export interface BusinessDateContext {
   history_start?: string | null
   history_end?: string | null
   data_label: string
+  database_name: string
+  is_demo_db: boolean
 }
 
 export const getBusinessDate = async (): Promise<BusinessDateContext> => {

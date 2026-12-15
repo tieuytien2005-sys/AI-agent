@@ -1,0 +1,131 @@
+{
+  "api": "http://127.0.0.1:8001",
+  "database_name": "procurement_demo",
+  "days_requested": 1,
+  "days_executed": 1,
+  "options": {
+    "lag_store": null,
+    "lag_days": 0,
+    "resend": false,
+    "bad_row": false,
+    "pause": null
+  },
+  "special_events": [],
+  "daily_logs": [
+    {
+      "day_index": 1,
+      "date": "2016-05-27",
+      "batches": [
+        {
+          "store_code": "CA_1",
+          "batch_id": "CA_1-2016-05-27",
+          "sales_rows": 19,
+          "inventory_rows": 19,
+          "receipts_rows": 0,
+          "status_code": 401,
+          "response": {
+            "detail": "Khóa X-Store-Key không hợp lệ."
+          }
+        },
+        {
+          "store_code": "TX_1",
+          "batch_id": "TX_1-2016-05-27",
+          "sales_rows": 11,
+          "inventory_rows": 11,
+          "receipts_rows": 0,
+          "status_code": 202,
+          "response": {
+            "status": "ACCEPTED",
+            "ingest_batch_id": 10,
+            "batch_id": "TX_1-2016-05-27",
+            "store_code": "TX_1",
+            "date": "2016-05-27",
+            "sales_rows": 11,
+            "inventory_rows": 11,
+            "receipts_applied": 0
+          }
+        }
+      ],
+      "arrivals": [],
+      "lost_demand_total": 17,
+      "lost_demand_items": [
+        {
+          "store_code": "CA_1",
+          "sku": "FOODS_3_625",
+          "demand": 5,
+          "sold": 0,
+          "lost": 5
+        },
+        {
+          "store_code": "CA_1",
+          "sku": "FOODS_3_795",
+          "demand": 3,
+          "sold": 0,
+          "lost": 3
+        },
+        {
+          "store_code": "CA_1",
+          "sku": "HOUSEHOLD_1_459",
+          "demand": 9,
+          "sold": 0,
+          "lost": 9
+        }
+      ],
+      "pipeline_run": {
+        "id": 5,
+        "started_at": "2026-12-15T12:42:51.128403+00:00",
+        "finished_at": "2026-12-15T12:42:53.727133+00:00",
+        "trigger_batch_ids": [
+          10
+        ],
+        "forecast_decision": "SKIPPED",
+        "forecast_reason": "Ngày 27/05/2016 chỉ có 11/30 SKU (chuỗi lõi)",
+        "forecast_run_id_before": 18,
+        "forecast_run_id_after": 18,
+        "business_date_before": "2016-05-26",
+        "business_date_after": "2016-05-26",
+        "alerts_opened": 0,
+        "alerts_closed": 0,
+        "step_timings": {
+          "evaluate_ms": 364,
+          "forecast_ms": 0,
+          "alert_scan_ms": 1969,
+          "refresh_after_ms": 38,
+          "refresh_before_ms": 105
+        },
+        "status": "SUCCEEDED",
+        "error": null
+      },
+      "store_statuses": [
+        {
+          "location_id": 1,
+          "store_code": "CA_1",
+          "name": "CA_1",
+          "region": "CA",
+          "status": "ACTIVE",
+          "is_active": true,
+          "created_at": "2026-12-15T12:42:41.139892+00:00",
+          "revoked_at": null,
+          "last_push_at": "2026-12-15T12:42:19.186016+00:00",
+          "last_data_date": "2016-05-26",
+          "lag_days": 1,
+          "stale_threshold_days": 2
+        },
+        {
+          "location_id": 2,
+          "store_code": "TX_1",
+          "name": "TX_1",
+          "region": "TX",
+          "status": "ACTIVE",
+          "is_active": true,
+          "created_at": "2026-12-15T12:40:32.403388+00:00",
+          "revoked_at": null,
+          "last_push_at": "2026-12-15T12:42:45.935154+00:00",
+          "last_data_date": "2016-05-27",
+          "lag_days": 0,
+          "stale_threshold_days": 2
+        }
+      ]
+    }
+  ]
+}

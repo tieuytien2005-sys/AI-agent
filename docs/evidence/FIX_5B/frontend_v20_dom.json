@@ -1,0 +1,78 @@
+{
+  "checked_at": "2026-12-15T12:45:17.492Z",
+  "real_db_5173": {
+    "dashboard": {
+      "biz_date_text": "Ngày nghiệp vụ 22/05/2016",
+      "has_db_demo_element": false,
+      "body_contains_db_demo": false,
+      "has_dashboard_ingest_status": false,
+      "has_lagging_banner": false
+    },
+    "stores_page": {
+      "has_503_notice": true,
+      "has_red_error_alert": false,
+      "has_stores_table": false,
+      "has_runs_table": false,
+      "has_batches_table": false
+    },
+    "pass": true
+  },
+  "demo_db_5174": {
+    "dashboard": {
+      "biz_date_text": "Ngày nghiệp vụ 26/05/2016",
+      "has_db_demo_element": true,
+      "db_demo_text": "DB DEMO procurement_demo",
+      "dashboard_ingest_status": "Dữ liệu cửa hàng cập nhật tự động · lần gửi cuối 19:44 15/12 · dữ liệu đến ngày 28/05/2016 Xem kết nối cửa hàng"
+    },
+    "stores_table_counts": {
+      "api": {
+        "stores": 2,
+        "pipeline_runs": 6,
+        "batches": 12
+      },
+      "dom": {
+        "stores": 2,
+        "pipeline_runs": 6,
+        "batches": 12
+      },
+      "counts_match_api": true
+    },
+    "sim_after_key_rotate": {
+      "without_reset_ca1_status": 401,
+      "with_reset_state_exit_code": 0,
+      "batches_accepted": 2,
+      "forecast_decision": "SKIPPED"
+    },
+    "pass": true
+  },
+  "manager_5174": {
+    "dom": {
+      "has_stores_link": false,
+      "sidebar_has_stores_text": false,
+      "has_db_demo_element": true,
+      "biz_date_text": "Ngày nghiệp vụ 26/05/2016",
+      "has_dashboard_ingest_status": false,
+      "has_lagging_banner": false
+    },
+    "total_api_requests_observed": 5,
+    "ingest_api_requests_count": 0,
+    "ingest_api_requests": [],
+    "pass": true
+  },
+  "screenshots": [
+    "docs/screenshots/v20/01-sidebar-demo-1024x768.png",
+    "docs/screenshots/v20/01-sidebar-demo-1440x900.png",
+    "docs/screenshots/v20/02-sidebar-real-1440x900.png",
+    "docs/screenshots/v20/03-stores-real-503-1440x900.png",
+    "docs/screenshots/v20/04-stores-demo-before-1024x768.png",
+    "docs/screenshots/v20/04-stores-demo-before-1440x900.png",
+    "docs/screenshots/v20/05-stores-demo-running-1440x900.png",
+    "docs/screenshots/v20/05b-stores-demo-after-retrain-1440x900.png",
+    "docs/screenshots/v20/06-dashboard-lagging-1440x900.png",
+    "docs/screenshots/v20/07-dashboard-after-1440x900.png",
+    "docs/screenshots/v20/08-rejected-detail-1440x900.png",
+    "docs/screenshots/v20/09-key-modal-1440x900.png",
+    "docs/screenshots/v20/10-manager-no-menu-1440x900.png"
+  ],
+  "all_passed": true
+}

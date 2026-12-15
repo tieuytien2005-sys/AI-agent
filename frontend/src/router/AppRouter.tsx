@@ -12,6 +12,7 @@ import RequestDetail from '../pages/RequestDetail'
 import AgentChat from '../pages/AgentChat'
 import AdminUsers from '../pages/AdminUsers'
 import ImportData from '../pages/ImportData'
+import StoreConnections from '../pages/StoreConnections'
 import Contracts from '../pages/Contracts'
 import ContractDetail from '../pages/ContractDetail'
 import Suppliers from '../pages/Suppliers'
@@ -113,6 +114,7 @@ export const AppRouter: React.FC = () => {
         </Route>
         <Route element={<AdminRoute />}>
           <Route path="import" element={<ImportData />} />
+          <Route path="stores" element={<StoreConnections />} />
           <Route path="admin/users" element={<AdminUsers />} />
         </Route>
       </Route>

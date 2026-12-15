@@ -1,15 +1,43 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import toast from 'react-hot-toast'
+import { getBusinessDate } from '../api/system'
 import Badge from './Badge'
+import { fmtBizDate } from './format'
 import { useAuthStore } from '../store/authStore'
 
 export const Sidebar: React.FC = () => {
   const { user, logout } = useAuthStore()
   const location = useLocation()
+  const queryClient = useQueryClient()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const menuButtonRef = useRef<HTMLButtonElement | null>(null)
   const firstNavRef = useRef<HTMLAnchorElement | null>(null)
   const wasOpenRef = useRef(false)
+  const prevBizDateRef = useRef<string | null>(null)
+
+  const { data: bizCtx } = useQuery({
+    queryKey: ['business-date'],
+    queryFn: getBusinessDate,
+    enabled: Boolean(user),
+    refetchInterval: (query) => (query.state.data?.is_demo_db ? 15_000 : 5 * 60_000),
+  })
+
+  useEffect(() => {
+    const current = bizCtx?.business_date
+    if (!current) return
+    if (prevBizDateRef.current && prevBizDateRef.current !== current) {
+      queryClient.invalidateQueries({ queryKey: ['alerts'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard-store-summary'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard-series'] })
+      queryClient.invalidateQueries({ queryKey: ['series-state'] })
+      queryClient.invalidateQueries({ queryKey: ['forecasts'] })
+      queryClient.invalidateQueries({ queryKey: ['ingest-stores'] })
+      toast.success(`Ngày nghiệp vụ chuyển sang ${fmtBizDate(current)}, dữ liệu đã cập nhật`)
+    }
+    prevBizDateRef.current = current
+  }, [bizCtx?.business_date, queryClient])
 
   useEffect(() => {
     setDrawerOpen(false)
@@ -61,26 +89,51 @@ export const Sidebar: React.FC = () => {
   const renderSidebarBody = (isMobileDrawer: boolean) => (
     <div className="flex flex-col h-full bg-ink text-card select-none">
       {/* 1. Brand block */}
-      <div className="px-5 py-4 border-b-4 border-double border-card/15 flex items-start justify-between gap-2">
-        <Link
-          to="/dashboard"
-          className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-soft rounded-sm"
-        >
-          <span className="font-display text-[18px] font-semibold text-card leading-tight block">
-            AI Procurement
-          </span>
-          <span className="font-mono text-[10px] text-card/60 mt-0.5 block">
-            Sổ cái M5 · Phiếu đề xuất
-          </span>
-        </Link>
-        {isMobileDrawer && (
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(false)}
-            className="px-2.5 py-1 text-xs font-mono font-semibold text-card border border-card/30 rounded-sm hover:bg-card/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-soft"
+      <div className="px-5 py-4 border-b-4 border-double border-card/15 space-y-2">
+        <div className="flex items-start justify-between gap-2">
+          <Link
+            to="/dashboard"
+            className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-soft rounded-sm"
           >
-            Đóng
-          </button>
+            <span className="font-display text-[18px] font-semibold text-card leading-tight block">
+              AI Procurement
+            </span>
+            <span className="font-mono text-[10px] text-card/60 mt-0.5 block">
+              Sổ cái M5 · Phiếu đề xuất
+            </span>
+          </Link>
+          {isMobileDrawer && (
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              className="px-2.5 py-1 text-xs font-mono font-semibold text-card border border-card/30 rounded-sm hover:bg-card/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-soft"
+            >
+              Đóng
+            </button>
+          )}
+        </div>
+
+        {bizCtx?.business_date && (
+          <div
+            data-testid="sidebar-business-date"
+            className="font-mono text-[11px] text-card/85 tabular-nums"
+          >
+            Ngày nghiệp vụ {fmtBizDate(bizCtx.business_date)}
+          </div>
+        )}
+
+        {bizCtx?.is_demo_db && (
+          <div data-testid="sidebar-demo-badge" className="flex items-center gap-2 flex-wrap pt-0.5">
+            <span className="stamp stamp-warn !py-0.5 !px-2 !text-[10px]">
+              DB DEMO
+            </span>
+            <span
+              className="font-mono text-[10px] text-med-soft/90 truncate"
+              title={bizCtx.database_name}
+            >
+              {bizCtx.database_name}
+            </span>
+          </div>
         )}
       </div>
 
@@ -123,6 +176,9 @@ export const Sidebar: React.FC = () => {
                 <>
                   <NavLink to="/import" className={navItemClass}>
                     Nạp dữ liệu
+                  </NavLink>
+                  <NavLink to="/stores" className={navItemClass}>
+                    Kết nối cửa hàng
                   </NavLink>
                   <NavLink to="/admin/users" className={navItemClass}>
                     Người dùng
@@ -192,9 +248,16 @@ export const Sidebar: React.FC = () => {
           Menu
         </button>
 
-        <Link to="/dashboard" className="font-display text-base font-semibold text-ink truncate">
-          AI Procurement
-        </Link>
+        <div className="flex items-center gap-2 min-w-0">
+          <Link to="/dashboard" className="font-display text-base font-semibold text-ink truncate">
+            AI Procurement
+          </Link>
+          {bizCtx?.is_demo_db && (
+            <span className="stamp stamp-warn !py-0 !px-1.5 !text-[10px] shrink-0">
+              DB DEMO
+            </span>
+          )}
+        </div>
 
         <span
           className="px-2 py-1 rounded-sm bg-sunk border border-rule font-mono text-xs font-semibold text-ink shrink-0"
