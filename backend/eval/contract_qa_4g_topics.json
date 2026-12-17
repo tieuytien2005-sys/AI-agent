@@ -1,0 +1,192 @@
+{
+  "version": "1.0",
+  "description": "Bộ 12 câu kiểm tra 4G (PROMPT_FIX_4G_CHU_DE_HOP_DONG_VA_RUI_RO_CUA_HANG.md): câu hai ý trong một câu (gồm nguyên văn #1440), đuôi hỏi thông dụng (như thế nào, ra sao, bao nhiêu, là gì; có câu không dấu), câu có 'thời hạn / thời gian', và 2 câu chủ đề không có trong hợp đồng.",
+  "business_date": "2016-05-22",
+  "expected_source_query": "SELECT c.contract_no, s.name AS supplier_name, cc.clause_no, cc.clause_ref, cc.text FROM contract_chunks cc JOIN contracts c ON c.id = cc.contract_id JOIN suppliers s ON s.id = c.supplier_id WHERE c.archived_at IS NULL AND cc.clause_no IS NOT NULL ORDER BY c.id, cc.ord;",
+  "questions": [
+    {
+      "id": "T01",
+      "group": "M2",
+      "question": "Hợp đồng HĐ-2016/FOOD-FAST quy định thời hạn giao hàng và mức phạt giao trễ như thế nào?",
+      "expect_supplier": "NCC giao nhanh (FOODS)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {"contract_no": "HĐ-2016/FOOD-FAST", "clause_no": "4.1"},
+        {"contract_no": "HĐ-2016/FOOD-FAST", "clause_no": "7.1"}
+      ],
+      "forbid_refs": [],
+      "expect_facts": ["3 ngày", "0,5%", "8%"],
+      "forbid_facts": ["7 ngày", "14 ngày", "0,3%", "5%"]
+    },
+    {
+      "id": "T02",
+      "group": "M2",
+      "question": "Thời hạn thanh toán và mức chiết khấu của HĐ-2016/HOBB-BAL là bao nhiêu?",
+      "expect_supplier": "NCC cân bằng (HOBBIES)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {"contract_no": "HĐ-2016/HOBB-BAL", "clause_no": "6.1"},
+        {"contract_no": "HĐ-2016/HOBB-BAL", "clause_no": "2.3"}
+      ],
+      "forbid_refs": [],
+      "expect_facts": ["30 ngày", "3%", "6%"],
+      "forbid_facts": ["15 ngày", "45 ngày"]
+    },
+    {
+      "id": "T03",
+      "group": "M2",
+      "question": "HĐ-2016/HOUS-BAL quy định số lượng đặt tối thiểu và thời gian giao hàng ra sao?",
+      "expect_supplier": "NCC cân bằng (HOUSEHOLD)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {"contract_no": "HĐ-2016/HOUS-BAL", "clause_no": "3.1"},
+        {"contract_no": "HĐ-2016/HOUS-BAL", "clause_no": "4.1"}
+      ],
+      "forbid_refs": [],
+      "expect_facts": ["50", "7 ngày"],
+      "forbid_facts": ["10 đơn vị", "14 ngày", "3 ngày"]
+    },
+    {
+      "id": "T04",
+      "group": "M2",
+      "question": "Hợp đồng của NCC giao chậm (FOODS) quy định tỉ lệ hàng lỗi tối đa và thời hạn thanh toán như thế nào?",
+      "expect_supplier": "NCC giao chậm (FOODS)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {"contract_no": "HĐ-2016/FOOD-CHEAP", "clause_no": "5.1"},
+        {"contract_no": "HĐ-2016/FOOD-CHEAP", "clause_no": "6.1"}
+      ],
+      "forbid_refs": [],
+      "expect_facts": ["4%", "15 ngày"],
+      "forbid_facts": ["1%", "2%", "30 ngày", "45 ngày"]
+    },
+    {
+      "id": "T05",
+      "group": "A",
+      "question": "Mức phạt giao chậm của HĐ-2016/HOBB-CHEAP quy định như thế nào?",
+      "expect_supplier": "NCC giá rẻ (HOBBIES)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {"contract_no": "HĐ-2016/HOBB-CHEAP", "clause_no": "7.1"}
+      ],
+      "forbid_refs": [],
+      "expect_facts": ["0,2%", "5%"],
+      "forbid_facts": ["0,5%", "8%"]
+    },
+    {
+      "id": "T06",
+      "group": "A",
+      "question": "HĐ-2016/HOUS-FAST quy định giải quyết tranh chấp ra sao?",
+      "expect_supplier": "NCC giao nhanh (HOUSEHOLD)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {"contract_no": "HĐ-2016/HOUS-FAST", "clause_no": "10.1"}
+      ],
+      "forbid_refs": [],
+      "expect_facts": ["thương lượng", "Tòa án"],
+      "forbid_facts": []
+    },
+    {
+      "id": "T07",
+      "group": "A",
+      "question": "thoi han thanh toan cua hop dong hd 2016 hous bal la bao nhieu",
+      "expect_supplier": "NCC cân bằng (HOUSEHOLD)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {"contract_no": "HĐ-2016/HOUS-BAL", "clause_no": "6.1"}
+      ],
+      "forbid_refs": [],
+      "expect_facts": ["45 ngày"],
+      "forbid_facts": ["15 ngày", "30 ngày"]
+    },
+    {
+      "id": "T08",
+      "group": "A",
+      "question": "Tỉ lệ giao hàng đúng hạn cam kết của HĐ-2016/HOBB-CHEAP là gì?",
+      "expect_supplier": "NCC giá rẻ (HOBBIES)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {"contract_no": "HĐ-2016/HOBB-CHEAP", "clause_no": "4.2"}
+      ],
+      "forbid_refs": [],
+      "expect_facts": ["70%"],
+      "forbid_facts": ["85%", "95%"]
+    },
+    {
+      "id": "T09",
+      "group": "A",
+      "question": "HĐ-2016/HOBB-FAST quy định thời gian đổi trả hàng lỗi là bao lâu?",
+      "expect_supplier": "NCC giao nhanh (HOBBIES)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {"contract_no": "HĐ-2016/HOBB-FAST", "clause_no": "5.2"}
+      ],
+      "forbid_refs": [],
+      "expect_facts": ["7 ngày"],
+      "forbid_facts": ["10 ngày", "14 ngày"]
+    },
+    {
+      "id": "T10",
+      "group": "A",
+      "question": "Thời hạn xác nhận đơn đặt hàng của HĐ-2016/HOUS-FAST là bao lâu?",
+      "expect_supplier": "NCC giao nhanh (HOUSEHOLD)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": true,
+      "expect_reason": null,
+      "expect_refs": [
+        {"contract_no": "HĐ-2016/HOUS-FAST", "clause_no": "3.2"}
+      ],
+      "forbid_refs": [],
+      "expect_facts": ["24 giờ"],
+      "forbid_facts": ["48 giờ", "3 ngày"]
+    },
+    {
+      "id": "T11",
+      "group": "E",
+      "question": "Hợp đồng HĐ-2016/FOOD-FAST có điều khoản bảo hiểm hàng hóa như thế nào?",
+      "expect_supplier": "NCC giao nhanh (FOODS)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": false,
+      "expect_reason": "NO_RELEVANT_CLAUSE",
+      "expect_source": "SERVER_NOT_FOUND",
+      "expect_refs": [],
+      "forbid_refs": [],
+      "expect_facts": ["Không tìm thấy điều khoản"],
+      "forbid_facts": ["3 ngày", "0,5%", "8%"],
+      "forbid_any_number": true
+    },
+    {
+      "id": "T12",
+      "group": "E",
+      "question": "HĐ-2016/HOBB-BAL quy định mức thưởng doanh số cuối năm ra sao?",
+      "expect_supplier": "NCC cân bằng (HOBBIES)",
+      "expect_as_of": "2016-05-22",
+      "expect_found": false,
+      "expect_reason": "NO_RELEVANT_CLAUSE",
+      "expect_source": "SERVER_NOT_FOUND",
+      "expect_refs": [],
+      "forbid_refs": [],
+      "expect_facts": ["Không tìm thấy điều khoản"],
+      "forbid_facts": ["3%", "6%", "30 ngày"],
+      "forbid_any_number": true
+    }
+  ]
+}

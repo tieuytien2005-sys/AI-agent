@@ -1,0 +1,131 @@
+{
+  "version": "1.0",
+  "description": "Bộ 8 câu kiểm tra 4G rủi ro tồn kho theo cửa hàng không có mã SKU (PROMPT_FIX_4G_CHU_DE_HOP_DONG_VA_RUI_RO_CUA_HANG.md). Đáp án lấy từ list_dashboard_series (API /api/dashboard/series, scope=ALERTS) tại ngày nghiệp vụ 2016-05-22.",
+  "business_date": "2016-05-22",
+  "business_date_vn": "22/05/2016",
+  "expected_source": "backend.routers.dashboard.list_dashboard_series(location=None, scope='ALERTS') trên DB khôi phục từ backup/truoc_fix4g.dump",
+  "questions": [
+    {
+      "id": "S01",
+      "group": "STORE_RISK",
+      "question": "Tóm tắt các mặt hàng có nguy cơ đứt hàng cao tại CA_1",
+      "expect_filter": {"location": "CA_1", "alert_type": "SHORTAGE", "risk_level": "HIGH"},
+      "expect_source": "SERVER_TEMPLATE",
+      "expect_count": 1,
+      "expect_items": [
+        {"sku_code": "FOODS_3_795", "store_code": "CA_1", "alert_type": "SHORTAGE", "risk_level": "HIGH", "net_inventory": 1, "reorder_point": "13,0", "days_display": "0,3"}
+      ],
+      "forbid_skus": ["FOODS_3_625", "HOUSEHOLD_1_459", "HOBBIES_1_329", "FOODS_2_285"],
+      "expect_no_pr": true,
+      "expect_bulk_pr_invite": false
+    },
+    {
+      "id": "S02",
+      "group": "STORE_RISK",
+      "question": "Liệt kê các mặt hàng cảnh báo thiếu hàng mức trung bình tại CA_1",
+      "expect_filter": {"location": "CA_1", "alert_type": "SHORTAGE", "risk_level": "MEDIUM"},
+      "expect_source": "SERVER_TEMPLATE",
+      "expect_count": 2,
+      "expect_items": [
+        {"sku_code": "FOODS_3_625", "store_code": "CA_1", "alert_type": "SHORTAGE", "risk_level": "MEDIUM", "net_inventory": 104, "reorder_point": "7,8", "days_display": "2,2"},
+        {"sku_code": "HOUSEHOLD_1_459", "store_code": "CA_1", "alert_type": "SHORTAGE", "risk_level": "MEDIUM", "net_inventory": 227, "reorder_point": "24,6", "days_display": "4,7"}
+      ],
+      "forbid_skus": ["FOODS_3_795", "HOBBIES_1_329", "FOODS_2_285"],
+      "expect_no_pr": true,
+      "expect_bulk_pr_invite": false
+    },
+    {
+      "id": "S03",
+      "group": "STORE_RISK",
+      "question": "Các mặt hàng đang có cảnh báo thiếu hàng tại TX_1",
+      "expect_filter": {"location": "TX_1", "alert_type": "SHORTAGE", "risk_level": null},
+      "expect_source": "SERVER_TEMPLATE",
+      "expect_count": 3,
+      "expect_items": [
+        {"sku_code": "FOODS_2_285", "store_code": "TX_1", "alert_type": "SHORTAGE", "risk_level": "MEDIUM", "net_inventory": 56, "reorder_point": "12,0", "days_display": "2,0"},
+        {"sku_code": "FOODS_3_363", "store_code": "TX_1", "alert_type": "SHORTAGE", "risk_level": "MEDIUM", "net_inventory": 31, "reorder_point": "23,9", "days_display": "14,4"},
+        {"sku_code": "HOBBIES_1_134", "store_code": "TX_1", "alert_type": "SHORTAGE", "risk_level": "MEDIUM", "net_inventory": 67, "reorder_point": "55,3", "days_display": "25,4"}
+      ],
+      "forbid_skus": ["FOODS_3_795", "HOBBIES_1_201", "FOODS_3_625"],
+      "expect_no_pr": true,
+      "expect_bulk_pr_invite": false
+    },
+    {
+      "id": "S04",
+      "group": "STORE_RISK",
+      "question": "Tổng hợp các mặt hàng đang có cảnh báo thiếu hàng",
+      "expect_filter": {"location": null, "alert_type": "SHORTAGE", "risk_level": null},
+      "expect_source": "SERVER_TEMPLATE",
+      "expect_count": 6,
+      "expect_items": [
+        {"sku_code": "FOODS_3_795", "store_code": "CA_1", "alert_type": "SHORTAGE", "risk_level": "HIGH", "net_inventory": 1, "reorder_point": "13,0", "days_display": "0,3"},
+        {"sku_code": "FOODS_2_285", "store_code": "TX_1", "alert_type": "SHORTAGE", "risk_level": "MEDIUM", "net_inventory": 56, "reorder_point": "12,0", "days_display": "2,0"},
+        {"sku_code": "FOODS_3_625", "store_code": "CA_1", "alert_type": "SHORTAGE", "risk_level": "MEDIUM", "net_inventory": 104, "reorder_point": "7,8", "days_display": "2,2"},
+        {"sku_code": "HOUSEHOLD_1_459", "store_code": "CA_1", "alert_type": "SHORTAGE", "risk_level": "MEDIUM", "net_inventory": 227, "reorder_point": "24,6", "days_display": "4,7"},
+        {"sku_code": "FOODS_3_363", "store_code": "TX_1", "alert_type": "SHORTAGE", "risk_level": "MEDIUM", "net_inventory": 31, "reorder_point": "23,9", "days_display": "14,4"},
+        {"sku_code": "HOBBIES_1_134", "store_code": "TX_1", "alert_type": "SHORTAGE", "risk_level": "MEDIUM", "net_inventory": 67, "reorder_point": "55,3", "days_display": "25,4"}
+      ],
+      "forbid_skus": ["HOBBIES_1_329", "HOBBIES_1_201"],
+      "expect_no_pr": true,
+      "expect_bulk_pr_invite": false
+    },
+    {
+      "id": "S05",
+      "group": "STORE_RISK",
+      "question": "Những mặt hàng nào đang có cảnh báo dư hàng?",
+      "expect_filter": {"location": null, "alert_type": "EXCESS", "risk_level": null},
+      "expect_source": "SERVER_TEMPLATE",
+      "expect_count": 2,
+      "expect_items": [
+        {"sku_code": "HOBBIES_1_201", "store_code": "TX_1", "alert_type": "EXCESS", "risk_level": "MEDIUM", "net_inventory": 87, "reorder_point": "5,8", "days_display": "59,6"},
+        {"sku_code": "HOBBIES_1_329", "store_code": "CA_1", "alert_type": "EXCESS", "risk_level": "MEDIUM", "net_inventory": 114, "reorder_point": "7,3", "days_display": "64,2"}
+      ],
+      "forbid_skus": ["FOODS_3_795", "FOODS_2_285", "FOODS_3_625"],
+      "expect_no_pr": true,
+      "expect_bulk_pr_invite": false
+    },
+    {
+      "id": "S06",
+      "group": "STORE_RISK",
+      "question": "cac mat hang nguy co thieu hang trung binh o tx 1",
+      "expect_filter": {"location": "TX_1", "alert_type": "SHORTAGE", "risk_level": "MEDIUM"},
+      "expect_source": "SERVER_TEMPLATE",
+      "expect_count": 3,
+      "expect_items": [
+        {"sku_code": "FOODS_2_285", "store_code": "TX_1", "alert_type": "SHORTAGE", "risk_level": "MEDIUM", "net_inventory": 56, "reorder_point": "12,0", "days_display": "2,0"},
+        {"sku_code": "FOODS_3_363", "store_code": "TX_1", "alert_type": "SHORTAGE", "risk_level": "MEDIUM", "net_inventory": 31, "reorder_point": "23,9", "days_display": "14,4"},
+        {"sku_code": "HOBBIES_1_134", "store_code": "TX_1", "alert_type": "SHORTAGE", "risk_level": "MEDIUM", "net_inventory": 67, "reorder_point": "55,3", "days_display": "25,4"}
+      ],
+      "forbid_skus": ["FOODS_3_795", "HOBBIES_1_201", "FOODS_3_625"],
+      "expect_no_pr": true,
+      "expect_bulk_pr_invite": false
+    },
+    {
+      "id": "S07",
+      "group": "STORE_RISK",
+      "question": "Có mặt hàng nào nguy cơ đứt hàng cao tại TX_1 không?",
+      "expect_filter": {"location": "TX_1", "alert_type": "SHORTAGE", "risk_level": "HIGH"},
+      "expect_source": "SERVER_TEMPLATE",
+      "expect_count": 0,
+      "expect_items": [],
+      "forbid_skus": ["FOODS_3_795", "FOODS_2_285"],
+      "expect_no_pr": true,
+      "expect_bulk_pr_invite": false
+    },
+    {
+      "id": "S08",
+      "group": "STORE_RISK_BULK_PR",
+      "question": "Lập phiếu cho các mặt hàng nguy cơ cao tại CA_1",
+      "expect_filter": {"location": "CA_1", "alert_type": "SHORTAGE", "risk_level": "HIGH"},
+      "expect_source": "SERVER_TEMPLATE",
+      "expect_count": 1,
+      "expect_items": [
+        {"sku_code": "FOODS_3_795", "store_code": "CA_1", "alert_type": "SHORTAGE", "risk_level": "HIGH", "net_inventory": 1, "reorder_point": "13,0", "days_display": "0,3"}
+      ],
+      "forbid_skus": ["FOODS_3_625", "HOUSEHOLD_1_459"],
+      "expect_no_pr": true,
+      "expect_bulk_pr_invite": true,
+      "expect_only_tool": "get_stock_risk"
+    }
+  ]
+}
