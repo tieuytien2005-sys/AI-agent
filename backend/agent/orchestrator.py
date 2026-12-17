@@ -22,6 +22,7 @@ from backend.agent.answer_slots import (
     build_audit_slots,
     build_contract_compare_unsupported_answer,
     build_contract_evaluative_unsupported_answer,
+    build_contract_fallback_answer,
     build_contract_list_answer,
     build_contract_not_found_answer,
     build_contract_overview_answer,
@@ -404,7 +405,7 @@ def build_no_tool_data_fallback(sku_code: Optional[str] = None, user_prompt: str
     is_ops_q = bool(
         sku_code
         or _SKU_PROMPT_RE.search(user_prompt or "")
-        or any(k in p_norm for k in _NON_CONTRACT_OPS_KEYWORDS)
+        or _has_phrase_boundary(p_norm, _NON_CONTRACT_OPS_KEYWORDS)
         or any(k in p_norm for k in ("sku", "ban duoc"))
     ) and not has_contract_intent(user_prompt) and not has_audit_intent(user_prompt)
     if is_ops_q:
@@ -629,12 +630,23 @@ _CONTRACT_INTENT_KEYWORDS = (
     "tranh chấp", "bảo hiểm", "bảo mật", "độc quyền", "chế tài", "giao trễ",
     "tre hang", "giao muộn", "giao sớm", "tra tien", "hàng lỗi", "xác nhận đơn",
     "cam kết", "cam ket", "tối thiểu", "giao hàng", "giao hang",
+    "hoàn tiền", "hoan tien", "đổi trả", "doi tra",
 )
 _NON_CONTRACT_OPS_KEYWORDS = (
     "du bao", "ton kho", "dat hang", "lap phieu", "tao phieu", "de xuat",
     "het hang", "du hang", "thieu hang", "xep hang", "nhu cau", "mua hang",
     "gui po", "tao po", "purchase order",
 )
+
+
+def _has_phrase_boundary(norm_text: str, phrases: Tuple[str, ...]) -> bool:
+    """4G2 (H2.2): So khớp từ khóa theo ranh giới từ trên chuỗi không dấu (tránh 'ton khong' khớp 'ton kho')."""
+    if not norm_text:
+        return False
+    return any(
+        bool(re.search(rf"(?<![0-9a-z]){re.escape(p)}(?![0-9a-z])", norm_text))
+        for p in phrases
+    )
 
 
 _AUDIT_PR_CODE_RE = re.compile(r"\bPR-\d{8}-\d{4}\b", re.IGNORECASE)
@@ -749,7 +761,7 @@ def has_contract_intent(prompt: str) -> bool:
     p_norm = _strip_accents_lower(prompt or "")
     has_sku = bool(_SKU_PROMPT_RE.search(prompt or ""))
     mentions_supplier = bool(_SUPPLIER_MENTION_RE.search(p_norm))
-    mentions_ops = any(k in p_norm for k in _NON_CONTRACT_OPS_KEYWORDS)
+    mentions_ops = _has_phrase_boundary(p_norm, _NON_CONTRACT_OPS_KEYWORDS)
     return mentions_supplier and not has_sku and not mentions_ops
 
 
@@ -1652,17 +1664,32 @@ def run_agent(
             and any(k in p_low_all for k in ["đặt hàng", "mua"])
         )
     )
+    has_ops_boundary = _has_phrase_boundary(p_norm_all, _NON_CONTRACT_OPS_KEYWORDS)
+    # 4G2 (H2.3): Ép dùng search_contract_clauses cho câu hợp đồng không có SKU hoặc câu hỏi giá trần kèm SKU (không lập phiếu/kiểm tra tồn kho/giải thích chọn NCC)
+    force_contract_tool = (
+        contract_intent
+        and not has_pr_intent
+        and not has_ops_boundary
+        and (
+            sku_match is None
+            or (
+                bool(re.search(r"(?<![0-9a-z])(?:don\s+)?gia\s+tran(?![0-9a-z])", p_norm_all))
+                and not _is_explain_prompt(prompt)
+            )
+        )
+    )
     has_store_risk_intent = (
         not is_direct_po
         and not audit_intent
         and not contract_intent
+        and not force_contract_tool
         and sku_match is None
-        and any(
-            k in p_norm_all
-            for k in (
+        and _has_phrase_boundary(
+            p_norm_all,
+            (
                 "nguy co", "dut hang", "thieu hang", "het hang", "du hang", "ton du",
                 "canh bao", "rui ro", "ton kho", "lap phieu", "tao phieu", "de xuat",
-            )
+            ),
         )
     )
     has_supplier_intent = not contract_intent and any(
@@ -2034,8 +2061,8 @@ def run_agent(
                         })
                         continue
 
-                    if contract_intent and sku_match is None and t_name != "search_contract_clauses":
-                        guard_err = "Câu hỏi về điều khoản/quy định của nhà cung cấp không có mã SKU: hãy gọi 'search_contract_clauses'."
+                    if force_contract_tool and t_name != "search_contract_clauses":
+                        guard_err = "Câu hỏi về điều khoản/giá trần theo hợp đồng nhà cung cấp: hãy gọi 'search_contract_clauses'."
                         messages.append({
                             "role": "tool",
                             "tool_call_id": tcall.id,
@@ -2180,7 +2207,7 @@ def run_agent(
                 parsed_text_tc = parse_text_tool_call(final_response_text, active_tool_names)
                 if parsed_text_tc is not None:
                     fb_name, fb_args = parsed_text_tc
-                    if contract_intent and sku_match is None and fb_name != "search_contract_clauses":
+                    if force_contract_tool and fb_name != "search_contract_clauses":
                         fb_name = "search_contract_clauses"
                         fb_args = {"query": prompt}
                     for req in prereq_map.get(fb_name, []):
@@ -2402,7 +2429,7 @@ def run_agent(
                 contract_intent
                 or (
                     sku_match is None
-                    and not any(k in _strip_accents_lower(prompt or "") for k in _NON_CONTRACT_OPS_KEYWORDS)
+                    and not _has_phrase_boundary(_strip_accents_lower(prompt or ""), _NON_CONTRACT_OPS_KEYWORDS)
                     and classify_multi_contract_mode(prompt or "")[0] is not None
                 )
             )
@@ -2451,7 +2478,7 @@ def run_agent(
                                     t_args = {}
                                 if audit_intent and t_name not in (AUDIT_TOOL_NAMES | {"search_contract_clauses"}):
                                     continue
-                                if contract_intent and sku_match is None and t_name != "search_contract_clauses":
+                                if force_contract_tool and t_name != "search_contract_clauses":
                                     t_name, t_args = "search_contract_clauses", {"query": prompt}
                                 for req in prereq_map.get(t_name, []):
                                     if req not in tools_called:
@@ -2742,20 +2769,21 @@ def run_agent(
                                     )
                                     has_k5_2 = any(e.startswith("K5:") for e in c_errs_2)
                                     is_partial_c = bool(latest_contract_res.get("partial_topic_coverage"))
-                                    if (has_k5_2 or not latest_contract_res.get("topic_covered", True)) and not is_partial_c:
+                                    has_multi_sub = (
+                                        len(latest_contract_res.get("subtopic_best_labels") or []) >= 2
+                                        and bool(latest_contract_res.get("topic_covered", False))
+                                    )
+                                    if (has_k5_2 or not latest_contract_res.get("topic_covered", True)) and not is_partial_c and not has_multi_sub:
                                         final_answer = build_contract_not_found_answer(
                                             latest_contract_res, user_prompt=prompt, reason_override="NO_RELEVANT_CLAUSE"
                                         )
                                         final_answer_source = "SERVER_NOT_FOUND"
                                         final_citations = []
                                     elif is_partial_c:
-                                        uncov_txt = ", ".join(str(x) for x in (latest_contract_res.get("uncovered_subtopic_terms") or []))
-                                        fb_tpl = "Theo {dk_1.nguon}: {dk_1.trich}"
-                                        rendered_p, used_p = render_slot_answer(fb_tpl, c_slots)
-                                        final_answer = f"{rendered_p} Không tìm thấy điều khoản về «{uncov_txt}» trong hợp đồng."
-                                        final_answer_slots_used = used_p
+                                        final_answer, final_answer_slots_used, final_citations = build_contract_fallback_answer(
+                                            latest_contract_res, c_slots, clause_by_label
+                                        )
                                         final_answer_source = "SERVER_TEMPLATE"
-                                        final_citations = extract_citations(final_answer_slots_used, clause_by_label)
                                     else:
                                         # RAG 3B (0.4 / H16): Phụ lục chưa hiệu lực / phụ lục sửa đổi phải mở đầu bằng chính phụ lục, KHÔNG ghép {dk_1.nguon} HĐ gốc
                                         pa_fb = (
@@ -2771,51 +2799,48 @@ def run_agent(
                                                 [f"{lbl}.nguon" for lbl in clause_by_label], clause_by_label
                                             )
                                         else:
-                                            fb_tpl = "Theo {dk_1.nguon}: {dk_1.trich}"
-                                            final_answer, final_answer_slots_used = render_slot_answer(fb_tpl, c_slots)
+                                            final_answer, final_answer_slots_used, final_citations = build_contract_fallback_answer(
+                                                latest_contract_res, c_slots, clause_by_label
+                                            )
                                             final_answer_source = "SERVER_TEMPLATE"
-                                            final_citations = extract_citations(final_answer_slots_used, clause_by_label)
                             else:
-                                if not latest_contract_res.get("topic_covered", True):
+                                if not latest_contract_res.get("topic_covered", True) and not latest_contract_res.get("partial_topic_coverage"):
                                     final_answer = build_contract_not_found_answer(
                                         latest_contract_res, user_prompt=prompt, reason_override="NO_RELEVANT_CLAUSE"
                                     )
                                     final_answer_source = "SERVER_NOT_FOUND"
                                     final_citations = []
                                 else:
-                                    final_answer, final_answer_slots_used = render_slot_answer(
-                                        "Theo {dk_1.nguon}: {dk_1.trich}", c_slots
+                                    final_answer, final_answer_slots_used, final_citations = build_contract_fallback_answer(
+                                        latest_contract_res, c_slots, clause_by_label
                                     )
                                     final_answer_source = "SERVER_TEMPLATE"
-                                    final_citations = extract_citations(final_answer_slots_used, clause_by_label)
                     else:
-                        if not latest_contract_res.get("topic_covered", True):
+                        if not latest_contract_res.get("topic_covered", True) and not latest_contract_res.get("partial_topic_coverage"):
                             final_answer = build_contract_not_found_answer(
                                 latest_contract_res, user_prompt=prompt, reason_override="NO_RELEVANT_CLAUSE"
                             )
                             final_answer_source = "SERVER_NOT_FOUND"
                             final_citations = []
                         else:
-                            final_answer, final_answer_slots_used = render_slot_answer(
-                                "Theo {dk_1.nguon}: {dk_1.trich}", c_slots
+                            final_answer, final_answer_slots_used, final_citations = build_contract_fallback_answer(
+                                latest_contract_res, c_slots, clause_by_label
                             )
                             final_answer_source = "SERVER_TEMPLATE"
-                            final_citations = extract_citations(final_answer_slots_used, clause_by_label)
                     final_answer_unverified = []
                 elif c_slots:
                     slot_handled = True
-                    if not latest_contract_res.get("topic_covered", True):
+                    if not latest_contract_res.get("topic_covered", True) and not latest_contract_res.get("partial_topic_coverage"):
                         final_answer = build_contract_not_found_answer(
                             latest_contract_res, user_prompt=prompt, reason_override="NO_RELEVANT_CLAUSE"
                         )
                         final_answer_source = "SERVER_NOT_FOUND"
                         final_citations = []
                     else:
-                        final_answer, final_answer_slots_used = render_slot_answer(
-                            "Theo {dk_1.nguon}: {dk_1.trich}", c_slots
+                        final_answer, final_answer_slots_used, final_citations = build_contract_fallback_answer(
+                            latest_contract_res, c_slots, clause_by_label
                         )
                         final_answer_source = "SERVER_TEMPLATE"
-                        final_citations = extract_citations(final_answer_slots_used, clause_by_label)
                     final_answer_unverified = []
                 if slot_handled and final_answer_source in ("MODEL_SLOTS", "SERVER_TEMPLATE") and latest_contract_res.get("target_contract"):
                     final_answer = ensure_contract_status_prefix(final_answer, latest_contract_res)

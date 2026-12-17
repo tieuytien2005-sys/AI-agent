@@ -2,7 +2,7 @@ import inspect
 import json
 import logging
 import re
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
 from backend.agent.tools.stock_risk import get_stock_risk
 from backend.agent.tools.forecast_summary import get_forecasts_summary
 from backend.agent.tools.supplier_quotes import get_supplier_quotes
@@ -46,7 +46,7 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "get_stock_risk",
-            "description": "Kiểm tra rủi ro tồn kho (thiếu hàng hoặc dư hàng). Khi có mã SKU (product_id): kiểm tra chi tiết ROP, tồn an toàn và số ngày đủ hàng cho SKU đó. Khi KHÔNG có mã SKU (bỏ trống product_id): trả danh sách các mặt hàng đang có cảnh báo mở từ Sổ cái tồn kho, lọc theo cửa hàng (nếu có), loại cảnh báo (SHORTAGE/EXCESS) và mức rủi ro (HIGH/MEDIUM/LOW). KHÔNG gọi cho câu chỉ hỏi dự báo bán hàng hoặc câu hỏi về quy định/điều khoản hợp đồng không liên quan tồn kho.",
+            "description": "Kiểm tra mức độ rủi ro tồn kho (thiếu hàng hoặc dư hàng), tính toán ROP, tồn an toàn và số ngày cover cho SKU tại kho chỉ định; khi bỏ trống product_id thì trả danh sách các mặt hàng đang có cảnh báo mở từ Sổ cái tồn kho (lọc theo cửa hàng, loại cảnh báo SHORTAGE/EXCESS và mức rủi ro HIGH/MEDIUM/LOW). CHỈ gọi khi câu hỏi nhắc tới tồn kho, rủi ro, cảnh báo, hết hàng, đặt hàng, lập phiếu hoặc đánh giá nhà cung cấp; KHÔNG gọi cho câu chỉ hỏi dự báo bán hàng hoặc câu hỏi về giá trần, đơn giá trần, điều khoản, quy định, hợp đồng, phạt, chiết khấu của nhà cung cấp, kể cả khi câu có mã SKU.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -341,6 +341,56 @@ TOOL_SCHEMAS: Dict[str, Dict[str, Any]] = {
 }
 
 
+# 4G2 (H1.1): Bảng chuẩn hóa tên tham số gọi thay thế theo từng công cụ trước khi kiểm tra lược đồ
+TOOL_ARGUMENT_ALIASES: Dict[str, Dict[str, Tuple[str, str]]] = {
+    "get_forecasts_summary": {
+        "product_id": ("product_ids", "wrap_list"),
+    },
+    "get_stock_risk": {
+        "product_ids": ("product_id", "unwrap_single"),
+    },
+    "get_supplier_quotes": {
+        "product_ids": ("product_id", "unwrap_single"),
+    },
+    "evaluate_supplier_options": {
+        "product_ids": ("product_id", "unwrap_single"),
+    },
+    "create_purchase_request": {
+        "product_ids": ("product_id", "unwrap_single"),
+    },
+}
+
+
+def _normalize_tool_arguments(name: str, kwargs: Dict[str, Any]) -> Dict[str, Any]:
+    """Chuẩn hóa các tên tham số gọi thay thế (product_id <-> product_ids) trước bước kiểm tra lược đồ."""
+    aliases = TOOL_ARGUMENT_ALIASES.get(name)
+    if not aliases:
+        return kwargs
+    for alias_key, (target_key, mode) in aliases.items():
+        if alias_key not in kwargs:
+            continue
+        val = kwargs.pop(alias_key)
+        cur = kwargs.get(target_key)
+        target_empty = (
+            target_key not in kwargs
+            or cur is None
+            or (isinstance(cur, str) and cur.strip() == "")
+            or (isinstance(cur, list) and len(cur) == 0)
+        )
+        if not target_empty:
+            continue
+        if mode == "wrap_list":
+            if val is not None and not (isinstance(val, str) and val.strip() == ""):
+                kwargs[target_key] = list(val) if isinstance(val, (list, tuple)) else [val]
+        elif mode == "unwrap_single":
+            if isinstance(val, (list, tuple)):
+                if len(val) == 1:
+                    kwargs[target_key] = val[0]
+            elif val is not None and not (isinstance(val, str) and val.strip() == ""):
+                kwargs[target_key] = val
+    return kwargs
+
+
 def _missing_arg_payload(name: str, arg_name: str) -> str:
     return json.dumps(
         {
@@ -385,19 +435,19 @@ def execute_tool(name: str, arguments: Dict[str, Any], context: Optional[Dict[st
     func = TOOL_FUNCTIONS[name]
     if not isinstance(arguments, dict):
         return _invalid_arg_payload(name)
-    kwargs = dict(arguments)
+    kwargs = _normalize_tool_arguments(name, dict(arguments))
 
-    # 4G (G3): Kiểm tra tham số bắt buộc và tham số hợp lệ theo lược đồ trước khi gọi hàm
+    # 4G (G3) + 4G2 (H1.2): Kiểm tra tham số bắt buộc; hàm có **kwargs không chặn tham số lạ bằng INVALID_ARGUMENT
     schema = TOOL_SCHEMAS.get(name) or {}
     sig = inspect.signature(func)
-    allowed_keys = set((schema.get("properties") or {}).keys()) | {
-        p_name
-        for p_name, p in sig.parameters.items()
-        if p.kind != inspect.Parameter.VAR_KEYWORD and p_name != "context"
-    }
-    for arg_k in kwargs:
-        if allowed_keys and arg_k not in allowed_keys:
-            return _invalid_arg_payload(name, str(arg_k))
+    has_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values())
+    if not has_var_kw:
+        allowed_keys = set((schema.get("properties") or {}).keys()) | {
+            p_name for p_name in sig.parameters if p_name != "context"
+        }
+        for arg_k in kwargs:
+            if allowed_keys and arg_k not in allowed_keys:
+                return _invalid_arg_payload(name, str(arg_k))
     for req_arg in schema.get("required") or []:
         val = kwargs.get(req_arg)
         is_empty = (

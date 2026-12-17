@@ -354,8 +354,8 @@ def test_g3_execute_tool_missing_and_invalid_arguments():
     assert obj_pr["argument"] == "product_id"
     assert obj_pr.get("message_vi")
 
-    # Tham số thừa không hợp lệ (hàm không nhận **kwargs)
-    raw_bad = execute_tool("get_purchase_request_audit", {"code": "PR-20261206-0001", "unknown_xyz": 1})
+    # Tham số thừa không hợp lệ (hàm không nhận **kwargs: search_contract_clauses)
+    raw_bad = execute_tool("search_contract_clauses", {"query": "phạt giao trễ", "unknown_xyz": 1})
     obj_bad = json.loads(raw_bad)
     assert obj_bad["error"] == "INVALID_ARGUMENT"
     assert obj_bad["argument"] == "unknown_xyz"

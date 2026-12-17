@@ -1464,6 +1464,26 @@ def _build_contract_list_data(ref_date: dt.date, list_filter: str) -> Dict[str, 
     }
 
 
+def _fetch_chunk_headings(chunk_ids: Iterable[Any]) -> Dict[int, str]:
+    ids = sorted({int(i) for i in chunk_ids if i is not None})
+    if not ids:
+        return {}
+    try:
+        rows = execute_sql(
+            "SELECT id, heading FROM contract_chunks WHERE id = ANY(%(ids)s)",
+            {"ids": ids},
+        )
+        return {int(r["id"]): str(r.get("heading") or "") for r in rows if r.get("id") is not None}
+    except Exception:
+        return {}
+
+
+def _extract_lead_sentence(text: str) -> str:
+    body = re.sub(r"^(?:Khoản\s+)?\d+(?:\.\d+)*\.\s*", "", (text or "").strip(), flags=re.IGNORECASE)
+    parts = re.split(r"(?<=[.!?])\s+", body, maxsplit=1)
+    return parts[0].strip() if parts else body
+
+
 def search_contract_clauses(
     query: str = "",
     supplier: Optional[Union[int, str]] = None,
@@ -1713,10 +1733,11 @@ def search_contract_clauses(
         known_contracts=known_contracts,
     )
     subtopic_groups = [grp for _, grp in subquery_pairs]
-    # 4G (G1.4): Câu hỏi nhiều ý nối bằng 'và' -> đảm bảo truy xuất lấy đủ đoạn hàng đầu cho từng vế có trong kho
+    subtopic_best_labels: List[str] = []
+    # 4G (G1.4) + 4G2 (H3.3): Câu hỏi nhiều ý nối bằng 'và' -> truy xuất top-5 cho từng vế và xếp hạng theo độ phủ + tiêu đề Điều + câu đầu
     if res.get("found") and len(subquery_pairs) >= 2:
-        existing_cids = {cl.get("chunk_id") for cl in clauses if cl.get("chunk_id") is not None}
-        merged_extras: List[Dict[str, Any]] = []
+        per_sub_candidates: List[Tuple[List[str], List[Dict[str, Any]]]] = []
+        all_cand_ids: List[Any] = []
         for sub_q, grp in subquery_pairs:
             has_in_corpus = any(
                 (_term_df_and_core(t, query_has_accents or _has_vietnamese_diacritics(t), corpus_stats)[0] or 0) > 0
@@ -1728,24 +1749,56 @@ def search_contract_clauses(
                 query=sub_q,
                 supplier=effective_supplier,
                 as_of=norm_as_of,
-                top_k=2,
+                top_k=5,
                 include_inactive=include_inactive,
                 contract_ids=restrict_contract_ids,
             )
-            for scl in (sub_res.get("clauses") or [])[:1]:
-                scid = scl.get("chunk_id")
-                if scid is not None and scid not in existing_cids:
-                    existing_cids.add(scid)
-                    merged_extras.append(scl)
-        if merged_extras:
+            cands = list(sub_res.get("clauses") or [])
+            if cands:
+                per_sub_candidates.append((grp, cands))
+                all_cand_ids.extend(c.get("chunk_id") for c in cands)
+
+        headings_map = _fetch_chunk_headings(all_cand_ids) if all_cand_ids else {}
+        subtopic_winners: List[Dict[str, Any]] = []
+        winner_cids: set[Any] = set()
+        for grp, cands in per_sub_candidates:
+            best_cl: Optional[Dict[str, Any]] = None
+            best_score: Optional[Tuple[int, int, int, int]] = None
+            for idx_c, c in enumerate(cands):
+                covers_grp = 1 if not uncovered_topic_terms(
+                    [c], grp, query_has_accents=query_has_accents, corpus_stats=corpus_stats
+                ) else 0
+                if not covers_grp:
+                    continue
+                cid_c = c.get("chunk_id")
+                heading_txt = headings_map.get(int(cid_c), "") if cid_c is not None else ""
+                heading_hit = 1 if (
+                    isinstance(c.get("supersedes"), dict)
+                    or compute_topic_hits(heading_txt, grp, query_has_accents=query_has_accents, corpus_stats=corpus_stats)
+                ) else 0
+                lead_txt = _extract_lead_sentence(str(c.get("text") or ""))
+                lead_hit = 1 if compute_topic_hits(
+                    lead_txt, grp, query_has_accents=query_has_accents, corpus_stats=corpus_stats
+                ) else 0
+                sc = (covers_grp, heading_hit, lead_hit, -idx_c)
+                if best_score is None or sc > best_score:
+                    best_score = sc
+                    best_cl = c
+            if best_cl is not None:
+                wcid = best_cl.get("chunk_id")
+                if wcid is None or wcid not in winner_cids:
+                    if wcid is not None:
+                        winner_cids.add(wcid)
+                    subtopic_winners.append(best_cl)
+
+        if subtopic_winners:
             limit_k = max(int(top_k if top_k is not None else config.RAG_TOP_K), 5)
-            # Đặt đoạn bổ sung ngay sau dk_1 để cả hai ý chính đều nằm ở đầu ngữ cảnh
-            head = list(clauses[:1])
-            tail = list(clauses[1 : max(1, limit_k - len(merged_extras))])
-            clauses = head + merged_extras + tail
+            remaining = [cl for cl in clauses if cl.get("chunk_id") not in winner_cids]
+            clauses = (subtopic_winners + remaining)[:limit_k]
             for idx_cl, cl in enumerate(clauses, start=1):
                 cl["label"] = f"dk_{idx_cl}"
             res["clauses"] = clauses
+            subtopic_best_labels = [f"dk_{i}" for i in range(1, len(subtopic_winners) + 1)]
 
     for cl in clauses:
         hits = compute_topic_hits(
@@ -1831,6 +1884,8 @@ def search_contract_clauses(
     res["topic_covered"] = topic_covered
     if len(subtopic_groups) >= 2:
         res["subtopic_groups"] = subtopic_groups
+    if subtopic_best_labels:
+        res["subtopic_best_labels"] = subtopic_best_labels
     if partial_topic_coverage:
         res["partial_topic_coverage"] = True
         res["covered_subtopic_terms"] = covered_subtopic_terms

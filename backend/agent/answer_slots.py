@@ -3122,6 +3122,26 @@ def validate_contract_answer(
                 f"PARTIAL_MISSING_NOTE: Câu hỏi có ý không có trong hợp đồng ({miss_sub}). Hãy trả lời phần đã tìm thấy kèm {{dk_n.nguon}} và nói rõ không tìm thấy điều khoản về ({miss_sub})."
             )
 
+    # 4G2 (H3.1): Câu hỏi nhiều ý có >= 2 đoạn phủ riêng từng ý -> bắt buộc trích đủ các đoạn tương ứng
+    sub_best_lbls = [
+        str(lbl) for lbl in (contract_result.get("subtopic_best_labels") or [])
+        if f"{lbl}.nguon" in slots
+    ]
+    if (
+        len(sub_best_lbls) >= 2
+        and bool(contract_result.get("topic_covered", False))
+        and not is_partial_cov
+        and not amend_changes
+    ):
+        missing_sub_lbls = [lbl for lbl in sub_best_lbls if lbl not in nguon_labels]
+        if missing_sub_lbls:
+            miss_slots = ", ".join(f"{{{lbl}.nguon}}" for lbl in missing_sub_lbls)
+            all_slots = ", ".join(f"{{{lbl}.nguon}}" for lbl in sub_best_lbls)
+            errors.append(
+                f"MULTI_TOPIC_INCOMPLETE: Câu hỏi gồm nhiều ý và đã tìm đủ đoạn tương ứng nhưng thiếu trích dẫn {miss_slots}. "
+                f"Hãy trả lời đầy đủ tất cả các ý, kèm đủ {all_slots}."
+            )
+
     # K3: Đoạn đứng đầu có supersedes phải trích đoạn đó và không chỉ nêu số cũ; pending_amendment phải kèm ngày hiệu lực
     if clauses and isinstance(clauses[0], dict) and isinstance(clauses[0].get("supersedes"), dict):
         dk1 = clauses[0]
@@ -3276,6 +3296,35 @@ def extract_citations(
     return citations
 
 
+def build_contract_fallback_answer(
+    contract_result: Dict[str, Any],
+    slots: Dict[str, Dict[str, str]],
+    clause_by_label: Dict[str, Dict[str, Any]],
+) -> Tuple[str, List[str], List[Dict[str, Any]]]:
+    """4G2 (H3.1): Dựng câu trả lời dự phòng phía máy chủ, đủ cả 2 vế khi có >= 2 đoạn chủ đề và giữ nguyên phủ một phần G1.4."""
+    sub_lbls = [
+        str(lbl) for lbl in dict.fromkeys(contract_result.get("subtopic_best_labels") or [])
+        if f"{lbl}.nguon" in slots and f"{lbl}.trich" in slots
+    ]
+    if contract_result.get("partial_topic_coverage"):
+        lbl = sub_lbls[0] if sub_lbls else "dk_1"
+        tpl = f"Theo {{{lbl}.nguon}}: {{{lbl}.trich}}" if f"{lbl}.nguon" in slots else ""
+        ans, used = render_slot_answer(tpl, slots) if tpl else ("", [])
+        uncov_txt = ", ".join(str(t) for t in (contract_result.get("uncovered_subtopic_terms") or []))
+        if uncov_txt:
+            ans = f"{ans} Không tìm thấy điều khoản về «{uncov_txt}» trong hợp đồng.".strip()
+        return ans, used, extract_citations(used, clause_by_label)
+
+    if len(sub_lbls) >= 2:
+        tpl = "\n".join(f"Theo {{{lbl}.nguon}}: {{{lbl}.trich}}" for lbl in sub_lbls)
+        ans, used = render_slot_answer(tpl, slots)
+        return ans, used, extract_citations(used, clause_by_label)
+
+    tpl = "Theo {dk_1.nguon}: {dk_1.trich}" if ("dk_1.nguon" in slots and "dk_1.trich" in slots) else ""
+    ans, used = render_slot_answer(tpl, slots) if tpl else ("", [])
+    return ans, used, extract_citations(used, clause_by_label)
+
+
 def build_contract_prompt_instruction(
     contract_result: Dict[str, Any],
     slots: Dict[str, Dict[str, str]],
@@ -3334,8 +3383,17 @@ def build_contract_prompt_instruction(
             "Nếu KHÔNG đoạn nào nói về chủ đề được hỏi, chỉ viết đúng {khong_tim_thay}."
         )
     elif len(subtopic_groups) >= 2:
+        sub_best_prompt = [
+            str(lbl) for lbl in (contract_result.get("subtopic_best_labels") or [])
+            if f"{lbl}.nguon" in slots
+        ]
+        lbl_hint = (
+            " (kèm đủ " + " và ".join(f"{{{lbl}.nguon}}" for lbl in sub_best_prompt) + ")"
+            if len(sub_best_prompt) >= 2
+            else ""
+        )
         topic_note = (
-            f"Câu hỏi hỏi nhiều ý ({', '.join(topic_terms)}). Hãy trả lời ĐỦ TẤT CẢ các ý từ các đoạn tương ứng, mỗi ý kèm trích dẫn {{dk_n.nguon}}."
+            f"Câu hỏi hỏi nhiều ý ({', '.join(topic_terms)}). Hãy trả lời ĐỦ TẤT CẢ các ý từ các đoạn tương ứng, mỗi ý kèm trích dẫn {{dk_n.nguon}}{lbl_hint}."
         )
     else:
         topic_note = (
