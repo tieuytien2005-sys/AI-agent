@@ -169,12 +169,11 @@ def get_store_summary(
     }
 
 
-@router.get("/series", summary="Danh sách chuỗi SKU trên Dashboard (chỉ cảnh báo hoặc tất cả chuỗi kể cả An toàn)")
-def list_dashboard_series(
-    location: Optional[str] = Query(None, description="Mã cửa hàng (bỏ trống = tất cả cửa hàng)"),
-    scope: str = Query("ALERTS", description="Phạm vi: ALERTS | ALL"),
-    current_user: Dict[str, Any] = Depends(get_current_user),
-):
+def get_dashboard_series_data(
+    location: Optional[str] = None,
+    scope: str = "ALERTS",
+) -> Dict[str, Any]:
+    """Hàm chỉ đọc dùng chung cho API /api/dashboard/series và công cụ get_stock_risk theo cửa hàng (4G G2)."""
     eff_scope = (scope or "ALERTS").strip().upper()
     if eff_scope not in ("ALERTS", "ALL"):
         eff_scope = "ALERTS"
@@ -330,3 +329,12 @@ def list_dashboard_series(
         "alerts_settings_version": get_alerts_settings_version(),
         "current_settings_version": get_current_settings_version(),
     }
+
+
+@router.get("/series", summary="Danh sách chuỗi SKU trên Dashboard (chỉ cảnh báo hoặc tất cả chuỗi kể cả An toàn)")
+def list_dashboard_series(
+    location: Optional[str] = Query(None, description="Mã cửa hàng (bỏ trống = tất cả cửa hàng)"),
+    scope: str = Query("ALERTS", description="Phạm vi: ALERTS | ALL"),
+    current_user: Dict[str, Any] = Depends(get_current_user),
+):
+    return get_dashboard_series_data(location=location, scope=scope)

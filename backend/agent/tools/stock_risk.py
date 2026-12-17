@@ -1,7 +1,10 @@
 import datetime as dt
 import math
-from typing import Optional, Union, Dict, Any
+import re
+import unicodedata
+from typing import Optional, Union, Dict, Any, List, Tuple
 from backend.core.business_date import resolve_business_date
+from backend.core.database import execute_sql
 from backend.core.lead_time import resolve_order_option
 from backend.core.settings import get_setting
 from backend.core.validators import resolve_sku_and_location
@@ -123,18 +126,192 @@ def _build_risk_reason(
     return None
 
 
-def get_stock_risk(
-    product_id: Union[int, str],
+def _strip_accents_lower(text: str) -> str:
+    s = (text or "").replace("đ", "d").replace("Đ", "D")
+    nfd = unicodedata.normalize("NFD", s)
+    return "".join(ch for ch in nfd if unicodedata.category(ch) != "Mn").lower()
+
+
+def _parse_store_risk_filters_from_prompt(prompt: str) -> Tuple[Optional[str], Optional[str], Optional[str]]:
+    """Tách bộ lọc (location, alert_type, risk_level) từ câu hỏi người dùng (có dấu hoặc không dấu)."""
+    raw = (prompt or "").strip()
+    if not raw:
+        return None, None, None
+    m_loc = re.search(r"(?<![A-Za-z0-9_])([A-Z]{2,6})_(\d+)(?!_\d)\b", raw) or re.search(
+        r"\b(CA|TX|WI|HCM)[\s_-]?(\d+)\b", raw, re.IGNORECASE
+    )
+    loc = f"{m_loc.group(1).upper()}_{m_loc.group(2)}" if m_loc else None
+
+    norm = _strip_accents_lower(raw)
+    alert_type: Optional[str] = None
+    if any(k in norm for k in ("du hang", "ton du", "thua hang", "du thua", "excess")):
+        alert_type = "EXCESS"
+    elif any(k in norm for k in ("thieu hang", "dut hang", "het hang", "thieu hut", "shortage", "lap phieu", "tao phieu", "de xuat")):
+        alert_type = "SHORTAGE"
+
+    risk_level: Optional[str] = None
+    if re.search(r"\b(?:cao|high|khan\s+cap|nghiem\s+trong)\b", norm):
+        risk_level = "HIGH"
+    elif re.search(r"\b(?:trung\s+binh|medium)\b", norm):
+        risk_level = "MEDIUM"
+    elif re.search(r"\b(?:thap|low)\b", norm):
+        risk_level = "LOW"
+    return loc, alert_type, risk_level
+
+
+def _resolve_optional_location_code(location_id: Optional[Union[int, str]]) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+    raw_l = "" if location_id is None else str(location_id).strip()
+    if not raw_l:
+        return None, None
+    norm_l = re.sub(r"^([A-Z]{2,6})[\s_-]?(\d+)$", r"\1_\2", raw_l, flags=re.IGNORECASE).upper()
+    rows = execute_sql(
+        """SELECT id, code
+           FROM locations
+           WHERE id::text = %(l)s OR UPPER(code) = UPPER(%(l)s) OR UPPER(code) = %(nl)s
+           LIMIT 1""",
+        {"l": raw_l, "nl": norm_l},
+    )
+    if not rows:
+        valid_rows = execute_sql("SELECT code FROM locations ORDER BY id ASC", {})
+        valid_locs = [str(r["code"]) for r in valid_rows]
+        return (
+            {
+                "error": "LOCATION_NOT_FOUND",
+                "location_id": raw_l,
+                "valid_locations": valid_locs,
+                "message": f"Không tìm thấy cửa hàng '{raw_l}'. Cửa hàng hợp lệ: {', '.join(valid_locs)}.",
+            },
+            None,
+        )
+    return None, str(rows[0]["code"])
+
+
+def _get_store_stock_risk_summary(
     location_id: Optional[Union[int, str]] = None,
     as_of_date: Optional[str] = None,
+    risk_level: Optional[str] = None,
+    alert_type: Optional[str] = None,
+    context: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """4G (G2): Trả danh sách mặt hàng đang có cảnh báo từ đúng nguồn Sổ cái tồn kho (chỉ đọc)."""
+    from backend.routers.dashboard import get_dashboard_series_data
+
+    if isinstance(context, dict) and context.get("business_date"):
+        ref_date = resolve_business_date(context)
+    elif as_of_date:
+        ref_date = dt.date.fromisoformat(str(as_of_date)[:10])
+    else:
+        ref_date = resolve_business_date(context)
+
+    user_prompt = str(context.get("user_prompt") or "").strip() if isinstance(context, dict) else ""
+    if user_prompt:
+        p_loc, p_type, p_level = _parse_store_risk_filters_from_prompt(user_prompt)
+        eff_loc_raw: Optional[Union[int, str]] = p_loc
+        eff_type = p_type
+        eff_level = p_level
+    else:
+        eff_loc_raw = location_id
+        raw_t = str(alert_type or "").strip().upper()
+        eff_type = raw_t if raw_t in ("SHORTAGE", "EXCESS") else None
+        raw_l = str(risk_level or "").strip().upper()
+        eff_level = raw_l if raw_l in ("HIGH", "MEDIUM", "LOW") else None
+
+    loc_err, store_code = _resolve_optional_location_code(eff_loc_raw)
+    if loc_err is not None:
+        return loc_err
+
+    series = get_dashboard_series_data(location=store_code, scope="ALERTS")
+    raw_items: List[Dict[str, Any]] = list(series.get("items") or [])
+
+    filtered: List[Dict[str, Any]] = []
+    for it in raw_items:
+        it_type = str(it.get("alert_type") or "").upper()
+        it_level = str(it.get("risk_level") or "").upper()
+        if it_type not in ("SHORTAGE", "EXCESS"):
+            continue
+        if eff_type and it_type != eff_type:
+            continue
+        if eff_level and it_level != eff_level:
+            continue
+        is_excess = it_type == "EXCESS"
+        days_val = it.get("days_of_supply") if is_excess else it.get("days_of_cover")
+        if is_excess:
+            days_disp = it.get("days_of_supply_display") or (
+                _fmt_days(float(days_val)) if days_val is not None else "∞"
+            )
+        else:
+            days_disp = format_vn_number(days_val, 1) if days_val is not None else "—"
+        filtered.append(
+            {
+                "product_id": it.get("product_id"),
+                "location_id": it.get("location_id"),
+                "sku_code": str(it.get("sku_code") or ""),
+                "store_code": str(it.get("store_code") or ""),
+                "alert_type": it_type,
+                "risk_level": it_level,
+                "on_hand": it.get("on_hand"),
+                "on_order": it.get("on_order"),
+                "net_inventory": it.get("net_inventory"),
+                "reorder_point": it.get("reorder_point"),
+                "reorder_point_display": format_vn_number(it.get("reorder_point"), 1)
+                if it.get("reorder_point") is not None
+                else None,
+                "days_of_cover": it.get("days_of_cover"),
+                "days_of_supply": it.get("days_of_supply"),
+                "days_of_supply_display": it.get("days_of_supply_display"),
+                "days_display": days_disp,
+                "_sort_days": float(days_val) if days_val is not None else 999999.0,
+            }
+        )
+
+    risk_weight = {"HIGH": 0, "MEDIUM": 1, "LOW": 2, "NONE": 3}
+    filtered.sort(
+        key=lambda x: (
+            risk_weight.get(x["risk_level"], 9),
+            0 if x["alert_type"] == "SHORTAGE" else 1,
+            x["_sort_days"],
+            x["sku_code"],
+            x["store_code"],
+        )
+    )
+    for x in filtered:
+        x.pop("_sort_days", None)
+
+    return {
+        "mode": "STORE_STOCK_RISK_LIST",
+        "business_date": str(ref_date),
+        "location": store_code,
+        "alert_type": eff_type,
+        "risk_level": eff_level,
+        "total": len(filtered),
+        "displayed_count": min(len(filtered), 10),
+        "remaining_count": max(0, len(filtered) - 10),
+        "items": filtered,
+    }
+
+
+def get_stock_risk(
+    product_id: Optional[Union[int, str]] = None,
+    location_id: Optional[Union[int, str]] = None,
+    as_of_date: Optional[str] = None,
+    risk_level: Optional[str] = None,
+    alert_type: Optional[str] = None,
     context: Optional[Dict[str, Any]] = None,
     **kwargs
 ) -> Dict[str, Any]:
     """
-    Xác định rủi ro tồn kho (thiếu hàng hoặc dư hàng) cho một SKU tại kho cụ thể,
-    tính theo thời gian giao của phương án nhà cung cấp khuyến nghị từ resolve_order_option().
-    Khi location_id bỏ trống và SKU chỉ có ở một cửa hàng, tự chọn cửa hàng đó (location_resolved = 'auto_single').
+    Xác định rủi ro tồn kho (thiếu hàng hoặc dư hàng):
+    - Có product_id: tính chi tiết cho 1 SKU tại kho theo phương án khuyến nghị từ resolve_order_option().
+    - Không có product_id (4G G2): trả danh sách các mặt hàng đang có cảnh báo từ Sổ cái tồn kho, lọc theo cửa hàng/loại/mức.
     """
+    if product_id is None or str(product_id).strip() == "":
+        return _get_store_stock_risk_summary(
+            location_id=location_id,
+            as_of_date=as_of_date,
+            risk_level=risk_level,
+            alert_type=alert_type,
+            context=context,
+        )
     scan_cache = context.get("_scan_cache") if isinstance(context, dict) else None
     cached_pair = (
         scan_cache["pairs"].get((int(product_id), int(location_id)))

@@ -29,7 +29,10 @@ TOPIC_COMMON_PHRASES = (
     "hợp đồng", "hop dong",
     "điều khoản", "dieu khoan",
     "quy định", "quy dinh",
+    "như thế nào", "nhu the nao",
+    "như nào", "nhu nao",
     "thế nào", "the nao",
+    "là gì", "la gi",
     "bao nhiêu", "bao nhieu",
     "bao lâu", "bao lau",
     "khi nào", "khi nao",
@@ -99,7 +102,26 @@ _PRESERVE_TOPIC_COMPOUNDS = (
     "chế tài", "che tai",
     "kiểm tra", "kiem tra",
     "đổi trả", "doi tra",
+    # 4G (G1.1): Giữ cụm điều khoản nhiều từ chứa từ chung trước khi bỏ từ chung đơn (7 cặp = 14 cụm <= 15)
+    "thời hạn giao hàng", "thoi han giao hang",
+    "thời gian giao hàng", "thoi gian giao hang",
+    "giao hàng", "giao hang",
+    "giao trễ", "giao tre",
+    "giao chậm", "giao cham",
+    "thời hạn", "thoi han",
+    "thời gian", "thoi gian",
 )
+
+# 4G (G1.1/G1.3): Chuẩn hóa cụm ghép về khái niệm chính và đánh dấu cụm bổ nghĩa thời gian chung
+_PRESERVE_COMPOUND_CANONICAL: Dict[str, str] = {
+    "thời hạn giao hàng": "giao hàng",
+    "thoi han giao hang": "giao hang",
+    "thời gian giao hàng": "giao hàng",
+    "thoi gian giao hang": "giao hang",
+    "giao chậm": "giao trễ",
+    "giao cham": "giao tre",
+}
+_TEMPORAL_MODIFIER_COMPOUNDS = frozenset({"thời hạn", "thoi han", "thời gian", "thoi gian"})
 
 # Danh sách từ chung đơn (gồm S4.2: ngày, hạn, mấy, sao, gì + hư từ tiếng Việt thông dụng)
 TOPIC_COMMON_WORDS = frozenset({
@@ -108,6 +130,8 @@ TOPIC_COMMON_WORDS = frozenset({
     "của", "cua", "với", "voi", "theo", "trong", "là", "la", "gì", "gi", "được", "duoc",
     "khi", "nếu", "neu", "thì", "thi", "bên", "ben",
     "ngày", "ngay", "hạn", "han", "sao", "nào", "nao",
+    # 4G (G1.2): Hư từ đuôi câu hỏi không mang nghĩa điều khoản
+    "như", "nhu", "vậy", "vay", "nhỉ", "nhi", "nhé", "nhe",
     # Hư từ / động từ chung tiếng Việt (giữ 'muộn', 'lỗi', 'đổi', 'phạt', 'trễ', 'thưởng', 'sớm', 'báo', 'giá', 'kho', 'phí', 'tiền')
     "và", "va", "hay", "hoặc", "hoac", "mà", "ma", "cho", "về", "ve", "từ", "tu",
     "đến", "den", "tới", "toi", "ở", "o", "tại", "tai", "bị", "bi", "phải", "phai",
@@ -146,13 +170,17 @@ UNACCENTED_TOPIC_ACCENT_MAP: Dict[str, Tuple[str, ...]] = {
     "bao mat": ("bảo mật",),
     "doc quyen": ("độc quyền",),
     "bao hanh": ("bảo hành",),
+    "giao hang": ("giao hàng",),
+    "giao tre": ("giao trễ",),
+    "giao cham": ("giao trễ", "giao chậm"),
 }
 
 _FALLBACK_SUPPLIER_PHRASES = (
     "giao nhanh",
     "cân bằng", "can bang",
     "giá rẻ", "gia re",
-    "giao chậm", "giao cham",
+    "ncc giao chậm", "ncc giao cham",
+    "nhà cung cấp giao chậm", "nha cung cap giao cham",
     "foods",
     "household",
     "hobbies",
@@ -319,7 +347,7 @@ def strip_contract_numbers(
 
 
 def _has_vietnamese_diacritics(text: str) -> bool:
-    nfc = unicodedata.normalize("NFC", text or "").lower()
+    nfc = re.sub(r"\s+", " ", unicodedata.normalize("NFC", text or "").lower()).strip()
     return _strip_accents(nfc) != nfc
 
 
@@ -336,7 +364,7 @@ def _known_supplier_phrases() -> List[str]:
                     if v_clean:
                         phrases.add(v_clean)
                         stem = re.sub(r"^(?:ncc|nhà cung cấp|nha cung cap)\s+", "", v_clean).strip()
-                        if stem:
+                        if stem and stem not in ("giao chậm", "giao cham"):
                             phrases.add(stem)
     except Exception:
         pass
@@ -402,15 +430,22 @@ def extract_topic_terms(
 
     # Tách trước các cụm chủ đề nhiều từ chuẩn (để giữ 'đúng hạn', 'trả tiền', 'đơn giá', ...) trước khi bỏ từ đơn như 'hạn', 'đơn'
     extracted_compounds: List[str] = []
+    temporal_modifiers: List[str] = []
     compounds_sorted = sorted(_PRESERVE_TOPIC_COMPOUNDS, key=len, reverse=True)
     for comp in compounds_sorted:
         if accented and not _has_vietnamese_diacritics(comp):
             continue
         if not accented and _has_vietnamese_diacritics(comp):
             continue
-        pat = rf"(?<![{_WORD_BOUNDARY_CHARS}])" + re.escape(comp) + rf"(?![{_WORD_BOUNDARY_CHARS}])"
+        # Không tách 'giao hàng' khi đứng ngay trước 'lỗi' ('giao hàng lỗi' mang nghĩa chủ đề hàng lỗi)
+        extra_la = r"(?!\s+(?:lỗi|loi)(?![0-9A-Za-zÀ-ỹà-ỹ_]))" if comp in ("giao hàng", "giao hang") else ""
+        pat = rf"(?<![{_WORD_BOUNDARY_CHARS}])" + re.escape(comp) + rf"(?![{_WORD_BOUNDARY_CHARS}]){extra_la}"
         if re.search(pat, s):
-            extracted_compounds.append(comp)
+            canon = _PRESERVE_COMPOUND_CANONICAL.get(comp, comp)
+            if canon in _TEMPORAL_MODIFIER_COMPOUNDS:
+                temporal_modifiers.append(canon)
+            else:
+                extracted_compounds.append(canon)
             s = re.sub(pat, " , ", s)
 
     for p in sorted(TOPIC_COMMON_PHRASES, key=len, reverse=True):
@@ -440,8 +475,47 @@ def extract_topic_terms(
 
     # Loại bỏ từ đơn/cụm đã bao hàm trong cụm dài hơn (vd có 'giá trần' thì bỏ trùng lặp)
     dedup = list(dict.fromkeys(terms))
+    # 4G (G1.3): Chỉ giữ cụm bổ nghĩa thời gian ('thời hạn', 'thời gian') khi câu không có từ chủ đề chính nào khác
+    if not dedup and temporal_modifiers:
+        dedup = list(dict.fromkeys(temporal_modifiers))
     # Riêng với câu hỏi có mã SKU + đơn giá/giá trần: giữ các từ cốt lõi để tránh đòi thêm từ thừa
     return dedup
+
+
+def split_coordinated_subtopics(
+    query: str,
+    supplier: Optional[Union[int, str]] = None,
+    supplier_name: Optional[str] = None,
+    known_contracts: Optional[List[Dict[str, Any]]] = None,
+) -> List[List[str]]:
+    """4G (G1.4): Tách các ý nối bằng 'và'/'va' khi cả hai vế đều có từ chủ đề riêng biệt."""
+    raw = unicodedata.normalize("NFC", query or "").strip()
+    if not raw or not re.search(r"\b(?:và|va)\b", raw, re.IGNORECASE):
+        return []
+    parts = [p.strip() for p in re.split(r"\b(?:và|va)\b", raw, flags=re.IGNORECASE) if p.strip()]
+    if len(parts) < 2:
+        return []
+    groups: List[List[str]] = []
+    for part in parts:
+        p_terms = extract_topic_terms(
+            part,
+            supplier=supplier,
+            supplier_name=supplier_name,
+            known_contracts=known_contracts,
+        )
+        if p_terms:
+            groups.append(p_terms)
+    if len(groups) < 2:
+        return []
+    # Chỉ coi là câu nhiều ý khi các vế có ít nhất 2 tập từ chủ đề khác nhau
+    unique_groups: List[List[str]] = []
+    seen_sets: List[frozenset[str]] = []
+    for g in groups:
+        gs = frozenset(g)
+        if gs not in seen_sets:
+            seen_sets.append(gs)
+            unique_groups.append(g)
+    return unique_groups if len(unique_groups) >= 2 else []
 
 
 # 4D-1 (D2): Nhóm khái niệm cốt lõi gắn với chủ đề điều khoản (cố định, không phụ thuộc câu hỏi)
@@ -1622,6 +1696,45 @@ def search_contract_clauses(
 
     clauses = res.get("clauses") or []
     corpus_stats = get_corpus_topic_stats()
+    subtopic_groups = split_coordinated_subtopics(
+        topic_source,
+        supplier=effective_supplier,
+        supplier_name=sup_name,
+        known_contracts=known_contracts,
+    )
+    # 4G (G1.4): Câu hỏi nhiều ý nối bằng 'và' -> đảm bảo truy xuất lấy đủ đoạn hàng đầu cho từng ý có trong kho
+    if res.get("found") and len(subtopic_groups) >= 2:
+        existing_cids = {cl.get("chunk_id") for cl in clauses if cl.get("chunk_id") is not None}
+        merged_extras: List[Dict[str, Any]] = []
+        for grp in subtopic_groups:
+            has_in_corpus = any(
+                (_term_df_and_core(t, query_has_accents or _has_vietnamese_diacritics(t), corpus_stats)[0] or 0) > 0
+                for t in grp
+            )
+            if not has_in_corpus:
+                continue
+            sub_res = _core_search_contract_clauses(
+                query=" ".join(grp),
+                supplier=effective_supplier,
+                as_of=norm_as_of,
+                top_k=2,
+                include_inactive=include_inactive,
+                contract_ids=restrict_contract_ids,
+            )
+            for scl in (sub_res.get("clauses") or [])[:1]:
+                scid = scl.get("chunk_id")
+                if scid is not None and scid not in existing_cids:
+                    existing_cids.add(scid)
+                    merged_extras.append(scl)
+        if merged_extras:
+            limit_k = max(int(top_k if top_k is not None else config.RAG_TOP_K), 5)
+            # Giữ đầu danh sách và chèn đoạn bổ sung cho ý còn thiếu, không vượt quá limit_k
+            keep_n = max(1, limit_k - len(merged_extras))
+            clauses = list(clauses[:keep_n]) + merged_extras
+            for idx_cl, cl in enumerate(clauses, start=1):
+                cl["label"] = f"dk_{idx_cl}"
+            res["clauses"] = clauses
+
     for cl in clauses:
         hits = compute_topic_hits(
             str(cl.get("text") or ""),
@@ -1637,6 +1750,28 @@ def search_contract_clauses(
         corpus_stats=corpus_stats,
     )
     topic_covered = len(missing_topic_terms) == 0
+
+    partial_topic_coverage = False
+    covered_subtopic_terms: List[str] = []
+    uncovered_subtopic_terms: List[str] = []
+    if len(subtopic_groups) >= 2 and clauses and not topic_covered:
+        cov_groups: List[List[str]] = []
+        uncov_terms_acc: List[str] = []
+        for grp in subtopic_groups:
+            miss_g = uncovered_topic_terms(
+                clauses,
+                grp,
+                query_has_accents=query_has_accents,
+                corpus_stats=corpus_stats,
+            )
+            if not miss_g:
+                cov_groups.append(grp)
+            else:
+                uncov_terms_acc.extend(miss_g)
+        if cov_groups and uncov_terms_acc:
+            partial_topic_coverage = True
+            covered_subtopic_terms = list(dict.fromkeys(t for g in cov_groups for t in g))
+            uncovered_subtopic_terms = list(dict.fromkeys(uncov_terms_acc))
 
     sup_id = int(res["supplier"]["id"]) if isinstance(res.get("supplier"), dict) and res["supplier"].get("id") is not None else None
     amendment_changes = _load_amendment_changes(
@@ -1654,6 +1789,7 @@ def search_contract_clauses(
         res["found"] = True
         res["reason"] = None
         topic_covered = True
+        partial_topic_coverage = False
         if not clauses:
             ch0 = amendment_changes[0]
             clauses = [{
@@ -1681,5 +1817,11 @@ def search_contract_clauses(
     res["topic_terms"] = topic_terms
     res["uncovered_topic_terms"] = [] if topic_covered else missing_topic_terms
     res["topic_covered"] = topic_covered
+    if len(subtopic_groups) >= 2:
+        res["subtopic_groups"] = subtopic_groups
+    if partial_topic_coverage:
+        res["partial_topic_coverage"] = True
+        res["covered_subtopic_terms"] = covered_subtopic_terms
+        res["uncovered_subtopic_terms"] = uncovered_subtopic_terms
     res["amendment_changes"] = amendment_changes
     return res

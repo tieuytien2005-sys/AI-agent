@@ -257,6 +257,71 @@ def build_viewer_pr_fallback(rk: Optional[Dict[str, Any]] = None) -> str:
     return "Tài khoản Quan sát chỉ được xem, không lập phiếu. Tài khoản Mua hàng hoặc Quản lý có thể lập phiếu đề xuất."
 
 
+def build_store_stock_risk_answer(
+    risk_result: Dict[str, Any],
+    bulk_pr_requested: bool = False,
+) -> str:
+    """4G (G2.3–G2.4): Mẫu trả lời phía máy chủ (SERVER_TEMPLATE) cho danh sách rủi ro tồn kho theo cửa hàng."""
+    date_vn = fmt_date(risk_result.get("business_date")) if risk_result.get("business_date") else ""
+    date_prefix = f"Tại ngày nghiệp vụ {date_vn}, " if date_vn else ""
+
+    loc = risk_result.get("location")
+    loc_txt = f"tại {loc}" if loc else "trên tất cả cửa hàng"
+
+    atype = str(risk_result.get("alert_type") or "").upper()
+    type_txt = "thiếu hàng" if atype == "SHORTAGE" else ("dư hàng" if atype == "EXCESS" else "tồn kho")
+
+    rlevel = str(risk_result.get("risk_level") or "").upper()
+    level_vi = _RISK_VI.get(rlevel)
+    level_part = f" mức {level_vi}" if level_vi else ""
+
+    items = risk_result.get("items") or []
+    total = int(risk_result.get("total") if risk_result.get("total") is not None else len(items))
+
+    if total == 0:
+        msg = f"{date_prefix}không có mặt hàng nào đang có cảnh báo {type_txt}{level_part} {loc_txt}."
+        if bulk_pr_requested:
+            msg += " Chưa cần lập phiếu đề xuất mua hàng."
+        return msg
+
+    lines: List[str] = [
+        f"{date_prefix}có {total} mặt hàng đang có cảnh báo {type_txt}{level_part} {loc_txt}:"
+    ]
+    for it in items[:10]:
+        sku = str(it.get("sku_code") or "")
+        store = str(it.get("store_code") or "")
+        it_type = str(it.get("alert_type") or "").upper()
+        it_lvl = _RISK_VI.get(str(it.get("risk_level") or "").upper(), str(it.get("risk_level") or ""))
+        net_val = it.get("net_inventory")
+        net_txt = _fmt_int(net_val) if net_val is not None else "—"
+        rop_val = it.get("reorder_point")
+        rop_txt = _fmt_1d(rop_val) if rop_val is not None else "—"
+        days_disp = it.get("days_display")
+        if not days_disp:
+            if it_type == "EXCESS":
+                days_disp = it.get("days_of_supply_display") or (
+                    _fmt_1d(it["days_of_supply"]) if it.get("days_of_supply") is not None else "∞"
+                )
+            else:
+                days_disp = _fmt_1d(it["days_of_cover"]) if it.get("days_of_cover") is not None else "—"
+        days_part = f"đủ bán {days_disp}" if str(days_disp) == "∞" else f"đủ bán {days_disp} ngày"
+        kind_tag = "" if atype else ("thiếu hàng " if it_type == "SHORTAGE" else "dư hàng ")
+        lines.append(
+            f"- {sku} ({store}) — {kind_tag}mức {it_lvl}: tổng tồn {net_txt} đv, ROP {rop_txt} đv, {days_part}."
+        )
+
+    remaining = max(0, total - 10)
+    if remaining > 0:
+        lines.append(f"và {remaining} mặt hàng khác, xem Sổ cái tồn kho.")
+
+    if bulk_pr_requested:
+        lines.append(
+            "Hệ thống không hỗ trợ lập phiếu hàng loạt cho nhiều mặt hàng cùng lúc. "
+            "Vui lòng chọn một mã SKU cụ thể (kèm cửa hàng) để lập phiếu đề xuất."
+        )
+    return "\n".join(lines)
+
+
 def format_excess_reason(rk: Optional[Dict[str, Any]]) -> Optional[str]:
     """Ghép lý do dư hàng gọn, viết thường đầu câu, không dấu chấm cuối (Fix 14B P2)."""
     if not isinstance(rk, dict) or str(rk.get("risk_type") or "").upper() != "EXCESS":
@@ -2865,7 +2930,7 @@ def _is_k10_unrelated_negative(
     user_prompt: str = "",
 ) -> bool:
     """K10 (Fix 15B S4 + Fix 2B S4): Câu phủ định chủ đề kèm trích dẫn chưa phủ đủ topic_terms."""
-    if not cited_labels:
+    if not cited_labels or contract_result.get("partial_topic_coverage"):
         return False
     norm_ans = _strip_accents_lower(_SLOT_RE.sub(" ", raw_answer or ""))
     if not any(p in norm_ans for p in _K10_NEG_PHRASES):
@@ -3020,9 +3085,17 @@ def validate_contract_answer(
             errors.append("K2: Có con số không xuất hiện trong đoạn được trích dẫn: " + ", ".join(k2_bad_nums))
 
     # K5 (R5.2b + Fix 2B S4 + 4D-1 D2): topic_covered=False (hoặc đoạn được trích chưa phủ đủ từ chủ đề bắt buộc) mà vẫn trả lời có con số
-    topic_terms_k5 = [str(t) for t in (contract_result.get("topic_terms") or []) if str(t).strip()]
+    is_partial_cov = bool(contract_result.get("partial_topic_coverage"))
+    topic_terms_k5 = [
+        str(t)
+        for t in (
+            (contract_result.get("covered_subtopic_terms") if is_partial_cov else contract_result.get("topic_terms"))
+            or []
+        )
+        if str(t).strip()
+    ]
     uncovered_k5 = [str(t) for t in (contract_result.get("uncovered_topic_terms") or []) if str(t).strip()]
-    topic_covered_k5 = bool(contract_result.get("topic_covered", True))
+    topic_covered_k5 = True if is_partial_cov else bool(contract_result.get("topic_covered", True))
     if topic_covered_k5 and cited_labels and topic_terms_k5 and not amend_changes and not k2_bad_nums:
         from backend.agent.tools.contract_clauses import _has_vietnamese_diacritics, uncovered_topic_terms
 
@@ -3041,6 +3114,13 @@ def validate_contract_answer(
         errors.append(
             f"K5: Các đoạn được trích chưa phủ đủ các từ chủ đề ({terms_txt}). Không được nêu con số suy diễn; nếu không có điều khoản nói trực tiếp, chỉ viết {{khong_tim_thay}}."
         )
+    if is_partial_cov:
+        norm_partial = _strip_accents_lower(txt)
+        if not any(p in norm_partial for p in (_K10_NEG_PHRASES + ("khong tim thay", "khong thay"))):
+            miss_sub = ", ".join(str(t) for t in (contract_result.get("uncovered_subtopic_terms") or []))
+            errors.append(
+                f"PARTIAL_MISSING_NOTE: Câu hỏi có ý không có trong hợp đồng ({miss_sub}). Hãy trả lời phần đã tìm thấy kèm {{dk_n.nguon}} và nói rõ không tìm thấy điều khoản về ({miss_sub})."
+            )
 
     # K3: Đoạn đứng đầu có supersedes phải trích đoạn đó và không chỉ nêu số cũ; pending_amendment phải kèm ngày hiệu lực
     if clauses and isinstance(clauses[0], dict) and isinstance(clauses[0].get("supersedes"), dict):
@@ -3240,10 +3320,22 @@ def build_contract_prompt_instruction(
     topic_terms = contract_result.get("topic_terms") or []
     uncovered_terms = contract_result.get("uncovered_topic_terms") or topic_terms
     topic_covered = bool(contract_result.get("topic_covered", False))
-    if not topic_covered and uncovered_terms:
+    subtopic_groups = contract_result.get("subtopic_groups") or []
+    if contract_result.get("partial_topic_coverage"):
+        cov_s = ", ".join(str(x) for x in (contract_result.get("covered_subtopic_terms") or []))
+        uncov_s = ", ".join(str(x) for x in (contract_result.get("uncovered_subtopic_terms") or []))
+        topic_note = (
+            f"Câu hỏi gồm nhiều ý: đã tìm thấy điều khoản cho ({cov_s}), nhưng KHÔNG tìm thấy điều khoản cho ({uncov_s}). "
+            f"Hãy trả lời ý đã tìm thấy kèm {{dk_n.nguon}}, đồng thời nói rõ không tìm thấy điều khoản về ({uncov_s}); KHÔNG chỉ viết {{khong_tim_thay}}."
+        )
+    elif not topic_covered and uncovered_terms:
         topic_note = (
             f"Cảnh báo: các đoạn dưới đây không chứa từ chủ đề ({', '.join(uncovered_terms)}). "
             "Nếu KHÔNG đoạn nào nói về chủ đề được hỏi, chỉ viết đúng {khong_tim_thay}."
+        )
+    elif len(subtopic_groups) >= 2:
+        topic_note = (
+            f"Câu hỏi hỏi nhiều ý ({', '.join(topic_terms)}). Hãy trả lời ĐỦ TẤT CẢ các ý từ các đoạn tương ứng, mỗi ý kèm trích dẫn {{dk_n.nguon}}."
         )
     else:
         topic_note = (

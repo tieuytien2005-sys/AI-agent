@@ -141,7 +141,7 @@ def test_e1_extract_topic_terms_strips_contract_no_and_preserves_safety_topics()
         "HĐ-2016/HOUS-BAL phạt giao trễ tối đa bao nhiêu?",
         known_contracts=_SAMPLE_CONTRACTS,
     )
-    assert "phạt" in terms_pen and "trễ" in terms_pen and "tối đa" in terms_pen
+    assert "phạt" in terms_pen and ("trễ" in terms_pen or "giao trễ" in terms_pen) and "tối đa" in terms_pen
     assert not any("hous" in t or "bal" in t or "hđ" in t for t in terms_pen)
 
     terms_ins = extract_topic_terms(

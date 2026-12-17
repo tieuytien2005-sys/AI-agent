@@ -198,6 +198,9 @@ def get_agent_run_detail(
                     t[f] = json.loads(t[f])
                 except Exception:
                     pass
+        if t.get("error") and isinstance(t.get("result"), dict) and t["result"].get("message_vi"):
+            t["error_code"] = t["error"]
+            t["error"] = str(t["result"]["message_vi"])
 
     run_info["tool_calls"] = tcall_rows
     return run_info

@@ -29,6 +29,7 @@ from backend.agent.answer_slots import (
     build_contract_slots,
     build_pending_amendment_fallback,
     build_slot_prompt_instruction,
+    build_store_stock_risk_answer,
     build_viewer_pr_fallback,
     compute_supplier_compare,
     ensure_contract_status_prefix,
@@ -1372,6 +1373,24 @@ def compact_tool_result_for_llm(tool_name: str, result_obj: Any, user_prompt: st
         return json.dumps(compact_ev, ensure_ascii=False, default=str)
 
     if tool_name == "get_stock_risk" and isinstance(result_obj, dict):
+        if result_obj.get("mode") == "STORE_STOCK_RISK_LIST":
+            compact_list = {
+                "mode": "STORE_STOCK_RISK_LIST",
+                "business_date": result_obj.get("business_date"),
+                "location": result_obj.get("location"),
+                "alert_type": result_obj.get("alert_type"),
+                "risk_level": result_obj.get("risk_level"),
+                "total": result_obj.get("total", 0),
+                "items": [
+                    {
+                        k: it[k]
+                        for k in ("sku_code", "store_code", "alert_type", "risk_level", "net_inventory", "reorder_point", "days_display")
+                        if it.get(k) is not None
+                    }
+                    for it in (result_obj.get("items") or [])[:10]
+                ],
+            }
+            return json.dumps(compact_list, ensure_ascii=False, default=str)
         is_excess_rk = str(result_obj.get("risk_type") or "").upper() == "EXCESS"
         rk_keys = (
             "sku_code",
@@ -1615,19 +1634,35 @@ def run_agent(
     cur_qty: int = 92
     risk_recommended_qty: Optional[int] = None
     last_eval_res: Optional[Dict[str, Any]] = None
+    is_store_risk_list = False
+    latest_store_risk_res: Optional[Dict[str, Any]] = None
 
     p_low_all = prompt.lower()
+    p_norm_all = _strip_accents_lower(prompt)
     is_direct_po = any(k in p_low_all for k in ["đặt hàng ngay", "gửi po", "tạo po", "purchase order"])
     audit_intent = not is_direct_po and has_audit_intent(prompt)
     contract_intent = False if audit_intent else has_contract_intent(prompt)
     has_explicit_pr = not audit_intent and any(
-        k in p_low_all for k in ["đề xuất", "lập phiếu", "tạo phiếu", "quy trình 7 bước", "khẩn cấp"]
+        k in p_norm_all for k in ["de xuat", "lap phieu", "tao phieu", "quy trinh 7 buoc", "khan cap"]
     )
     has_pr_intent = not is_direct_po and not audit_intent and (
         has_explicit_pr
         or (
             not contract_intent
             and any(k in p_low_all for k in ["đặt hàng", "mua"])
+        )
+    )
+    has_store_risk_intent = (
+        not is_direct_po
+        and not audit_intent
+        and not contract_intent
+        and sku_match is None
+        and any(
+            k in p_norm_all
+            for k in (
+                "nguy co", "dut hang", "thieu hang", "het hang", "du hang", "ton du",
+                "canh bao", "rui ro", "ton kho", "lap phieu", "tao phieu", "de xuat",
+            )
         )
     )
     has_supplier_intent = not contract_intent and any(
@@ -1645,6 +1680,8 @@ def run_agent(
     def _ready_for_final_slot_turn() -> bool:
         if is_direct_po or not tool_results_history:
             return False
+        if is_store_risk_list:
+            return True
         if bool(tools_called & AUDIT_TOOL_NAMES):
             # Nếu câu hỏi hỏi thêm nội dung điều khoản thì cho phép gọi thêm search_contract_clauses
             if "noi dung dieu khoan" in _strip_accents_lower(prompt) and "search_contract_clauses" not in tools_called:
@@ -1673,7 +1710,7 @@ def run_agent(
         return "get_stock_risk" in tools_called
 
     def _exec_and_log(t_name: str, t_args: Dict[str, Any]) -> str:
-        nonlocal tool_call_seq, captured_forecast_run_id, created_pr_code, cur_product_id, cur_location_id, cur_qty, risk_recommended_qty, last_eval_res, last_risk_level, last_risk_type, last_qty_note, last_guard_error, last_pr_error, pr_skipped_reason
+        nonlocal tool_call_seq, captured_forecast_run_id, created_pr_code, cur_product_id, cur_location_id, cur_qty, risk_recommended_qty, last_eval_res, last_risk_level, last_risk_type, last_qty_note, last_guard_error, last_pr_error, pr_skipped_reason, is_store_risk_list, latest_store_risk_res
         args, arg_notes = sanitize_audit_tool_args(t_name, t_args, prompt)
         if arg_notes:
             audit_notes.extend(arg_notes)
@@ -1781,26 +1818,34 @@ def run_agent(
                         pr_skipped_reason = str(pr_reason)
             elif t_name == "get_stock_risk" and isinstance(t_res_obj, dict):
                 last_guard_error = None
-                if "forecast_run_id" in t_res_obj:
-                    captured_forecast_run_id = t_res_obj["forecast_run_id"]
-                if "product_id" in t_res_obj:
-                    cur_product_id = t_res_obj["product_id"]
-                if t_res_obj.get("store_code"):
-                    cur_location_id = t_res_obj["store_code"]
-                elif "location_id" in t_res_obj:
-                    cur_location_id = t_res_obj["location_id"]
-                if "risk_level" in t_res_obj:
-                    last_risk_level = t_res_obj["risk_level"]
-                if "risk_type" in t_res_obj:
-                    last_risk_type = str(t_res_obj["risk_type"]).upper()
-                    if last_risk_type == "EXCESS" and has_pr_intent and not pr_skipped_reason:
-                        pr_skipped_reason = "Dư hàng: không lập phiếu"
-                if t_res_obj.get("recommended_qty") is not None:
-                    risk_recommended_qty = int(t_res_obj["recommended_qty"])
-                    if risk_recommended_qty > 0:
-                        cur_qty = risk_recommended_qty
-                last_qty_note = t_res_obj.get("qty_note")
-                context["risk_targets"][(t_res_obj.get("product_id"), t_res_obj.get("location_id"))] = t_res_obj
+                if t_res_obj.get("mode") == "STORE_STOCK_RISK_LIST":
+                    is_store_risk_list = True
+                    latest_store_risk_res = t_res_obj
+                    if t_res_obj.get("location"):
+                        cur_location_id = t_res_obj["location"]
+                    if has_pr_intent and not pr_skipped_reason:
+                        pr_skipped_reason = "Không hỗ trợ lập phiếu hàng loạt cho nhiều mặt hàng; cần chọn một mã SKU cụ thể."
+                else:
+                    if "forecast_run_id" in t_res_obj:
+                        captured_forecast_run_id = t_res_obj["forecast_run_id"]
+                    if "product_id" in t_res_obj:
+                        cur_product_id = t_res_obj["product_id"]
+                    if t_res_obj.get("store_code"):
+                        cur_location_id = t_res_obj["store_code"]
+                    elif "location_id" in t_res_obj:
+                        cur_location_id = t_res_obj["location_id"]
+                    if "risk_level" in t_res_obj:
+                        last_risk_level = t_res_obj["risk_level"]
+                    if "risk_type" in t_res_obj:
+                        last_risk_type = str(t_res_obj["risk_type"]).upper()
+                        if last_risk_type == "EXCESS" and has_pr_intent and not pr_skipped_reason:
+                            pr_skipped_reason = "Dư hàng: không lập phiếu"
+                    if t_res_obj.get("recommended_qty") is not None:
+                        risk_recommended_qty = int(t_res_obj["recommended_qty"])
+                        if risk_recommended_qty > 0:
+                            cur_qty = risk_recommended_qty
+                    last_qty_note = t_res_obj.get("qty_note")
+                    context["risk_targets"][(t_res_obj.get("product_id"), t_res_obj.get("location_id"))] = t_res_obj
             elif t_name == "evaluate_supplier_options" and isinstance(t_res_obj, dict):
                 last_eval_res = t_res_obj
                 ep_id = t_res_obj.get("product_id", cur_product_id)
@@ -1999,6 +2044,20 @@ def run_agent(
                         })
                         continue
 
+                    if t_name == "create_purchase_request" and (
+                        is_store_risk_list or (cur_product_id is None and not t_args.get("product_id"))
+                    ):
+                        guard_err = "Không hỗ trợ lập phiếu hàng loạt khi chưa chọn một mã SKU cụ thể."
+                        if not pr_skipped_reason:
+                            pr_skipped_reason = guard_err
+                        messages.append({
+                            "role": "tool",
+                            "tool_call_id": tcall.id,
+                            "name": t_name,
+                            "content": json.dumps({"error": guard_err}, ensure_ascii=False)
+                        })
+                        continue
+
                     if t_name == "create_purchase_request" and "get_stock_risk" not in tools_called:
                         guard_err = "Bảo mật & Quy trình: Bạn bắt buộc phải gọi 'get_stock_risk' trước khi được phép gọi 'create_purchase_request'."
                         messages.append({
@@ -2102,6 +2161,8 @@ def run_agent(
                 # Nếu câu hỏi hỏi dự báo mà mô hình mới chỉ gọi get_stock_risk, tự gọi get_forecasts_summary luôn để đủ số liệu kỳ hỏi
                 if (
                     has_forecast_intent
+                    and not is_store_risk_list
+                    and cur_product_id is not None
                     and "get_stock_risk" in tools_called
                     and "get_forecasts_summary" not in tools_called
                     and last_guard_error is None
@@ -2131,6 +2192,8 @@ def run_agent(
                         _exec_and_log(fb_name, fb_args)
                         if (
                             has_forecast_intent
+                            and not is_store_risk_list
+                            and cur_product_id is not None
                             and "get_stock_risk" in tools_called
                             and "get_forecasts_summary" not in tools_called
                         ):
@@ -2169,6 +2232,7 @@ def run_agent(
                     and (
                         audit_intent
                         or contract_intent
+                        or has_store_risk_intent
                         or sku_match is not None
                         or any(
                             k in prompt.lower()
@@ -2415,6 +2479,9 @@ def run_agent(
                 if not has_data_tool and is_contract_auto_eligible and last_guard_error is None:
                     _exec_and_log("search_contract_clauses", {"query": prompt})
                     has_data_tool = any(t_n in DATA_TOOL_NAMES for t_n, _ in tool_results_history)
+                elif not has_data_tool and has_store_risk_intent and not (is_viewer and has_pr_intent) and last_guard_error is None:
+                    _exec_and_log("get_stock_risk", {})
+                    has_data_tool = any(t_n in DATA_TOOL_NAMES for t_n, _ in tool_results_history)
                 if not has_data_tool and last_guard_error is None:
                     slot_handled = True
                     final_answer_first_draft = final_response_text
@@ -2435,6 +2502,10 @@ def run_agent(
                 # 5A (A0): Mô hình trả văn bản không có số (bỏ qua nhánh S3 trên) -> vẫn tự gọi search_contract_clauses
                 _exec_and_log("search_contract_clauses", {"query": prompt})
                 has_data_tool = any(t_n in DATA_TOOL_NAMES for t_n, _ in tool_results_history)
+            elif has_store_risk_intent and not (is_viewer and has_pr_intent):
+                # 4G (G2): Câu hỏi rủi ro theo cửa hàng (không có SKU) mà mô hình trả văn bản thuần -> tự gọi get_stock_risk
+                _exec_and_log("get_stock_risk", {})
+                has_data_tool = any(t_n in DATA_TOOL_NAMES for t_n, _ in tool_results_history)
 
         if viewer_shortcut_done:
             latest_rk_v = next(
@@ -2442,6 +2513,16 @@ def run_agent(
                 None,
             )
             final_answer = build_viewer_pr_fallback(latest_rk_v)
+            final_answer_source = "SERVER_TEMPLATE"
+            final_answer_rewrites = 0
+            final_answer_unverified = []
+            slot_handled = True
+
+        if not slot_handled and is_store_risk_list and latest_store_risk_res is not None and not is_direct_po:
+            final_answer = build_store_stock_risk_answer(
+                latest_store_risk_res,
+                bulk_pr_requested=bool(has_pr_intent),
+            )
             final_answer_source = "SERVER_TEMPLATE"
             final_answer_rewrites = 0
             final_answer_unverified = []
@@ -2660,12 +2741,21 @@ def run_agent(
                                         dict.fromkeys(final_answer_validation_errors + c_errs_2)
                                     )
                                     has_k5_2 = any(e.startswith("K5:") for e in c_errs_2)
-                                    if has_k5_2 or not latest_contract_res.get("topic_covered", True):
+                                    is_partial_c = bool(latest_contract_res.get("partial_topic_coverage"))
+                                    if (has_k5_2 or not latest_contract_res.get("topic_covered", True)) and not is_partial_c:
                                         final_answer = build_contract_not_found_answer(
                                             latest_contract_res, user_prompt=prompt, reason_override="NO_RELEVANT_CLAUSE"
                                         )
                                         final_answer_source = "SERVER_NOT_FOUND"
                                         final_citations = []
+                                    elif is_partial_c:
+                                        uncov_txt = ", ".join(str(x) for x in (latest_contract_res.get("uncovered_subtopic_terms") or []))
+                                        fb_tpl = "Theo {dk_1.nguon}: {dk_1.trich}"
+                                        rendered_p, used_p = render_slot_answer(fb_tpl, c_slots)
+                                        final_answer = f"{rendered_p} Không tìm thấy điều khoản về «{uncov_txt}» trong hợp đồng."
+                                        final_answer_slots_used = used_p
+                                        final_answer_source = "SERVER_TEMPLATE"
+                                        final_citations = extract_citations(final_answer_slots_used, clause_by_label)
                                     else:
                                         # RAG 3B (0.4 / H16): Phụ lục chưa hiệu lực / phụ lục sửa đổi phải mở đầu bằng chính phụ lục, KHÔNG ghép {dk_1.nguon} HĐ gốc
                                         pa_fb = (

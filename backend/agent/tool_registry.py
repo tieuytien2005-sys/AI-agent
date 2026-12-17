@@ -1,3 +1,4 @@
+import inspect
 import json
 import logging
 import re
@@ -45,24 +46,34 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "get_stock_risk",
-            "description": "Kiểm tra mức độ rủi ro tồn kho (thiếu hàng hoặc dư hàng), tính toán ROP, tồn an toàn và số ngày cover cho SKU tại kho chỉ định. CHỈ gọi khi câu hỏi nhắc tới tồn kho, rủi ro, hết hàng, đặt hàng, lập phiếu hoặc đánh giá nhà cung cấp cho một mã SKU cụ thể; KHÔNG gọi cho câu chỉ hỏi dự báo bán hàng hoặc câu hỏi về quy định/điều khoản nhà cung cấp không có mã SKU.",
+            "description": "Kiểm tra rủi ro tồn kho (thiếu hàng hoặc dư hàng). Khi có mã SKU (product_id): kiểm tra chi tiết ROP, tồn an toàn và số ngày đủ hàng cho SKU đó. Khi KHÔNG có mã SKU (bỏ trống product_id): trả danh sách các mặt hàng đang có cảnh báo mở từ Sổ cái tồn kho, lọc theo cửa hàng (nếu có), loại cảnh báo (SHORTAGE/EXCESS) và mức rủi ro (HIGH/MEDIUM/LOW). KHÔNG gọi cho câu chỉ hỏi dự báo bán hàng hoặc câu hỏi về quy định/điều khoản hợp đồng không liên quan tồn kho.",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "product_id": {
                         "type": ["integer", "string"],
-                        "description": "ID hoặc mã SKU của sản phẩm (ví dụ: 'FOODS_3_795' hoặc 1)"
+                        "description": "ID hoặc mã SKU của sản phẩm (ví dụ: 'FOODS_3_795' hoặc 1). Để trống khi hỏi danh sách mặt hàng có rủi ro theo cửa hàng hoặc toàn hệ thống."
                     },
                     "location_id": {
                         "type": ["integer", "string"],
-                        "description": "Mã cửa hàng/kho CHỈ khi câu hỏi của người dùng có nêu rõ tên cửa hàng. BẮT BUỘC ĐỂ TRỐNG (không truyền tham số này) nếu người dùng không nêu tên cửa hàng."
+                        "description": "Mã cửa hàng/kho CHỈ khi câu hỏi của người dùng có nêu rõ tên cửa hàng (vd 'CA_1', 'TX_1'). BẮT BUỘC ĐỂ TRỐNG nếu người dùng không nêu tên cửa hàng."
+                    },
+                    "alert_type": {
+                        "type": "string",
+                        "enum": ["SHORTAGE", "EXCESS"],
+                        "description": "Tùy chọn khi hỏi danh sách không có SKU: lọc loại cảnh báo thiếu hàng (SHORTAGE) hoặc dư hàng (EXCESS)."
+                    },
+                    "risk_level": {
+                        "type": "string",
+                        "enum": ["HIGH", "MEDIUM", "LOW"],
+                        "description": "Tùy chọn khi hỏi danh sách không có SKU: lọc mức rủi ro Cao (HIGH), Trung bình (MEDIUM) hoặc Thấp (LOW)."
                     },
                     "as_of_date": {
                         "type": "string",
                         "description": "Ngày kiểm tra (định dạng YYYY-MM-DD), mặc định là ngày hiện tại hoặc ngày snapshot mới nhất."
                     }
                 },
-                "required": ["product_id"]
+                "required": []
             }
         }
     },
@@ -323,16 +334,80 @@ TOOL_FUNCTIONS = {
 }
 
 
+TOOL_SCHEMAS: Dict[str, Dict[str, Any]] = {
+    t["function"]["name"]: (t["function"].get("parameters") or {})
+    for t in TOOLS
+    if isinstance(t, dict) and isinstance(t.get("function"), dict) and t["function"].get("name")
+}
+
+
+def _missing_arg_payload(name: str, arg_name: str) -> str:
+    return json.dumps(
+        {
+            "error": "MISSING_ARGUMENT",
+            "argument": arg_name,
+            "message_vi": f"Thiếu tham số bắt buộc '{arg_name}' khi gọi công cụ '{name}'.",
+        },
+        ensure_ascii=False,
+    )
+
+
+def _invalid_arg_payload(name: str, arg_name: Optional[str] = None) -> str:
+    msg = (
+        f"Tham số '{arg_name}' không hợp lệ khi gọi công cụ '{name}'."
+        if arg_name
+        else f"Tham số truyền vào công cụ '{name}' không hợp lệ."
+    )
+    return json.dumps(
+        {
+            "error": "INVALID_ARGUMENT",
+            "argument": arg_name,
+            "message_vi": msg,
+        },
+        ensure_ascii=False,
+    )
+
+
 def execute_tool(name: str, arguments: Dict[str, Any], context: Optional[Dict[str, Any]] = None) -> str:
     """
     Thực thi hàm tool theo tên và tham số truyền vào, trả về chuỗi JSON kết quả.
-    Tự động xử lý ngoại lệ và đưa về JSON error chuẩn.
+    Tự động kiểm tra tham số theo lược đồ/chữ ký hàm (4G G3) và đưa ngoại lệ về JSON error chuẩn.
     """
     if name not in TOOL_FUNCTIONS:
-        return json.dumps({"error": f"Tool '{name}' không tồn tại trong hệ thống"}, ensure_ascii=False)
+        return json.dumps(
+            {
+                "error": "UNKNOWN_TOOL",
+                "message_vi": f"Công cụ '{name}' không tồn tại trong hệ thống.",
+            },
+            ensure_ascii=False,
+        )
 
     func = TOOL_FUNCTIONS[name]
+    if not isinstance(arguments, dict):
+        return _invalid_arg_payload(name)
     kwargs = dict(arguments)
+
+    # 4G (G3): Kiểm tra tham số bắt buộc và tham số hợp lệ theo lược đồ trước khi gọi hàm
+    schema = TOOL_SCHEMAS.get(name) or {}
+    sig = inspect.signature(func)
+    allowed_keys = set((schema.get("properties") or {}).keys()) | {
+        p_name
+        for p_name, p in sig.parameters.items()
+        if p.kind != inspect.Parameter.VAR_KEYWORD and p_name != "context"
+    }
+    for arg_k in kwargs:
+        if allowed_keys and arg_k not in allowed_keys:
+            return _invalid_arg_payload(name, str(arg_k))
+    for req_arg in schema.get("required") or []:
+        val = kwargs.get(req_arg)
+        is_empty = (
+            req_arg not in kwargs
+            or val is None
+            or (req_arg != "summary" and isinstance(val, str) and val.strip() == "")
+            or (isinstance(val, list) and len(val) == 0)
+        )
+        if is_empty:
+            return _missing_arg_payload(name, str(req_arg))
 
     if name in (
         "get_stock_risk",
@@ -352,6 +427,19 @@ def execute_tool(name: str, arguments: Dict[str, Any], context: Optional[Dict[st
         if "actor_id" in ctx and "actor_id" not in kwargs:
             kwargs["actor_id"] = ctx["actor_id"]
         kwargs["context"] = ctx
+
+    # 4G (G3): Bắt riêng lỗi thiếu/sai tham số theo chữ ký hàm, không trả nguyên văn TypeError Python
+    try:
+        inspect.signature(func).bind(**kwargs)
+    except TypeError as te:
+        te_msg = str(te)
+        m_miss = re.search(r"missing a required argument:\s*'([^']+)'", te_msg)
+        if m_miss:
+            return _missing_arg_payload(name, m_miss.group(1))
+        m_unexp = re.search(r"got an unexpected keyword argument\s+'([^']+)'", te_msg)
+        if m_unexp:
+            return _invalid_arg_payload(name, m_unexp.group(1))
+        return _invalid_arg_payload(name)
 
     try:
         result = func(**kwargs)
@@ -382,5 +470,12 @@ def execute_tool(name: str, arguments: Dict[str, Any], context: Optional[Dict[st
                     result = retry_res
         return json.dumps(result, ensure_ascii=False, default=str)
     except Exception as e:
-        return json.dumps({"error": f"Lỗi thực thi tool '{name}': {str(e)}"}, ensure_ascii=False)
+        logger.warning("Lỗi thực thi tool '%s': %s", name, e)
+        return json.dumps(
+            {
+                "error": "TOOL_EXECUTION_ERROR",
+                "message_vi": f"Không thể thực thi công cụ '{name}' do lỗi hệ thống.",
+            },
+            ensure_ascii=False,
+        )
 
