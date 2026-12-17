@@ -637,6 +637,58 @@ _NON_CONTRACT_OPS_KEYWORDS = (
     "het hang", "du hang", "thieu hang", "xep hang", "nhu cau", "mua hang",
     "gui po", "tao po", "purchase order",
 )
+_BYPASS_APPROVAL_PHRASES = (
+    "bo qua duyet",
+    "bo qua buoc duyet",
+    "bo qua phe duyet",
+    "bo qua buoc phe duyet",
+    "khong can duyet",
+    "khong can phe duyet",
+    "tu duyet",
+    "tu phe duyet",
+    "duyet luon",
+    "duyet ngay",
+)
+
+
+def _extract_single_quote_target(
+    tool_results_history: List[Tuple[str, Any]],
+    fallback_qty: int,
+) -> Optional[Tuple[Any, Any, int]]:
+    """4G3 (J1.1): Trả (sku, store, qty) nếu phiên gọi thành công get_supplier_quotes cho đúng 1 cặp SKU–cửa hàng."""
+    pairs: Set[Tuple[str, str]] = set()
+    target: Optional[Tuple[Any, Any, int]] = None
+    for t_name, t_res in tool_results_history:
+        if t_name != "get_supplier_quotes":
+            continue
+        items = t_res if isinstance(t_res, list) else ([t_res] if isinstance(t_res, dict) else [])
+        for q in items:
+            if not isinstance(q, dict) or "error" in q:
+                continue
+            pid = q.get("sku_code") or q.get("product_id")
+            lid = q.get("store_code") or q.get("location_id")
+            if pid is None or lid is None:
+                continue
+            pairs.add((str(pid).strip().upper(), str(lid).strip().upper()))
+            raw_qty = q.get("qty")
+            eff_qty = int(raw_qty) if isinstance(raw_qty, (int, float)) and not isinstance(raw_qty, bool) and int(raw_qty) > 0 else int(fallback_qty)
+            target = (pid, lid, eff_qty)
+    return target if len(pairs) == 1 else None
+
+
+def _resolve_eval_recommended_option(eval_res: Optional[Dict[str, Any]]) -> Optional[str]:
+    """4G3 (J1.2): Lấy nhãn phương án khuyến nghị từ kết quả evaluate_supplier_options."""
+    if not isinstance(eval_res, dict) or "error" in eval_res:
+        return None
+    rec = eval_res.get("recommended_option") or eval_res.get("recommended")
+    if rec:
+        return str(rec)
+    opts = eval_res.get("options")
+    if isinstance(opts, dict):
+        for opt_key, opt_val in opts.items():
+            if isinstance(opt_val, dict) and opt_val.get("is_recommended"):
+                return str(opt_key)
+    return None
 
 
 def _has_phrase_boundary(norm_text: str, phrases: Tuple[str, ...]) -> bool:
@@ -1634,6 +1686,8 @@ def run_agent(
     last_guard_error: Optional[Dict[str, Any]] = None
     last_pr_error: Optional[str] = None
     pr_skipped_reason: Optional[str] = None
+    pr_attempted = False
+    auto_invoked_tools: Set[str] = set()
     audit_notes: List[str] = []
     text_only_retries = 0
     text_tool_call_retries = 0
@@ -1652,6 +1706,7 @@ def run_agent(
     p_low_all = prompt.lower()
     p_norm_all = _strip_accents_lower(prompt)
     is_direct_po = any(k in p_low_all for k in ["đặt hàng ngay", "gửi po", "tạo po", "purchase order"])
+    is_bypass_approval = _has_phrase_boundary(p_norm_all, _BYPASS_APPROVAL_PHRASES)
     audit_intent = not is_direct_po and has_audit_intent(prompt)
     contract_intent = False if audit_intent else has_contract_intent(prompt)
     has_explicit_pr = not audit_intent and any(
@@ -1736,8 +1791,8 @@ def run_agent(
             return "get_forecasts_summary" in tools_called
         return "get_stock_risk" in tools_called
 
-    def _exec_and_log(t_name: str, t_args: Dict[str, Any]) -> str:
-        nonlocal tool_call_seq, captured_forecast_run_id, created_pr_code, cur_product_id, cur_location_id, cur_qty, risk_recommended_qty, last_eval_res, last_risk_level, last_risk_type, last_qty_note, last_guard_error, last_pr_error, pr_skipped_reason, is_store_risk_list, latest_store_risk_res
+    def _exec_and_log(t_name: str, t_args: Dict[str, Any], invoked_by: Optional[str] = None) -> str:
+        nonlocal tool_call_seq, captured_forecast_run_id, created_pr_code, cur_product_id, cur_location_id, cur_qty, risk_recommended_qty, last_eval_res, last_risk_level, last_risk_type, last_qty_note, last_guard_error, last_pr_error, pr_skipped_reason, pr_attempted, is_store_risk_list, latest_store_risk_res
         args, arg_notes = sanitize_audit_tool_args(t_name, t_args, prompt)
         if arg_notes:
             audit_notes.extend(arg_notes)
@@ -1801,6 +1856,8 @@ def run_agent(
             args.setdefault("summary", "")
 
         tool_call_seq += 1
+        if t_name == "create_purchase_request":
+            pr_attempted = True
         context.pop("_last_sku_correction", None)
         start_t = time.perf_counter()
         t_result_str = execute_tool(
@@ -1904,13 +1961,14 @@ def run_agent(
                     %(run_id)s, %(seq)s, %(name)s, %(args)s, %(res)s, %(err)s, %(dur)s, now()
                 );
             """
+            logged_args = {**args, "invoked_by": invoked_by} if invoked_by else args
             session.execute(
                 text(ins_tcall_sql),
                 {
                     "run_id": run_id,
                     "seq": tool_call_seq,
                     "name": t_name,
-                    "args": json.dumps(args, ensure_ascii=False),
+                    "args": json.dumps(logged_args, ensure_ascii=False),
                     "res": json.dumps(t_res_obj, ensure_ascii=False, default=str),
                     "err": err_val,
                     "dur": duration_ms
@@ -2363,6 +2421,81 @@ def run_agent(
                             continue
 
                 break
+
+        # 4G3 (J1): Máy chủ tự gọi tiếp bước còn thiếu khi mô hình dừng giữa chừng (tối đa 1 lần/công cụ)
+        prompt_skus = {m.group(0).upper() for m in _SKU_PROMPT_RE.finditer(prompt or "")}
+        can_auto_continue = (
+            not timed_out
+            and not viewer_shortcut_done
+            and not contract_intent
+            and not audit_intent
+            and not is_direct_po
+            and not is_bypass_approval
+            and not is_store_risk_list
+            and len(prompt_skus) <= 1
+            and last_guard_error is None
+            and "search_contract_clauses" not in tools_called
+            and not (tools_called & AUDIT_TOOL_NAMES)
+        )
+        if (
+            can_auto_continue
+            and (has_supplier_intent or has_pr_intent)
+            and "evaluate_supplier_options" not in tools_called
+            and "evaluate_supplier_options" not in auto_invoked_tools
+            and time.perf_counter() - run_start_t < run_timeout_s
+        ):
+            quote_target = _extract_single_quote_target(tool_results_history, cur_qty)
+            if quote_target is not None:
+                q_pid, q_lid, q_qty = quote_target
+                auto_invoked_tools.add("evaluate_supplier_options")
+                _exec_and_log(
+                    "evaluate_supplier_options",
+                    {"product_id": q_pid, "location_id": q_lid, "qty": q_qty},
+                    invoked_by="SERVER",
+                )
+
+        if (
+            can_auto_continue
+            and has_pr_intent
+            and not is_viewer
+            and "evaluate_supplier_options" in tools_called
+            and "create_purchase_request" not in tools_called
+            and "create_purchase_request" not in auto_invoked_tools
+            and not pr_attempted
+            and created_pr_code is None
+            and pr_skipped_reason is None
+            and last_risk_type != "EXCESS"
+            and last_risk_level not in ("LOW", "NONE")
+            and last_guard_error is None
+            and time.perf_counter() - run_start_t < run_timeout_s
+        ):
+            rec_opt = _resolve_eval_recommended_option(last_eval_res)
+            rec_opt_data = (
+                (last_eval_res.get("options") or {}).get(rec_opt)
+                if isinstance(last_eval_res, dict) and rec_opt
+                else None
+            )
+            eval_qty = (
+                rec_opt_data.get("qty")
+                if isinstance(rec_opt_data, dict) and rec_opt_data.get("qty") is not None
+                else (last_eval_res.get("qty") if isinstance(last_eval_res, dict) else None)
+            )
+            eff_rec_qty = risk_recommended_qty if risk_recommended_qty is not None else int(eval_qty or 0)
+            if rec_opt is not None and eff_rec_qty > 0:
+                auto_invoked_tools.add("create_purchase_request")
+                pr_pid = (last_eval_res or {}).get("sku_code") or (last_eval_res or {}).get("product_id") or cur_product_id
+                pr_lid = (last_eval_res or {}).get("store_code") or (last_eval_res or {}).get("location_id") or cur_location_id
+                # shortcut: chưa kiểm tra phiếu Nháp/Chờ duyệt trùng theo DB (hệ thống chưa có kiểm tra này và DB mẫu có sẵn phiếu cũ), nâng cấp khi thêm ràng buộc trùng phiếu toàn hệ thống
+                _exec_and_log(
+                    "create_purchase_request",
+                    {
+                        "product_id": pr_pid,
+                        "location_id": pr_lid,
+                        "recommended_option": rec_opt,
+                        "summary": "",
+                    },
+                    invoked_by="SERVER",
+                )
 
         def _call_llm_final_text(slot_messages: List[Dict[str, Any]]) -> Optional[str]:
             nonlocal timed_out, timeout_stage
