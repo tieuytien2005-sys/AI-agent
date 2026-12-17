@@ -482,20 +482,21 @@ def extract_topic_terms(
     return dedup
 
 
-def split_coordinated_subtopics(
+def _split_coordinated_subqueries(
     query: str,
     supplier: Optional[Union[int, str]] = None,
     supplier_name: Optional[str] = None,
     known_contracts: Optional[List[Dict[str, Any]]] = None,
-) -> List[List[str]]:
-    """4G (G1.4): Tách các ý nối bằng 'và'/'va' khi cả hai vế đều có từ chủ đề riêng biệt."""
+) -> List[Tuple[str, List[str]]]:
+    """4G (G1.4): Tách câu nối bằng 'và'/'va' thành danh sách (vế_truy_vấn, từ_chủ_đề_vế)."""
     raw = unicodedata.normalize("NFC", query or "").strip()
     if not raw or not re.search(r"\b(?:và|va)\b", raw, re.IGNORECASE):
         return []
     parts = [p.strip() for p in re.split(r"\b(?:và|va)\b", raw, flags=re.IGNORECASE) if p.strip()]
     if len(parts) < 2:
         return []
-    groups: List[List[str]] = []
+    pairs: List[Tuple[str, List[str]]] = []
+    seen_sets: List[frozenset[str]] = []
     for part in parts:
         p_terms = extract_topic_terms(
             part,
@@ -503,19 +504,28 @@ def split_coordinated_subtopics(
             supplier_name=supplier_name,
             known_contracts=known_contracts,
         )
-        if p_terms:
-            groups.append(p_terms)
-    if len(groups) < 2:
-        return []
-    # Chỉ coi là câu nhiều ý khi các vế có ít nhất 2 tập từ chủ đề khác nhau
-    unique_groups: List[List[str]] = []
-    seen_sets: List[frozenset[str]] = []
-    for g in groups:
-        gs = frozenset(g)
+        if not p_terms:
+            continue
+        gs = frozenset(p_terms)
         if gs not in seen_sets:
             seen_sets.append(gs)
-            unique_groups.append(g)
-    return unique_groups if len(unique_groups) >= 2 else []
+            clean_part = re.sub(
+                r"\s+",
+                " ",
+                strip_contract_numbers(part, known_contracts=known_contracts).replace(",", " "),
+            ).strip()
+            pairs.append((clean_part or " ".join(p_terms), p_terms))
+    return pairs if len(pairs) >= 2 else []
+
+
+def split_coordinated_subtopics(
+    query: str,
+    supplier: Optional[Union[int, str]] = None,
+    supplier_name: Optional[str] = None,
+    known_contracts: Optional[List[Dict[str, Any]]] = None,
+) -> List[List[str]]:
+    """4G (G1.4): Tách các ý nối bằng 'và'/'va' khi cả hai vế đều có từ chủ đề riêng biệt."""
+    return [grp for _, grp in _split_coordinated_subqueries(query, supplier=supplier, supplier_name=supplier_name, known_contracts=known_contracts)]
 
 
 # 4D-1 (D2): Nhóm khái niệm cốt lõi gắn với chủ đề điều khoản (cố định, không phụ thuộc câu hỏi)
@@ -1696,17 +1706,18 @@ def search_contract_clauses(
 
     clauses = res.get("clauses") or []
     corpus_stats = get_corpus_topic_stats()
-    subtopic_groups = split_coordinated_subtopics(
+    subquery_pairs = _split_coordinated_subqueries(
         topic_source,
         supplier=effective_supplier,
         supplier_name=sup_name,
         known_contracts=known_contracts,
     )
-    # 4G (G1.4): Câu hỏi nhiều ý nối bằng 'và' -> đảm bảo truy xuất lấy đủ đoạn hàng đầu cho từng ý có trong kho
-    if res.get("found") and len(subtopic_groups) >= 2:
+    subtopic_groups = [grp for _, grp in subquery_pairs]
+    # 4G (G1.4): Câu hỏi nhiều ý nối bằng 'và' -> đảm bảo truy xuất lấy đủ đoạn hàng đầu cho từng vế có trong kho
+    if res.get("found") and len(subquery_pairs) >= 2:
         existing_cids = {cl.get("chunk_id") for cl in clauses if cl.get("chunk_id") is not None}
         merged_extras: List[Dict[str, Any]] = []
-        for grp in subtopic_groups:
+        for sub_q, grp in subquery_pairs:
             has_in_corpus = any(
                 (_term_df_and_core(t, query_has_accents or _has_vietnamese_diacritics(t), corpus_stats)[0] or 0) > 0
                 for t in grp
@@ -1714,7 +1725,7 @@ def search_contract_clauses(
             if not has_in_corpus:
                 continue
             sub_res = _core_search_contract_clauses(
-                query=" ".join(grp),
+                query=sub_q,
                 supplier=effective_supplier,
                 as_of=norm_as_of,
                 top_k=2,
@@ -1728,9 +1739,10 @@ def search_contract_clauses(
                     merged_extras.append(scl)
         if merged_extras:
             limit_k = max(int(top_k if top_k is not None else config.RAG_TOP_K), 5)
-            # Giữ đầu danh sách và chèn đoạn bổ sung cho ý còn thiếu, không vượt quá limit_k
-            keep_n = max(1, limit_k - len(merged_extras))
-            clauses = list(clauses[:keep_n]) + merged_extras
+            # Đặt đoạn bổ sung ngay sau dk_1 để cả hai ý chính đều nằm ở đầu ngữ cảnh
+            head = list(clauses[:1])
+            tail = list(clauses[1 : max(1, limit_k - len(merged_extras))])
+            clauses = head + merged_extras + tail
             for idx_cl, cl in enumerate(clauses, start=1):
                 cl["label"] = f"dk_{idx_cl}"
             res["clauses"] = clauses
