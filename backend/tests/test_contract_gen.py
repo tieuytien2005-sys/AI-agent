@@ -2,6 +2,7 @@ import hashlib
 import json
 import logging
 import unicodedata
+import zipfile
 from pathlib import Path
 
 from reportlab.pdfbase import pdfmetrics
@@ -34,6 +35,12 @@ def _registered_pdf_font_name() -> str:
     _register_vn_fonts()
     raw = pdfmetrics.getFont(FONT_REG).face.name
     return raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else str(raw)
+
+
+def _docx_entries(path: Path) -> list[tuple[str, bytes]]:
+    """Đọc danh sách (tên mục, bytes đã giải nén) của file DOCX, giữ đúng thứ tự infolist()."""
+    with zipfile.ZipFile(path, "r") as zf:
+        return [(zi.filename, zf.read(zi)) for zi in zf.infolist()]
 
 
 def _load_answer_key(base_dir: Path = OUT_DIR) -> dict:
@@ -78,6 +85,45 @@ def test_verbatim_token_whitespace_normalization():
     assert tok not in _normalize_ws("Đơn hàng từ 500 ĐƠN VỊ trở lên.")
 
 
+def test_docx_entries_ignores_zip_metadata_and_detects_content_changes(tmp_path: Path):
+    """_docx_entries bằng nhau dù khác create_system/compresslevel, nhưng phát hiện đổi nội dung/thứ tự/số mục."""
+    items = [
+        ("[Content_Types].xml", b"<Types>" + b"<Override PartName='/word/document.xml'/>" * 80 + b"</Types>"),
+        ("word/document.xml", b"<w:document>" + b"Hop dong nguyen tac mua ban hang hoa. " * 120 + b"</w:document>"),
+    ]
+
+    def _write_zip(path: Path, entries: list[tuple[str, bytes]], create_system: int, compresslevel: int) -> None:
+        with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=compresslevel) as zf:
+            for name, data in entries:
+                zi = zipfile.ZipInfo(filename=name, date_time=(2016, 5, 22, 0, 0, 0))
+                zi.compress_type = zipfile.ZIP_DEFLATED
+                zi.create_system = create_system
+                zf.writestr(zi, data)
+
+    z_win = tmp_path / "win.docx"
+    z_lin = tmp_path / "linux.docx"
+    _write_zip(z_win, items, create_system=0, compresslevel=1)
+    _write_zip(z_lin, items, create_system=3, compresslevel=9)
+    assert _docx_entries(z_win) == _docx_entries(z_lin)
+    assert _sha256_file(z_win) != _sha256_file(z_lin)
+
+    z_byte = tmp_path / "diff_byte.docx"
+    _write_zip(z_byte, [items[0], (items[1][0], items[1][1][:-1] + b"!")], create_system=0, compresslevel=1)
+    assert _docx_entries(z_win) != _docx_entries(z_byte)
+
+    z_order = tmp_path / "diff_order.docx"
+    _write_zip(z_order, list(reversed(items)), create_system=0, compresslevel=1)
+    assert _docx_entries(z_win) != _docx_entries(z_order)
+
+    z_extra = tmp_path / "extra.docx"
+    _write_zip(z_extra, items + [("word/extra.xml", b"<x/>")], create_system=0, compresslevel=1)
+    assert _docx_entries(z_win) != _docx_entries(z_extra)
+
+    z_less = tmp_path / "less.docx"
+    _write_zip(z_less, items[:1], create_system=0, compresslevel=1)
+    assert _docx_entries(z_win) != _docx_entries(z_less)
+
+
 def test_gen_deterministic(tmp_path: Path):
     """Chạy gen_contracts.py hai lần: sha256 của 12 file và answer_key.json giống nhau hoàn toàn."""
     d1 = tmp_path / "run1"
@@ -89,8 +135,8 @@ def test_gen_deterministic(tmp_path: Path):
     same_pdf_font = "arial" in font_name.lower()
     if not same_pdf_font:
         logger.info(
-            "Bỏ qua so sánh sha256 PDF và answer_key.json với data/contracts/: "
-            "font đăng ký là '%s' (khác Arial dùng khi sinh data/contracts/).",
+            "Bỏ qua so sánh sha256 nguyên file với data/contracts/ (PDF khác font '%s' vs Arial, "
+            "DOCX khác header zip theo HĐH nhưng đã đối chiếu toàn bộ mục zip giải nén).",
             font_name,
         )
 
@@ -100,7 +146,26 @@ def test_gen_deterministic(tmp_path: Path):
         h1 = _sha256_file(d1 / c1["file"])
         h2 = _sha256_file(d2 / c2["file"])
         assert h1 == h2, f"File {c1['file']} không xác định giữa 2 lần chạy (font={font_name})"
-        if same_pdf_font or c1["format"] != "pdf":
+        if c1["format"] == "docx":
+            new_entries = _docx_entries(d1 / c1["file"])
+            ref_entries = _docx_entries(OUT_DIR / c1["file"])
+            if new_entries != ref_entries:
+                first_diff = next(
+                    (
+                        f"{a[0]} != {b[0]}" if a[0] != b[0] else a[0]
+                        for a, b in zip(new_entries, ref_entries)
+                        if a != b
+                    ),
+                    (
+                        new_entries[len(ref_entries)][0]
+                        if len(new_entries) > len(ref_entries)
+                        else ref_entries[len(new_entries)][0]
+                    ),
+                )
+                raise AssertionError(
+                    f"Nội dung DOCX {c1['file']} lệch với data/contracts/ tại mục zip đầu tiên: {first_diff}"
+                )
+        if same_pdf_font:
             assert h1 == _sha256_file(OUT_DIR / c1["file"]), (
                 f"File {c1['file']} trong data/contracts lệch với script (font={font_name})"
             )
@@ -117,7 +182,7 @@ def test_gen_deterministic(tmp_path: Path):
         assert ak1["planted_cases"] == ref_ak["planted_cases"]
         pdf_font_keys = {"sha256", "pages", "clause_page_split"}
         for c_new, c_ref in zip(ak1["contracts"], ref_ak["contracts"]):
-            strip = pdf_font_keys if c_new["format"] == "pdf" else set()
+            strip = pdf_font_keys if c_new["format"] == "pdf" else {"sha256"}
             assert {k: v for k, v in c_new.items() if k not in strip} == {
                 k: v for k, v in c_ref.items() if k not in strip
             }, f"Dữ liệu answer_key của {c_new['file']} lệch với data/contracts/ (font={font_name})"
