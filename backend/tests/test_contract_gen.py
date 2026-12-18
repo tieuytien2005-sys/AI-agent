@@ -4,18 +4,36 @@ import logging
 import unicodedata
 from pathlib import Path
 
+from reportlab.pdfbase import pdfmetrics
+
 from backend.agent.orchestrator import run_agent
 from backend.core.business_date import resolve_business_date
 from backend.core.database import execute_sql
 from backend.scripts.gen_contracts import (
+    FONT_REG,
     FORBIDDEN_TERMS,
     OUT_DIR,
     _check_clause_page_split,
+    _register_vn_fonts,
     _sha256_file,
     generate_all,
     read_contract_text,
 )
 from backend.tests.test_agent_timeout import _FakeLLMServer
+
+logger = logging.getLogger(__name__)
+
+
+def _normalize_ws(text: str) -> str:
+    """Gộp mọi khoảng trắng liên tiếp (kể cả xuống dòng, tab) thành một dấu cách và bỏ đầu/cuối."""
+    return " ".join(text.split())
+
+
+def _registered_pdf_font_name() -> str:
+    """Lấy tên font thực tế từ _register_vn_fonts() để biết có khớp Arial của data/contracts/ hay không."""
+    _register_vn_fonts()
+    raw = pdfmetrics.getFont(FONT_REG).face.name
+    return raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else str(raw)
 
 
 def _load_answer_key(base_dir: Path = OUT_DIR) -> dict:
@@ -38,12 +56,26 @@ def test_gen_roundtrip():
         for bad in FORBIDDEN_TERMS:
             assert bad not in low, f"{c['file']} chứa nội dung cấm '{bad}'"
 
+        norm_text = _normalize_ws(full_text)
         for tok in c["verbatim_tokens"]:
-            assert tok in full_text, f"{c['file']} thiếu token nguyên văn '{tok}'"
+            assert _normalize_ws(tok) in norm_text, f"{c['file']} thiếu token nguyên văn '{tok}'"
 
         if c["contract_type"] == "FRAMEWORK" and c["format"] == "pdf":
             assert 3 <= len(pages) <= 4, f"{c['file']} có {len(pages)} trang (yêu cầu 3-4)"
             assert _check_clause_page_split(pages) is not None, f"{c['file']} không có khoản nào ngắt qua 2 trang"
+
+
+def test_verbatim_token_whitespace_normalization():
+    """So token nguyên văn bỏ qua khác biệt xuống dòng/khoảng trắng, nhưng vẫn giữ chặt ký tự, dấu và hoa thường."""
+    tok = _normalize_ws("500 đơn vị")
+    assert tok in _normalize_ws("Đơn hàng từ 500\nđơn vị trở lên được chiết khấu 6%.")
+    assert tok in _normalize_ws("Đơn hàng từ 500 đơn\nvị trở lên được chiết khấu 6%.")
+    assert tok in _normalize_ws("Đơn hàng từ   500\t\n  đơn   vị  trở lên.")
+
+    assert tok not in _normalize_ws("Đơn hàng từ 5 00 đơn vị trở lên.")
+    assert tok not in _normalize_ws("Đơn hàng từ 500 đơn trở lên.")
+    assert tok not in _normalize_ws("Đơn hàng từ 500 don vi trở lên.")
+    assert tok not in _normalize_ws("Đơn hàng từ 500 ĐƠN VỊ trở lên.")
 
 
 def test_gen_deterministic(tmp_path: Path):
@@ -53,17 +85,44 @@ def test_gen_deterministic(tmp_path: Path):
     ak1 = generate_all(d1)
     ak2 = generate_all(d2)
 
+    font_name = _registered_pdf_font_name()
+    same_pdf_font = "arial" in font_name.lower()
+    if not same_pdf_font:
+        logger.info(
+            "Bỏ qua so sánh sha256 PDF và answer_key.json với data/contracts/: "
+            "font đăng ký là '%s' (khác Arial dùng khi sinh data/contracts/).",
+            font_name,
+        )
+
     assert len(ak1["contracts"]) == 12
     for c1, c2 in zip(ak1["contracts"], ak2["contracts"]):
         assert c1["file"] == c2["file"]
         h1 = _sha256_file(d1 / c1["file"])
         h2 = _sha256_file(d2 / c2["file"])
-        assert h1 == h2, f"File {c1['file']} không xác định giữa 2 lần chạy"
-        assert h1 == _sha256_file(OUT_DIR / c1["file"]), f"File {c1['file']} trong data/contracts lệch với script"
+        assert h1 == h2, f"File {c1['file']} không xác định giữa 2 lần chạy (font={font_name})"
+        if same_pdf_font or c1["format"] != "pdf":
+            assert h1 == _sha256_file(OUT_DIR / c1["file"]), (
+                f"File {c1['file']} trong data/contracts lệch với script (font={font_name})"
+            )
 
     assert _sha256_file(d1 / "answer_key.json") == _sha256_file(d2 / "answer_key.json")
-    assert _sha256_file(d1 / "answer_key.json") == _sha256_file(OUT_DIR / "answer_key.json")
+    if same_pdf_font:
+        assert _sha256_file(d1 / "answer_key.json") == _sha256_file(OUT_DIR / "answer_key.json"), (
+            f"answer_key.json trong data/contracts lệch với script (font={font_name})"
+        )
+    else:
+        ref_ak = _load_answer_key(OUT_DIR)
+        assert ak1["business_date"] == ref_ak["business_date"]
+        assert ak1["total_files"] == ref_ak["total_files"]
+        assert ak1["planted_cases"] == ref_ak["planted_cases"]
+        pdf_font_keys = {"sha256", "pages", "clause_page_split"}
+        for c_new, c_ref in zip(ak1["contracts"], ref_ak["contracts"]):
+            strip = pdf_font_keys if c_new["format"] == "pdf" else set()
+            assert {k: v for k, v in c_new.items() if k not in strip} == {
+                k: v for k, v in c_ref.items() if k not in strip
+            }, f"Dữ liệu answer_key của {c_new['file']} lệch với data/contracts/ (font={font_name})"
     assert _sha256_file(d1 / "manifest.csv") == _sha256_file(d2 / "manifest.csv")
+    assert _sha256_file(d1 / "manifest.csv") == _sha256_file(OUT_DIR / "manifest.csv")
 
 
 def test_gen_planted_cases():

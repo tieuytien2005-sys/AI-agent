@@ -14,7 +14,7 @@ import json
 import os
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 from urllib.parse import urlparse
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
@@ -187,29 +187,133 @@ def compute_expected_by_sql(fixture_prs: Dict[str, Dict[str, Any]]) -> Dict[str,
     }
 
 
+_LEGACY_PR_SQL = """SELECT pr.id, pr.code, pr.status, pr.total_value, pr.currency
+           FROM purchase_requests pr
+           WHERE NOT EXISTS (SELECT 1 FROM purchase_request_options o WHERE o.purchase_request_id = pr.id)
+             AND pr.code ~ '^PR-[0-9]{8}-[0-9]{4}$'
+             AND pr.status = 'APPROVED'
+           ORDER BY pr.id DESC
+           LIMIT 1"""
+
+
+def _ensure_legacy_pr(mgr_id: int) -> tuple[Dict[str, Any], bool]:
+    """Lấy phiếu cũ sẵn có; nếu DB test (như CI) chưa có thì chèn 1 phiếu cũ không có ảnh chụp."""
+    _assert_test_db()
+    rows = execute_sql(_LEGACY_PR_SQL)
+    if rows:
+        return rows[0], False
+
+    # Ưu tiên NCC ngoài 3 NCC cố định của bộ test 4B/4C (A13-A15) để không làm lệch tổng theo NCC
+    quote = execute_sql(
+        """SELECT sq.id, sq.product_id, sq.location_id, sq.supplier_id,
+                  sq.base_unit_price, sq.moq
+           FROM supplier_quotes sq
+           JOIN suppliers s ON s.id = sq.supplier_id
+           WHERE sq.location_id IS NOT NULL
+             AND sq.valid_from <= %(bd)s
+             AND (sq.valid_to IS NULL OR sq.valid_to >= %(bd)s)
+           ORDER BY CASE WHEN s.code NOT IN ('SUP_FOOD_CHEAP', 'SUP_FOOD_BAL', 'SUP_HOUS_BAL') THEN 0 ELSE 1 END,
+                    sq.id ASC
+           LIMIT 1""",
+        {"bd": BIZ_DATE},
+    )[0]
+
+    existing_codes = {
+        str(r["code"])
+        for r in execute_sql("SELECT code FROM purchase_requests WHERE code LIKE 'PR-20160522-9%'")
+    }
+    legacy_code = next(
+        f"PR-20160522-{n}" for n in range(9000, 10000) if f"PR-20160522-{n}" not in existing_codes
+    )
+    qty = max(1, int(quote["moq"]))
+    unit_price = round(float(quote["base_unit_price"]), 2)
+    total_value = round(qty * unit_price, 2)
+
+    legacy_row = execute_sql(
+        """INSERT INTO purchase_requests
+             (code, status, total_value, currency, summary, business_date,
+              created_by_user, submitted_at, decided_at, decided_by, settings_version)
+           VALUES (%(code)s, 'APPROVED', %(total)s, 'USD',
+                   'Fixture S4: phiếu cũ trước 3A (không có ảnh chụp phương án)',
+                   %(bd)s, %(uid)s, now(), now(), %(uid)s, 1)
+           RETURNING id, code, status, total_value, currency""",
+        {"code": legacy_code, "total": total_value, "bd": BIZ_DATE, "uid": mgr_id},
+    )[0]
+    execute_sql(
+        """INSERT INTO purchase_request_lines
+             (request_id, product_id, location_id, supplier_id, quote_id,
+              option_type, qty, unit_price, needed_by_date,
+              is_recommended, is_selected, reason)
+           VALUES (%(rid)s, %(pid)s, %(lid)s, %(sid)s, %(qid)s,
+                   'BALANCED', %(qty)s, %(price)s, %(bd)s,
+                   TRUE, TRUE, 'Phiếu cũ trước 3A (dữ liệu mẫu kiểm toán)')""",
+        {
+            "rid": int(legacy_row["id"]),
+            "pid": int(quote["product_id"]),
+            "lid": int(quote["location_id"]),
+            "sid": int(quote["supplier_id"]),
+            "qid": int(quote["id"]),
+            "qty": qty,
+            "price": unit_price,
+            "bd": BIZ_DATE,
+        },
+    )
+    return legacy_row, True
+
+
+def cleanup_audit_fixture(
+    created_ids: Sequence[int],
+    pending_before: Sequence[int],
+) -> None:
+    """Xóa mọi phiếu fixture đã tạo (gồm phiếu cũ tự tạo nếu có) và trả điều khoản về PENDING."""
+    _assert_test_db()
+    ids = [int(i) for i in created_ids]
+    if ids:
+        execute_sql("DELETE FROM purchase_orders WHERE request_id = ANY(%(ids)s)", {"ids": ids})
+        execute_sql("DELETE FROM request_decisions WHERE request_id = ANY(%(ids)s)", {"ids": ids})
+        execute_sql("DELETE FROM purchase_requests WHERE id = ANY(%(ids)s)", {"ids": ids})
+    p_ids = [int(i) for i in pending_before]
+    if p_ids:
+        execute_sql(
+            """UPDATE contract_terms
+               SET status = 'PENDING', confirmed_by = NULL, confirmed_at = NULL
+               WHERE id = ANY(%(ids)s)""",
+            {"ids": p_ids},
+        )
+
+
 def build_audit_fixture(
     out_path: Optional[Path] = DEFAULT_EXPECTED_OUT,
     write_file: bool = True,
+    created_ids: Optional[List[int]] = None,
 ) -> Dict[str, Any]:
-    """Xác nhận điều khoản, tạo 5 phiếu qua API thật + chọn 1 phiếu cũ không có ảnh chụp, xuất JSON đáp án SQL."""
+    """Xác nhận điều khoản, bảo đảm có 1 phiếu cũ không có ảnh chụp + tạo 5 phiếu qua API thật, xuất JSON đáp án SQL."""
     _assert_test_db()
     from fastapi.testclient import TestClient
     from backend.core.security import create_access_token
     from backend.main import app
     from backend.scripts.confirm_terms_from_answer_key import confirm_matching_terms_in_test_db
 
+    tracked_ids = created_ids if created_ids is not None else []
     confirm_matching_terms_in_test_db()
 
     mgr_row = execute_sql(
         "SELECT id, role FROM users WHERE role = 'MANAGER' AND is_active = TRUE ORDER BY id ASC LIMIT 1"
     )[0]
     mgr_id = int(mgr_row["id"])
+
+    # Bảo đảm có sẵn 1 phiếu cũ không có ảnh chụp ngay sau khi xác nhận điều khoản, trước mọi bước đếm/tổng hợp
+    legacy_row, legacy_created = _ensure_legacy_pr(mgr_id)
+    if legacy_created:
+        tracked_ids.append(int(legacy_row["id"]))
+
     mgr_headers = {"Authorization": f"Bearer {create_access_token(user_id=mgr_id, role='MANAGER')}"}
     client = TestClient(app)
 
     # 1. Phiếu đã duyệt, giữ khuyến nghị, phương án OK (HOUSEHOLD_1_473 @ CA_1 -> SUP_HOUS_BAL OK)
     pr1 = _create_pr_via_tool("HOUSEHOLD_1_473", "CA_1", mgr_id, "Fixture S4: đã duyệt giữ khuyến nghị OK")
     pr1_id = int(pr1["request_id"])
+    tracked_ids.append(pr1_id)
     assert client.post(f"/api/requests/{pr1_id}/submit", headers=mgr_headers).status_code == 200
     assert client.post(
         f"/api/requests/{pr1_id}/approve",
@@ -220,6 +324,7 @@ def build_audit_fixture(
     # 2. Phiếu đã duyệt, giữ khuyến nghị, phương án WARN (FOODS_3_795 @ CA_1 -> SUP_FOOD_BAL WARN)
     pr2 = _create_pr_via_tool("FOODS_3_795", "CA_1", mgr_id, "Fixture S4: đã duyệt giữ khuyến nghị WARN")
     pr2_id = int(pr2["request_id"])
+    tracked_ids.append(pr2_id)
     assert client.post(f"/api/requests/{pr2_id}/submit", headers=mgr_headers).status_code == 200
     assert client.post(
         f"/api/requests/{pr2_id}/approve",
@@ -230,6 +335,7 @@ def build_audit_fixture(
     # 3. Phiếu đã duyệt, quản lý đổi sang NCC giao chậm (FOODS) có lý do (FOODS_2_285 @ TX_1)
     pr3 = _create_pr_via_tool("FOODS_2_285", "TX_1", mgr_id, "Fixture S4: đã duyệt, quản lý đổi sang SUP_FOOD_CHEAP")
     pr3_id = int(pr3["request_id"])
+    tracked_ids.append(pr3_id)
     pr3_detail = client.get(f"/api/requests/{pr3_id}", headers=mgr_headers).json()
     cheap_opt = next(o for o in pr3_detail["options"] if o["supplier_code"] == "SUP_FOOD_CHEAP")
     r_sel = client.post(
@@ -248,6 +354,7 @@ def build_audit_fixture(
     # 4. Phiếu bị từ chối (FOODS_3_363 @ TX_1)
     pr4 = _create_pr_via_tool("FOODS_3_363", "TX_1", mgr_id, "Fixture S4: phiếu bị từ chối")
     pr4_id = int(pr4["request_id"])
+    tracked_ids.append(pr4_id)
     assert client.post(f"/api/requests/{pr4_id}/submit", headers=mgr_headers).status_code == 200
     r_rej = client.post(
         f"/api/requests/{pr4_id}/reject",
@@ -259,18 +366,8 @@ def build_audit_fixture(
     # 5. Phiếu chờ duyệt (HOBBIES_1_134 @ TX_1)
     pr5 = _create_pr_via_tool("HOBBIES_1_134", "TX_1", mgr_id, "Fixture S4: phiếu chờ duyệt")
     pr5_id = int(pr5["request_id"])
+    tracked_ids.append(pr5_id)
     assert client.post(f"/api/requests/{pr5_id}/submit", headers=mgr_headers).status_code == 200
-
-    # 6. Phiếu không có ảnh chụp (phiếu cũ trước 3A, định dạng PR-YYYYMMDD-NNNN)
-    legacy_row = execute_sql(
-        """SELECT pr.id, pr.code, pr.status, pr.total_value, pr.currency
-           FROM purchase_requests pr
-           WHERE NOT EXISTS (SELECT 1 FROM purchase_request_options o WHERE o.purchase_request_id = pr.id)
-             AND pr.code ~ '^PR-[0-9]{8}-[0-9]{4}$'
-             AND pr.status = 'APPROVED'
-           ORDER BY pr.id DESC
-           LIMIT 1"""
-    )[0]
 
     def _pr_snap(pid: int, label: str) -> Dict[str, Any]:
         det = client.get(f"/api/requests/{pid}", headers=mgr_headers).json()
@@ -307,6 +404,7 @@ def build_audit_fixture(
             "currency": str(legacy_row.get("currency") or "USD"),
             "has_snapshot": False,
             "selected_compliance": None,
+            "created_by_fixture": legacy_created,
         },
     }
 

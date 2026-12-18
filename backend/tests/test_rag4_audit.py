@@ -32,6 +32,7 @@ from backend.main import app
 from backend.scripts.make_audit_fixture import (
     FIXTURE_CHANGE_REASON,
     build_audit_fixture,
+    cleanup_audit_fixture,
 )
 from backend.tests.test_agent_timeout import _FakeLLMServer, _tool_call_response
 
@@ -64,25 +65,12 @@ def audit_fixture():
         int(r["id"])
         for r in execute_sql("SELECT id FROM contract_terms WHERE status = 'PENDING'")
     ]
-    expected = build_audit_fixture(out_path=None, write_file=False)
-    created_ids = [
-        int(expected["fixture_prs"][k]["id"])
-        for k in ("approved_ok", "approved_warn", "approved_changed", "rejected", "pending")
-    ]
+    created_ids: list[int] = []
     try:
+        expected = build_audit_fixture(out_path=None, write_file=False, created_ids=created_ids)
         yield expected
     finally:
-        if created_ids:
-            execute_sql("DELETE FROM purchase_orders WHERE request_id = ANY(%(ids)s)", {"ids": created_ids})
-            execute_sql("DELETE FROM request_decisions WHERE request_id = ANY(%(ids)s)", {"ids": created_ids})
-            execute_sql("DELETE FROM purchase_requests WHERE id = ANY(%(ids)s)", {"ids": created_ids})
-        if pending_before:
-            execute_sql(
-                """UPDATE contract_terms
-                   SET status = 'PENDING', confirmed_by = NULL, confirmed_at = NULL
-                   WHERE id = ANY(%(ids)s)""",
-                {"ids": pending_before},
-            )
+        cleanup_audit_fixture(created_ids, pending_before)
 
 
 # 1. S6.1: Mỗi bộ lọc của query_purchase_requests ra đúng tập phiếu theo dữ liệu mẫu

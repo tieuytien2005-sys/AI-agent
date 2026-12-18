@@ -232,13 +232,27 @@ def test_runs_list_has_prompt():
     assert login.status_code == 200
     token = login.json()["access_token"]
 
-    resp = client.get("/api/agent/runs?limit=5", headers={"Authorization": f"Bearer {token}"})
-    assert resp.status_code == 200, resp.text
-    body = resp.json()
-    assert "runs" in body and len(body["runs"]) > 0
-    for run in body["runs"]:
-        assert "input_snapshot" in run
-        assert "prompt" in run
+    mgr_id = int(execute_sql("SELECT id FROM users WHERE email = 'manager@poc.local' LIMIT 1")[0]["id"])
+    run_id = int(
+        execute_sql(
+            """INSERT INTO agent_runs
+                 (trigger_type, triggered_by, model_name, status, business_date, input_snapshot, finished_at)
+               VALUES ('MANUAL', %(uid)s, 'test-fixture', 'SUCCEEDED', '2016-05-22',
+                       '{"prompt": "Kiểm tra tồn kho FOODS_3_795 tại CA_1"}'::jsonb, now())
+               RETURNING id""",
+            {"uid": mgr_id},
+        )[0]["id"]
+    )
+    try:
+        resp = client.get("/api/agent/runs?limit=5", headers={"Authorization": f"Bearer {token}"})
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert "runs" in body and len(body["runs"]) > 0
+        for run in body["runs"]:
+            assert "input_snapshot" in run
+            assert "prompt" in run
+    finally:
+        execute_sql("DELETE FROM agent_runs WHERE id = %(id)s", {"id": run_id})
 
 
 @requires_db

@@ -914,10 +914,11 @@ def generate_all(out_dir: Path = OUT_DIR) -> Dict[str, Any]:
         for bad in FORBIDDEN_TERMS:
             assert bad not in low, f"{spec['file']} chứa nội dung cấm: '{bad}'"
 
-        # Kiểm tra từng giá trị nguyên văn trong text đọc lại
+        # Kiểm tra từng giá trị nguyên văn trong text đọc lại (chuẩn hóa khoảng trắng để tránh tách dòng theo font)
+        norm_full_text = " ".join(full_text.split())
         verbatim = _expected_verbatim_values(spec)
         for token in verbatim:
-            assert token in full_text, f"{spec['file']} thiếu token nguyên văn: '{token}'"
+            assert " ".join(token.split()) in norm_full_text, f"{spec['file']} thiếu token nguyên văn: '{token}'"
 
         split_note = _check_clause_page_split(per_page) if spec["contract_type"] == "FRAMEWORK" and spec["format"] == "pdf" else None
         if spec["contract_type"] == "FRAMEWORK" and spec["format"] == "pdf":
